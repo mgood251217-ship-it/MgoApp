@@ -44,6 +44,7 @@ export default function Maklun() {
     const [startDate, setStartDate] = useState(getTodayDate());
     const [endDate, setEndDate] = useState(getTodayDate());
     const [loading, setLoading] = useState(false);
+    const [activeTab, setActiveTab] = useState("masuk");
     
     const [maklunMasuk, setMaklunMasuk] = useState([]);
     const [maklunKeluar, setMaklunKeluar] = useState([]);
@@ -204,19 +205,36 @@ export default function Maklun() {
                 loading={loading}
             />
 
-            <div style={{ 
-                display: "grid", 
-                gridTemplateColumns: "repeat(auto-fit, minmax(450px, 1fr))", 
-                gap: "24px",
-                alignItems: "start"
-            }}>
-                <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                        <h3 style={{ margin: 0, fontSize: "16px", color: "var(--text)", fontWeight: "600" }}>
-                            📥 Maklun Masuk
-                        </h3>
-                    </div>
-                    <Table 
+            <div style={{ display: "flex", flexDirection: "column", gap: "16px", width: "100%", minWidth: 0 }}>
+                <div role="tablist" aria-label="Jenis maklun" style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
+                    {[
+                        { id: "masuk", label: "Maklun Masuk", count: maklunMasuk.length },
+                        { id: "keluar", label: "Maklun Keluar", count: maklunKeluar.length }
+                    ].map(tab => (
+                        <button
+                            key={tab.id}
+                            id={`maklun-tab-${tab.id}`}
+                            type="button"
+                            role="tab"
+                            aria-selected={activeTab === tab.id}
+                            aria-controls={`maklun-panel-${tab.id}`}
+                            tabIndex={activeTab === tab.id ? 0 : -1}
+                            className={`btn btn-lg btn-${activeTab === tab.id ? "primary" : "secondary"}`}
+                            onClick={() => setActiveTab(tab.id)}
+                            onKeyDown={event => {
+                                if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+                                event.preventDefault();
+                                const next = event.key === "Home" ? "masuk" : event.key === "End" ? "keluar" : tab.id === "masuk" ? "keluar" : "masuk";
+                                setActiveTab(next);
+                                document.getElementById(`maklun-tab-${next}`)?.focus();
+                            }}
+                        >
+                            {tab.label} ({tab.count})
+                        </button>
+                    ))}
+                </div>
+                <div id="maklun-panel-masuk" role="tabpanel" aria-labelledby="maklun-tab-masuk" hidden={activeTab !== "masuk"} style={{ width: "100%", minWidth: 0 }}>
+                    <Table
                         id="table-maklun-masuk"
                         columns={kolomMaklunMasuk}
                         rows={maklunMasuk}
@@ -226,14 +244,8 @@ export default function Maklun() {
                         showNumber={true}
                     />
                 </div>
-
-                <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                        <h3 style={{ margin: 0, fontSize: "16px", color: "var(--text)", fontWeight: "600" }}>
-                            📤 Maklun Keluar
-                        </h3>
-                    </div>
-                    <Table 
+                <div id="maklun-panel-keluar" role="tabpanel" aria-labelledby="maklun-tab-keluar" hidden={activeTab !== "keluar"} style={{ width: "100%", minWidth: 0 }}>
+                    <Table
                         id="table-maklun-keluar"
                         columns={kolomMaklunKeluar}
                         rows={maklunKeluar}
