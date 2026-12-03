@@ -16,6 +16,14 @@ const PROCESS_OPTIONS = [
     { value: "DIPROSES", label: "Diproses", color: "var(--primary)", variant: "primary" },
     { value: "SELESAI", label: "Selesai", color: "var(--success)", variant: "success" }
 ];
+const productColumn = {
+    key: "judul",
+    title: "Nama",
+    render: row => <>
+        <span style={{ fontWeight: "600", color: "var(--text)" }}>{row.judul}</span>
+        {row.variant?.label && <small style={{ display: "block", fontSize: "12px", color: "var(--text-muted)", marginTop: "4px", maxWidth: "240px", whiteSpace: "normal" }}>Varian: {row.variant.label}</small>}
+    </>
+};
 const deadlineColumn = {
     key: "deadline",
     title: "Deadline",
@@ -117,7 +125,7 @@ export default function Maklun() {
     };
 
     const kolomMaklunMasuk = useMemo(() => [
-        { key: "judul", title: "Nama", render: (row) => <span style={{ fontWeight: "600", color: "var(--text)" }}>{row.judul}</span> },
+        productColumn,
         { key: "size", title: "Ukuran", render: (row) => row.size || "-" },
         { key: "finishing_names", title: "Finishing", render: (row) => row.finishing_names || "-" },
         { key: "quantity", title: "Qty" },
@@ -135,7 +143,7 @@ export default function Maklun() {
     ], []);
 
     const kolomMaklunKeluar = useMemo(() => [
-        { key: "judul", title: "Nama", render: (row) => <span style={{ fontWeight: "600", color: "var(--text)" }}>{row.judul}</span> },
+        productColumn,
         { key: "size", title: "Ukuran", render: (row) => row.size || "-" },
         { key: "finishing_names", title: "Finishing", render: (row) => row.finishing_names || "-" },
         { key: "quantity", title: "Qty" },
@@ -160,6 +168,7 @@ export default function Maklun() {
             <Modal open={!!processItem} onClose={() => { if (!savingProcess) setProcessItem(null); }} title="Proses Maklun" size="sm">
                 <Form onSubmit={handleProcessSubmit}>
                     <p style={{ margin: "0 0 8px", fontWeight: 600 }}>{processItem?.judul}</p>
+                    {processItem?.variant?.label && <p style={{ margin: "0 0 8px", fontSize: "12px", color: "var(--text-muted)" }}>Varian: {processItem.variant.label}</p>}
                     <p style={{ margin: "0 0 8px", fontSize: "13px", color: "var(--text-muted)" }}>Dari {processItem?.branch_name}</p>
                     <p style={{ margin: "0 0 16px", fontSize: "13px", color: "var(--warning)" }}>Deadline: {formatTime(processItem?.deadline)}</p>
                     <Input
