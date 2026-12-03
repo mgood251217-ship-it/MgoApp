@@ -3,9 +3,28 @@ import api from "../api/axios";
 import Header from "../components/Header/Header";
 import DateFilter from "../components/DateFilter/DateFilter";
 import Table from "../components/Table/Table";
+import Button from "../components/Button/Button";
+import Modal from "../components/Modal/Modal";
+import Form from "../components/Form/Form";
+import Input from "../components/Input/Input";
 import { formatRupiah, getTodayDate } from "../services/helpers";
 import { exportMaklunExcel } from "../services/excelService";
 import usePageAlert from "../hooks/usePageAlert";
+
+const PROCESS_OPTIONS = [
+    { value: "BELUM", label: "Belum diproses", color: "var(--text-muted)", variant: "secondary" },
+    { value: "DIPROSES", label: "Diproses", color: "var(--primary)", variant: "primary" },
+    { value: "SELESAI", label: "Selesai", color: "var(--success)", variant: "success" }
+];
+const processColumn = {
+    key: "maklun_process",
+    title: "Proses",
+    render: row => {
+        const text = String(row.maklun_process ?? "").trim();
+        const status = PROCESS_OPTIONS.find(option => option.value === text.toUpperCase() || option.label.toUpperCase() === text.toUpperCase());
+        return <span style={{ color: status?.color || "var(--text)", fontSize: "12px", display: "inline-block", maxWidth: "220px", whiteSpace: "normal", overflowWrap: "anywhere" }}>{status?.label || text || (row.maklun_process == null ? "Belum tersedia" : "Belum diproses")}</span>;
+    }
+};
 
 export default function Maklun() {
     const { showAlert, alertElement } = usePageAlert();
@@ -15,6 +34,38 @@ export default function Maklun() {
     
     const [maklunMasuk, setMaklunMasuk] = useState([]);
     const [maklunKeluar, setMaklunKeluar] = useState([]);
+    const [processItem, setProcessItem] = useState(null);
+    const [processStatus, setProcessStatus] = useState("");
+    const [savingProcess, setSavingProcess] = useState(false);
+    const [processError, setProcessError] = useState("");
+
+    const openProcess = row => {
+        setProcessItem(row);
+        setProcessStatus(PROCESS_OPTIONS.find(option => option.value === row.maklun_process)?.label || row.maklun_process || "");
+        setProcessError("");
+    };
+    const handleProcessSubmit = async event => {
+        event.preventDefault();
+        if (savingProcess || !processItem || !processStatus.trim() || Array.from(processStatus.trim()).length > 255) return;
+        setSavingProcess(true);
+        setProcessError("");
+        try {
+            const payload = new FormData();
+            payload.append("order_item_id", processItem.order_item_id);
+            payload.append("status", processStatus.trim());
+            const res = await api.post("", payload, { params: { action: "update_maklun_process" } });
+            if (!res.data?.success) throw new Error(res.data?.message || "Gagal memperbarui proses maklun.");
+            const status = res.data.data?.maklun_process || processStatus.trim();
+            setMaklunMasuk(rows => rows.map(row => String(row.order_item_id) === String(processItem.order_item_id) ? { ...row, maklun_process: status } : row));
+            setProcessItem(null);
+            showAlert(res.data.message || "Proses maklun berhasil diperbarui.", "success");
+        } catch (error) {
+            setProcessError(error.response?.data?.message || error.message || "Gagal memperbarui proses maklun.");
+        } finally {
+            setSavingProcess(false);
+        }
+    };
+
 
     const fetchMaklun = async () => {
         setLoading(true);
@@ -27,12 +78,11 @@ export default function Maklun() {
                 } 
             });
 
-            if (res.data?.success) {
-                setMaklunMasuk(res.data.data.maklunIn || []);
-                setMaklunKeluar(res.data.data.maklunOut || []);
-            }
+            if (!res.data?.success) throw new Error(res.data?.message || "Gagal memuat laporan maklun.");
+            setMaklunMasuk(res.data.data.maklunIn || []);
+            setMaklunKeluar(res.data.data.maklunOut || []);
         } catch (error) {
-            console.error(error);
+            showAlert(error.response?.data?.message || error.message || "Gagal memuat laporan maklun.");
         } finally {
             setLoading(false);
         }
@@ -69,7 +119,13 @@ export default function Maklun() {
         { key: "harga_satuan_calc", title: "Satuan", render: (row) => formatRupiah(Number(row.harga_satuan_calc)) },
         { key: "jumlah_harga_calc", title: "Jumlah", render: (row) => <span style={{ fontWeight: "600", color: "var(--primary)" }}>{formatRupiah(Number(row.jumlah_harga_calc))}</span> },
         { key: "branch_name", title: "Dari Cabang", render: (row) => <span style={{ fontWeight: "bold" }}>{row.branch_name}</span> },
-        { key: "date", title: "Tanggal", render: (row) => <span style={{ fontSize: "12px", color: "var(--text-muted)" }}>{row.date}</span> }
+        { key: "date", title: "Tanggal", render: (row) => <span style={{ fontSize: "12px", color: "var(--text-muted)" }}>{row.date}</span> },
+        processColumn,
+        { key: "action", title: "Aksi", render: row => (
+            <Button size="sm" variant="primary" disabled={row.maklun_process == null} onClick={() => openProcess(row)}>
+                Update Proses
+            </Button>
+        ) }
     ], []);
 
     const kolomMaklunKeluar = useMemo(() => [
@@ -80,7 +136,8 @@ export default function Maklun() {
         { key: "harga_satuan_calc", title: "Satuan", render: (row) => formatRupiah(Number(row.harga_satuan_calc)) },
         { key: "jumlah_harga_calc", title: "Jumlah", render: (row) => <span style={{ fontWeight: "600", color: "#ef4444" }}>{formatRupiah(Number(row.jumlah_harga_calc))}</span> },
         { key: "branch_name", title: "Ke Cabang", render: (row) => <span style={{ fontWeight: "bold" }}>{row.branch_name}</span> },
-        { key: "date", title: "Tanggal", render: (row) => <span style={{ fontSize: "12px", color: "var(--text-muted)" }}>{row.date}</span> }
+        { key: "date", title: "Tanggal", render: (row) => <span style={{ fontSize: "12px", color: "var(--text-muted)" }}>{row.date}</span> },
+        processColumn
     ], []);
 
     return (
@@ -93,6 +150,31 @@ export default function Maklun() {
             paddingBottom: "40px"
         }}>
             {alertElement}
+            <Modal open={!!processItem} onClose={() => { if (!savingProcess) setProcessItem(null); }} title="Proses Maklun" size="sm">
+                <Form onSubmit={handleProcessSubmit}>
+                    <p style={{ margin: "0 0 8px", fontWeight: 600 }}>{processItem?.judul}</p>
+                    <p style={{ margin: "0 0 16px", fontSize: "13px", color: "var(--text-muted)" }}>Dari {processItem?.branch_name}</p>
+                    <Input
+                        label="Proses / keterangan"
+                        name="maklun_process"
+                        value={processStatus}
+                        onChange={event => setProcessStatus(event.target.value)}
+                        placeholder="Contoh: Dijahit, Dicancel, atau Diambil"
+                        maxLength={255}
+                        disabled={savingProcess}
+                        required
+                    />
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", margin: "12px 0 16px" }}>
+                        {PROCESS_OPTIONS.map(option => (
+                            <Button key={option.value} size="sm" variant={processStatus.trim().toUpperCase() === option.label.toUpperCase() ? option.variant : "secondary"} disabled={savingProcess} onClick={() => setProcessStatus(option.label)}>
+                                {option.label}
+                            </Button>
+                        ))}
+                    </div>
+                    {processError && <p role="alert" style={{ color: "var(--danger)", fontSize: "13px", margin: "0 0 12px" }}>{processError}</p>}
+                    <Button type="submit" size="full-lg" loading={savingProcess} disabled={!processStatus.trim() || Array.from(processStatus.trim()).length > 255}>Simpan Proses</Button>
+                </Form>
+            </Modal>
             <Header title="Laporan Maklun" subtitle="Pantau rincian pekerjaan maklun masuk dan maklun keluar antar cabang." />
             
             <DateFilter 
@@ -121,7 +203,8 @@ export default function Maklun() {
                         id="table-maklun-masuk"
                         columns={kolomMaklunMasuk}
                         rows={maklunMasuk}
-                        rowKey={(row, index) => row.order_item_id || index}
+                        rowKey="order_item_id"
+                        rowDataKey="order_item_id"
                         size="sm"
                         showNumber={true}
                     />
@@ -137,7 +220,8 @@ export default function Maklun() {
                         id="table-maklun-keluar"
                         columns={kolomMaklunKeluar}
                         rows={maklunKeluar}
-                        rowKey={(row, index) => row.order_item_id || index}
+                        rowKey="order_item_id"
+                        rowDataKey="order_item_id"
                         size="sm"
                         showNumber={true}
                     />
