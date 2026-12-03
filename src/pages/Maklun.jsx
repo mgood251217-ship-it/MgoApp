@@ -47,7 +47,7 @@ export default function Maklun() {
     const [startDate, setStartDate] = useState(() => initialDate("start_date"));
     const [endDate, setEndDate] = useState(() => initialDate("end_date"));
     const [loading, setLoading] = useState(false);
-    const [activeTab, setActiveTab] = useState("masuk");
+    const [activeTab, setActiveTab] = useState(() => params.get("tab") === "keluar" ? "keluar" : "masuk");
     
     const [maklunMasuk, setMaklunMasuk] = useState([]);
     const [maklunKeluar, setMaklunKeluar] = useState([]);
