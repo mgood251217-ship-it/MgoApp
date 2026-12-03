@@ -37,7 +37,7 @@ export default function Failure() {
 
     const [initialFormItem, setInitialFormItem] = useState({
         order_item_id: "", category_id: "", product_id: "", panjang: "", lebar: "",
-        qty: "", diskon: "", finishings: [], kiloan: "", waktu: "", ukuranJersey: "", paketSize: "", size: ""
+        qty: "", diskon: "", finishings: [], kiloan: "", waktu: "", ukuranJersey: "", paketSize: "", size: "", product_variant_id: "", variant_options: {}, variant: null
     });
 
     const [failureData, setFailureData] = useState({
@@ -126,7 +126,7 @@ export default function Failure() {
     const resetForm = () => {
         setInitialFormItem({
             order_item_id: "", category_id: "", product_id: "", panjang: "", lebar: "",
-            qty: "", diskon: "", finishings: [], kiloan: "", waktu: "", ukuranJersey: "", paketSize: "", size: ""
+            qty: "", diskon: "", finishings: [], kiloan: "", waktu: "", ukuranJersey: "", paketSize: "", size: "", product_variant_id: "", variant_options: {}, variant: null
         });
         setFailureData({
             failure_id: "", nomorator: "", customer_name: "", user_id: "", machine_id: "",
@@ -199,6 +199,7 @@ export default function Failure() {
             const payload = new FormData();
             
             payload.append("product_id", submittedItemForm.product_id);
+            payload.append("product_variant_id", submittedItemForm.product_variant_id || 0);
             payload.append("judul", submittedItemForm.selectedProductName || ""); 
             payload.append("quantity", submittedItemForm.qty || 0);
             payload.append("finishing", (submittedItemForm.finishings || []).join(","));
@@ -283,7 +284,7 @@ export default function Failure() {
         { key: "customer_name", title: "Customer" },
         { key: "operator_name", title: "Operator" },
         { key: "nama_mesin", title: "Mesin" },
-        { key: "judul", title: "Judul", render: (row) => <span style={{ fontWeight: "600" }}>{row.judul}</span> },
+        { key: "judul", title: "Judul", render: (row) => <><span style={{ fontWeight: "600" }}>{row.judul}</span>{row.variant && <small style={{ display: "block", fontSize: "12px", color: "var(--text-muted)" }}>{row.variant.label}</small>}</> },
         { key: "size", title: "Ukuran", render: (row) => row.size || "-" },
         { key: "quantity", title: "Qty" },
         { key: "finishing_names_str", title: "Finishing", render: (row) => row.finishing_names_str || "-" },
