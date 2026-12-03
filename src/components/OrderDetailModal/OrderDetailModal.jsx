@@ -10,13 +10,15 @@ import Form from "../Form/Form";
 import { formatRupiah, formatTime } from "../../services/helpers";
 import { FOLDER_STATUS_LABEL, formatUkuran, buildRenamedFilenameWithQuantity, getItemFolderStatus, folderInfoMatchesItem } from "../../services/folderHelper";
 import useOrderFolderStatus from "../../hooks/useOrderFolderStatus";
-import { getCachedStoreNames } from "../../services/apiCache";
+import { getCachedStoreNames, clearCacheOrderDetail } from "../../services/apiCache";
 
 export default function OrderDetailModal({ open, onClose, viewOrderDetails, viewOrderData, setAlertConfig, onRefresh, operatorOptions = [], onProcessed }) {
     const folder = useOrderFolderStatus(setAlertConfig);
     const [stores, setStores] = useState([]);
 
     const [maklunModalOpen, setMaklunModalOpen] = useState(false);
+    const [savingMaklun, setSavingMaklun] = useState(false);
+    const [maklunError, setMaklunError] = useState("");
     const [maklunData, setMaklunData] = useState({
         order_item_id: "",
         store_id: ""
@@ -48,9 +50,9 @@ export default function OrderDetailModal({ open, onClose, viewOrderDetails, view
     const loadStores = useCallback(async () => {
         try {
             const res = await getCachedStoreNames();
-            setStores(res);
+            setStores(res || []);
         } catch (err) {
-            setAlertConfig({ type: "error", message: "Gagal memuat data store" });
+            setMaklunError("Gagal memuat daftar toko. Tutup lalu buka kembali pengaturan maklun.");
         }
     }, [setAlertConfig]);
 
@@ -73,8 +75,9 @@ export default function OrderDetailModal({ open, onClose, viewOrderDetails, view
     const handleOpenMaklun = (row) => {
         setMaklunData({
             order_item_id: row.order_item_id,
-            store_id: row.store_id || ""
+            store_id: String(row.maklun ?? 0)
         });
+        setMaklunError("");
         setMaklunModalOpen(true);
     };
 
@@ -159,24 +162,37 @@ export default function OrderDetailModal({ open, onClose, viewOrderDetails, view
         onClose();
     };
 
+    const maklunStoreOptions = useMemo(() => [
+        ...stores.map(store => ({
+            value: String(store.store_id ?? store.id),
+            label: store.name || store.store_name
+        })),
+        { value: "0", label: "Batalkan Maklun" }
+    ], [stores]);
+
     const handleMaklunSubmit = async (e) => {
         e.preventDefault();
+        if (savingMaklun) return;
+        setSavingMaklun(true);
+        setMaklunError("");
         try {
+            const orderId = viewOrderData.order.order_id;
             const payload = new FormData();
-            payload.append("order_id", viewOrderData.order.order_id);
+            payload.append("order_id", orderId);
             payload.append("order_item_id", maklunData.order_item_id);
             payload.append("store_id", maklunData.store_id);
             const res = await api.post("", payload, { params: { action: "update_maklun" } });
-            if (res.data?.success) {
-                setMaklunModalOpen(false);
-                setAlertConfig({ type: "success", message: res.data?.message || "Maklun berhasil diperbarui" });
-            }else{
-                setAlertConfig({ type: "error", message: res.data?.message || "Gagal memperbarui maklun" });
-                return;
+            if (!res.data?.success) {
+                throw new Error(res.data?.message || "Gagal memperbarui maklun.");
             }
-            onRefresh?.();
+            await clearCacheOrderDetail(orderId);
+            await onRefresh?.();
+            setMaklunModalOpen(false);
+            setAlertConfig({ show: true, type: "success", message: res.data.message || "Maklun berhasil diperbarui." });
         } catch (err) {
-            setAlertConfig({ type: "error", message: "Gagal memperbarui maklun" });
+            setMaklunError(err.response?.data?.message || err.message || "Gagal memperbarui maklun.");
+        } finally {
+            setSavingMaklun(false);
         }
     };
 
@@ -577,8 +593,8 @@ export default function OrderDetailModal({ open, onClose, viewOrderDetails, view
 
             <Modal
                 open={maklunModalOpen}
-                onClose={() => setMaklunModalOpen(false)}
-                title="Pilih Maklun Store"
+                onClose={() => { if (!savingMaklun) setMaklunModalOpen(false); }}
+                title="Toko Tujuan Maklun"
                 size="sm"
                 headerColor="info"
             >
@@ -586,17 +602,16 @@ export default function OrderDetailModal({ open, onClose, viewOrderDetails, view
                     <Select
                         labelPosition="top"
                         name="store_id"
-                        label="Store Maklun"
+                        label="Toko tujuan"
                         value={maklunData.store_id}
                         onChange={(e) => setMaklunData(prev => ({ ...prev, store_id: e.target.value }))}
-                        options={stores.map(store => ({
-                            value: store.id || store.store_id,
-                            label: store.name || store.store_name
-                        })).concat([{ value: "0", label: "Batalkan Maklun" }])}
-                        placeholder="Pilih Store"
+                        options={maklunStoreOptions}
+                        placeholder="Pilih toko"
                         required
+                        disabled={savingMaklun}
                     />
-                    <Button type="submit" size="full-lg" variant="info" icon={<Icon name="save" />}>
+                    {maklunError && <p role="alert" style={{ color: "var(--danger)", margin: 0, fontSize: "13px" }}>{maklunError}</p>}
+                    <Button type="submit" size="full-lg" variant="info" loading={savingMaklun} icon={<Icon name="save" />}>
                         Simpan Maklun
                     </Button>
                 </Form>
