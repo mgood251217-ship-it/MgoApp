@@ -62,6 +62,8 @@ export default function Order() {
     const [initialFormItem, setInitialFormItem] = useState({ ...EMPTY_FORM_ITEM });
 
     const [maklunModalOpen, setMaklunModalOpen] = useState(false);
+    const [savingMaklun, setSavingMaklun] = useState(false);
+    const [maklunError, setMaklunError] = useState("");
     const [maklunData, setMaklunData] = useState({
         order_item_id: "",
         store_id: ""
@@ -307,24 +309,36 @@ export default function Order() {
     const handleOpenMaklun = useCallback((row) => {
         setMaklunData({
             order_item_id: row.order_item_id,
-            store_id: row.store_id || ""
+            store_id: String(row.maklun ?? 0)
         });
+        setMaklunError("");
         setMaklunModalOpen(true);
     }, []);
 
     const handleMaklunSubmit = async (e) => {
         e.preventDefault();
+        if (savingMaklun) return;
+        setSavingMaklun(true);
+        setMaklunError("");
         try {
             const payload = new FormData();
             payload.append("order_id", order_id);
             payload.append("order_item_id", maklunData.order_item_id);
             payload.append("store_id", maklunData.store_id);
-            await api.post("", payload, { params: { action: "update_maklun" } });
-            setMaklunModalOpen(false);
+            const res = await api.post("", payload, { params: { action: "update_maklun" } });
+            if (!res.data?.success) {
+                throw new Error(res.data?.message || "Gagal memperbarui maklun.");
+            }
             await clearCacheOrderDetail(order_id);
-            loadOrderData();
+            await loadOrderData();
             notifyOrderUpdate();
-        } catch (err) {}
+            setMaklunModalOpen(false);
+            setAlertConfig({ show: true, type: "success", message: res.data.message || "Maklun berhasil diperbarui." });
+        } catch (err) {
+            setMaklunError(err.response?.data?.message || err.message || "Gagal memperbarui maklun.");
+        } finally {
+            setSavingMaklun(false);
+        }
     };
 
     const handleUpdateNote = async (e) => {
@@ -429,7 +443,10 @@ export default function Order() {
         return () => window.removeEventListener("keydown", handleKeyDown);
     }, [navigate, visibleRows, selectedItemId, handleOpenMaklun, initialFormItem.order_item_id, handleDeleteItem, handleCancelEdit]);
 
-    const storeOptions = useMemo(() => stores.map(s => ({ value: s.store_id, label: s.name })), [stores]);
+    const storeOptions = useMemo(() => [
+        ...stores.map(store => ({ value: String(store.store_id), label: store.name })),
+        { value: "0", label: "Batalkan Maklun" }
+    ], [stores]);
 
     const ItemForm = initialFormItem.item_type === 'finishing' ? FinishingOrderForm : OrderItemForm;
 
@@ -641,8 +658,8 @@ export default function Order() {
 
             <Modal
                 open={maklunModalOpen}
-                onClose={() => setMaklunModalOpen(false)}
-                title="Pilih Maklun Store"
+                onClose={() => { if (!savingMaklun) setMaklunModalOpen(false); }}
+                title="Toko Tujuan Maklun"
                 size="sm"
                 headerColor="info"
             >
@@ -650,14 +667,16 @@ export default function Order() {
                     <Select
                         labelPosition="top"
                         name="store_id"
-                        label="Store Maklun"
+                        label="Toko tujuan"
                         value={maklunData.store_id}
                         onChange={(e) => setMaklunData(prev => ({ ...prev, store_id: e.target.value }))}
                         options={storeOptions}
-                        placeholder="Pilih Store"
+                        placeholder="Pilih toko"
                         required
+                        disabled={savingMaklun}
                     />
-                    <Button type="submit" size="full-lg" variant="info" icon={<Icon name="save" />}>
+                    {maklunError && <p role="alert" style={{ color: "var(--danger)", margin: 0, fontSize: "13px" }}>{maklunError}</p>}
+                    <Button type="submit" size="full-lg" variant="info" loading={savingMaklun} icon={<Icon name="save" />}>
                         Simpan Maklun
                     </Button>
                 </Form>
