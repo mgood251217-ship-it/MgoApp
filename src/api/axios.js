@@ -1,4 +1,5 @@
 import axios from "axios";
+import { notificationScope, observeNotificationResponse } from "../services/notificationEvents";
 import config from "../services/config";
 import { isDesktop } from "../services/platform";
 
@@ -15,6 +16,7 @@ const api = axios.create({
 });
 
 api.interceptors.request.use((requestConfig) => {
+	requestConfig._mgoNotificationScope = notificationScope();
 	const raw = localStorage.getItem("mgo_session");
 
 	if (raw) {
@@ -24,12 +26,17 @@ api.interceptors.request.use((requestConfig) => {
 			if (session?.token) {
 				requestConfig.headers.Authorization = `Bearer ${session.token}`;
 			}
-		} catch (e) {
+		} catch {
 			localStorage.removeItem("mgo_session");
 		}
 	}
 
 	return requestConfig;
+});
+
+api.interceptors.response.use(response => {
+	observeNotificationResponse(response);
+	return response;
 });
 
 export default api;

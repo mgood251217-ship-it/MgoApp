@@ -1,22 +1,19 @@
 import { useEffect, useState } from "react";
 import { FiBell } from "react-icons/fi";
 import api from "../../api/axios";
-import { authStore, useSession } from "../../services/session";
-import { getSessionIdentity, formatTime } from "../../services/helpers";
-import { getCachedNotifications, clearNotificationsCache } from "../../services/apiCache";
+import { useSession } from "../../services/session";
+import { formatTime } from "../../services/helpers";
+import { notificationScope, subscribeNotificationActivity } from "../../services/notificationEvents";
+import { getCachedNotifications, updateNotificationReadCache } from "../../services/apiCache";
 import { useTabs } from "../../context/TabsContext";
 import Modal from "../Modal/Modal";
 import Button from "../Button/Button";
 
-const currentScope = () => {
-    const session = authStore.getUser();
-    return JSON.stringify([getSessionIdentity(session), session?.token || ""]);
-};
 
 export default function NotificationBell() {
     const session = useSession();
-    const { openTab } = useTabs();
-    const scope = JSON.stringify([getSessionIdentity(session), session?.token || ""]);
+    const { openTab, activeTabId } = useTabs();
+    const scope = notificationScope(session);
     const [snapshot, setSnapshot] = useState(null);
     const [openScope, setOpenScope] = useState(null);
     const [loadingScope, setLoadingScope] = useState(null);
@@ -29,30 +26,33 @@ export default function NotificationBell() {
     const data = snapshot?.scope === scope ? snapshot.data : null;
     const open = openScope === scope;
     const storeId = session?.store?.store_id || session?.user?.store_id;
-    const valid = () => scope === currentScope();
+    const valid = () => scope === notificationScope();
 
     useEffect(() => {
         let active = true;
-        const refresh = async () => {
+        const refresh = async (probe = false) => {
             if (document.hidden) return;
             try {
-                const result = await getCachedNotifications();
-                if (active && result) setSnapshot({ scope, data: result });
-            } catch { /* Pembukaan lonceng menampilkan kesalahan dan menyediakan coba lagi. */ }
+                const result = await getCachedNotifications(false, probe);
+                if (active && result) setSnapshot(previous => previous?.scope === scope && previous.data._fetchedAt === result._fetchedAt && previous.data._version === result._version ? previous : { scope, data: result });
+            } catch { /* Pembukaan lonceng menyediakan pesan kesalahan dan coba lagi. */ }
         };
-        refresh();
-        const timer = setInterval(refresh, 30000);
-        window.addEventListener("focus", refresh);
-        window.addEventListener("online", refresh);
-        document.addEventListener("visibilitychange", refresh);
+        refresh(true);
+        const unsubscribe = subscribeNotificationActivity(event => {
+            if (event.scope === scope) refresh(event.probe);
+        });
+        const onActivate = () => refresh(true);
+        window.addEventListener("focus", onActivate);
+        window.addEventListener("online", onActivate);
+        document.addEventListener("visibilitychange", onActivate);
         return () => {
             active = false;
-            clearInterval(timer);
-            window.removeEventListener("focus", refresh);
-            window.removeEventListener("online", refresh);
-            document.removeEventListener("visibilitychange", refresh);
+            unsubscribe();
+            window.removeEventListener("focus", onActivate);
+            window.removeEventListener("online", onActivate);
+            document.removeEventListener("visibilitychange", onActivate);
         };
-    }, [scope]);
+    }, [scope, activeTabId]);
 
     const refresh = async (more = false) => {
         if (loading || !valid()) return;
@@ -76,15 +76,17 @@ export default function NotificationBell() {
     const markRead = async item => {
         if (saving || !valid()) return false;
         setSavingScope(scope); setError("");
+        const throughId = data.latest_id;
         try {
-            const body = new URLSearchParams({ store_id: String(storeId), ...(item ? { id: String(item.id) } : { all: "1", through_id: String(data.latest_id) }) });
+            const body = new URLSearchParams({ store_id: String(storeId), ...(item ? { id: String(item.id) } : { all: "1", through_id: String(throughId) }) });
             const response = await api.post("", body, { params: { action: "read_notification" } });
             if (!response.data?.success) throw new Error(response.data?.message || "Gagal menandai notifikasi.");
             if (!valid()) return false;
-            clearNotificationsCache();
+            const cached = updateNotificationReadCache(response.data.data, item?.id, throughId);
             setSnapshot(previous => previous?.scope !== scope ? previous : ({ scope, data: {
                 ...previous.data, ...response.data.data,
-                items: previous.data.items.map(row => !item || row.id === item.id ? { ...row, read_at: row.read_at || new Date().toISOString() } : row)
+                _fetchedAt: cached?._fetchedAt ?? previous.data._fetchedAt, _version: cached?._version ?? previous.data._version,
+                items: previous.data.items.map(row => (item ? row.id === item.id : row.id <= throughId) ? { ...row, read_at: row.read_at || new Date().toISOString() } : row)
             } }));
             return true;
         } catch (err) { if (valid()) setError(err.response?.data?.message || err.message || "Gagal menandai notifikasi."); return false; }
@@ -117,7 +119,7 @@ export default function NotificationBell() {
             {data?.available === false && <p>Notifikasi belum diaktifkan pada server.</p>}
             {data?.available && !data.items.length && <p>Belum ada notifikasi.</p>}
             <div className="notification-list">
-                {(data?.items || []).map(item => <article key={item.id} className={`notification-item${item.read_at ? "" : " notification-unread"}`}>
+                {((open && data?.items) || []).map(item => <article key={item.id} className={`notification-item${item.read_at ? "" : " notification-unread"}`}>
                     <div className="notification-heading"><strong>{item.title}</strong><span>{item.read_at ? "Sudah dibaca" : "Belum dibaca"}</span></div>
                     <p>{item.message}</p>
                     <small>{formatTime(item.created_at)}</small>
