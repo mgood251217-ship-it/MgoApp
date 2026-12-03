@@ -10,6 +10,8 @@ import Modal from "../Modal/Modal";
 import Button from "../Button/Button";
 
 
+const isMaklun = item => ["MAKLUN_IN", "MAKLUN_PROCESS"].includes(item.code);
+
 export default function NotificationBell() {
     const session = useSession();
     const { openTab, activeTabId } = useTabs();
@@ -97,8 +99,8 @@ export default function NotificationBell() {
         if (!item.read_at && !(await markRead(item))) return;
         if (!valid()) return;
         setOpenScope(null);
-        if (item.code === "MAKLUN_IN" && item.active) {
-            const params = new URLSearchParams({ start_date: item.order_date, end_date: item.order_date });
+        if (isMaklun(item) && item.active) {
+            const params = new URLSearchParams({ start_date: item.order_date, end_date: item.order_date, tab: item.code === "MAKLUN_PROCESS" ? "keluar" : "masuk" });
             openTab(`/maklun?${params}`, "Maklun");
         }
     };
@@ -123,9 +125,9 @@ export default function NotificationBell() {
                     <div className="notification-heading"><strong>{item.title}</strong><span>{item.read_at ? "Sudah dibaca" : "Belum dibaca"}</span></div>
                     <p>{item.message}</p>
                     <small>{formatTime(item.created_at)}</small>
-                    {item.code === "MAKLUN_IN" && !item.active && <small className="notification-inactive">Maklun sudah dipindahkan, dibatalkan, atau dihapus.</small>}
+                    {isMaklun(item) && !item.active && <small className="notification-inactive">Maklun sudah dipindahkan, dibatalkan, atau dihapus.</small>}
                     <div className="notification-actions">
-                        {item.code === "MAKLUN_IN" && item.active && <Button size="sm" onClick={() => openNotification(item)} disabled={saving}>Buka Maklun</Button>}
+                        {isMaklun(item) && item.active && <Button size="sm" onClick={() => openNotification(item)} disabled={saving}>Buka Maklun</Button>}
                         {!item.read_at && <Button size="sm" variant="secondary" onClick={() => markRead(item)} disabled={saving}>Tandai dibaca</Button>}
                     </div>
                 </article>)}
