@@ -133,7 +133,7 @@ export default function Maklun() {
         { key: "harga_satuan_calc", title: "Satuan", render: (row) => formatRupiah(Number(row.harga_satuan_calc)) },
         { key: "jumlah_harga_calc", title: "Jumlah", render: (row) => <span style={{ fontWeight: "600", color: "var(--primary)" }}>{formatRupiah(Number(row.jumlah_harga_calc))}</span> },
         { key: "branch_name", title: "Dari Cabang", render: (row) => <span style={{ fontWeight: "bold" }}>{row.branch_name}</span> },
-        { key: "date", title: "Tanggal", render: (row) => <span style={{ fontSize: "12px", color: "var(--text-muted)" }}>{row.date}</span> },
+        { key: "date", title: "Tanggal", render: (row) => <span style={{ fontSize: "12px", color: "var(--text-muted)" }}>{formatTime(row.date)}</span> },
         deadlineColumn,
         processColumn,
         { key: "action", title: "Aksi", render: row => (
@@ -151,7 +151,7 @@ export default function Maklun() {
         { key: "harga_satuan_calc", title: "Satuan", render: (row) => formatRupiah(Number(row.harga_satuan_calc)) },
         { key: "jumlah_harga_calc", title: "Jumlah", render: (row) => <span style={{ fontWeight: "600", color: "#ef4444" }}>{formatRupiah(Number(row.jumlah_harga_calc))}</span> },
         { key: "branch_name", title: "Ke Cabang", render: (row) => <span style={{ fontWeight: "bold" }}>{row.branch_name}</span> },
-        { key: "date", title: "Tanggal", render: (row) => <span style={{ fontSize: "12px", color: "var(--text-muted)" }}>{row.date}</span> },
+        { key: "date", title: "Tanggal", render: (row) => <span style={{ fontSize: "12px", color: "var(--text-muted)" }}>{formatTime(row.date)}</span> },
         deadlineColumn,
         processColumn
     ], []);
