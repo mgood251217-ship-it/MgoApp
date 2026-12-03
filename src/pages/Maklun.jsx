@@ -7,7 +7,7 @@ import Button from "../components/Button/Button";
 import Modal from "../components/Modal/Modal";
 import Form from "../components/Form/Form";
 import Input from "../components/Input/Input";
-import { formatRupiah, getTodayDate } from "../services/helpers";
+import { formatRupiah, formatTime, getTodayDate } from "../services/helpers";
 import { exportMaklunExcel } from "../services/excelService";
 import usePageAlert from "../hooks/usePageAlert";
 
@@ -16,6 +16,11 @@ const PROCESS_OPTIONS = [
     { value: "DIPROSES", label: "Diproses", color: "var(--primary)", variant: "primary" },
     { value: "SELESAI", label: "Selesai", color: "var(--success)", variant: "success" }
 ];
+const deadlineColumn = {
+    key: "deadline",
+    title: "Deadline",
+    render: row => <span style={{ fontSize: "12px", color: "var(--warning)", whiteSpace: "nowrap" }}>{formatTime(row.deadline)}</span>
+};
 const processColumn = {
     key: "maklun_process",
     title: "Proses",
@@ -120,6 +125,7 @@ export default function Maklun() {
         { key: "jumlah_harga_calc", title: "Jumlah", render: (row) => <span style={{ fontWeight: "600", color: "var(--primary)" }}>{formatRupiah(Number(row.jumlah_harga_calc))}</span> },
         { key: "branch_name", title: "Dari Cabang", render: (row) => <span style={{ fontWeight: "bold" }}>{row.branch_name}</span> },
         { key: "date", title: "Tanggal", render: (row) => <span style={{ fontSize: "12px", color: "var(--text-muted)" }}>{row.date}</span> },
+        deadlineColumn,
         processColumn,
         { key: "action", title: "Aksi", render: row => (
             <Button size="sm" variant="primary" disabled={row.maklun_process == null} onClick={() => openProcess(row)}>
@@ -137,6 +143,7 @@ export default function Maklun() {
         { key: "jumlah_harga_calc", title: "Jumlah", render: (row) => <span style={{ fontWeight: "600", color: "#ef4444" }}>{formatRupiah(Number(row.jumlah_harga_calc))}</span> },
         { key: "branch_name", title: "Ke Cabang", render: (row) => <span style={{ fontWeight: "bold" }}>{row.branch_name}</span> },
         { key: "date", title: "Tanggal", render: (row) => <span style={{ fontSize: "12px", color: "var(--text-muted)" }}>{row.date}</span> },
+        deadlineColumn,
         processColumn
     ], []);
 
@@ -153,7 +160,8 @@ export default function Maklun() {
             <Modal open={!!processItem} onClose={() => { if (!savingProcess) setProcessItem(null); }} title="Proses Maklun" size="sm">
                 <Form onSubmit={handleProcessSubmit}>
                     <p style={{ margin: "0 0 8px", fontWeight: 600 }}>{processItem?.judul}</p>
-                    <p style={{ margin: "0 0 16px", fontSize: "13px", color: "var(--text-muted)" }}>Dari {processItem?.branch_name}</p>
+                    <p style={{ margin: "0 0 8px", fontSize: "13px", color: "var(--text-muted)" }}>Dari {processItem?.branch_name}</p>
+                    <p style={{ margin: "0 0 16px", fontSize: "13px", color: "var(--warning)" }}>Deadline: {formatTime(processItem?.deadline)}</p>
                     <Input
                         label="Proses / keterangan"
                         name="maklun_process"
