@@ -171,3 +171,17 @@
         display: none;
     }
 }
+
+.notification-badge { position: absolute; top: 0; right: -3px; min-width: 17px; padding: 2px 4px; border-radius: 10px; background: var(--danger); color: #fff; font-size: 10px; line-height: 1.2; }
+.notification-toolbar, .notification-heading { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+.notification-toolbar { margin-bottom: 14px; font-size: 12px; color: var(--text-muted); }
+.notification-toolbar > div, .notification-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.notification-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; }
+.notification-item { border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; color: var(--text); }
+.notification-unread { border-left: 3px solid var(--primary); }
+.notification-heading strong { font-size: 14px; }
+.notification-heading span, .notification-item small { font-size: 11px; color: var(--text-muted); }
+.notification-unread .notification-heading span { color: var(--primary); }
+.notification-item p { margin: 8px 0; font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
+.notification-inactive { display: block; margin-top: 6px; }
+.notification-actions { margin-top: 10px; }

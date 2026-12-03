@@ -1,4 +1,5 @@
 import { useEffect, useState, useMemo } from "react";
+import { useSearchParams } from "react-router-dom";
 import api from "../api/axios";
 import Header from "../components/Header/Header";
 import DateFilter from "../components/DateFilter/DateFilter";
@@ -41,8 +42,10 @@ const processColumn = {
 
 export default function Maklun() {
     const { showAlert, alertElement } = usePageAlert();
-    const [startDate, setStartDate] = useState(getTodayDate());
-    const [endDate, setEndDate] = useState(getTodayDate());
+    const [params] = useSearchParams();
+    const initialDate = key => /^\d{4}-\d{2}-\d{2}$/.test(params.get(key) || "") ? params.get(key) : getTodayDate();
+    const [startDate, setStartDate] = useState(() => initialDate("start_date"));
+    const [endDate, setEndDate] = useState(() => initialDate("end_date"));
     const [loading, setLoading] = useState(false);
     const [activeTab, setActiveTab] = useState("masuk");
     

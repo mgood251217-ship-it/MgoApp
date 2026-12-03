@@ -1,7 +1,8 @@
 ﻿import "./Navbar.css";
+import NotificationBell from "./NotificationBell";
 import { useEffect, useState } from "react";
 import api from "../../api/axios";
-import { FiBell, FiLogOut, FiMoon, FiSun, FiHelpCircle, FiInfo, FiMinus, FiPlus, FiZoomIn, FiCommand } from "react-icons/fi";
+import { FiLogOut, FiMoon, FiSun, FiHelpCircle, FiInfo, FiMinus, FiPlus, FiZoomIn, FiCommand } from "react-icons/fi";
 import { authStore, useSession } from "../../services/session";
 import { changeTheme } from "../../services/setting";
 import Modal from "../Modal/Modal";
@@ -284,6 +285,7 @@ export default function Navbar() {
                 </div>
 
                 <div className="navbar-right">
+                    <NotificationBell />
                     <div className="navbar-zoom" aria-label="Ukuran tampilan">
                         <FiZoomIn aria-hidden="true" />
                         <button

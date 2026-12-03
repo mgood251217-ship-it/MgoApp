@@ -1490,3 +1490,38 @@ export const clearAllCache = () => {
         resetRuntimeCache();
     }
 };
+
+// Polling notifikasi memeriksa file dataset; daftar database hanya diambil saat berubah.
+export const getCachedNotifications = withCacheScope(async (cache, force = false) => {
+    const { getStorage, setStorage, getSharedResponse, getServerDataset } = cache;
+    const cached = getStorage("notifications", null);
+    if (!navigator.onLine) {
+        if (cached) return cached;
+        throw new Error("Tidak ada koneksi untuk memuat notifikasi.");
+    }
+    const dataset = await getServerDataset();
+    const version = Number(dataset.notifications_updated_at) || 0;
+    const expired = Date.now() - getStorage("notifications_fetched", 0) > 300000;
+    if (!force && cached && !expired && !isCacheOutdated(getStorage("notifications_time", 0), version)) return cached;
+    try {
+        const session = readCacheSession();
+        const expectedStore = session?.store?.store_id || session?.user?.store_id;
+        const response = await getSharedResponse("", { params: { action: "notifications", expected_store_id: expectedStore } });
+        if (!response.data?.success) throw new Error(response.data?.message || "Gagal memuat notifikasi.");
+        const result = response.data.data;
+        setStorage("notifications", result);
+        setStorage("notifications_time", version);
+        setStorage("notifications_fetched", Date.now());
+        return result;
+    } catch (error) {
+        if (cached && !force) return cached;
+        throw error;
+    }
+});
+
+export const clearNotificationsCache = () => {
+    invalidateRequests(["notifications"]);
+    removeStorage("notifications");
+    removeStorage("notifications_time");
+    removeStorage("notifications_fetched");
+};
