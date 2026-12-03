@@ -1694,7 +1694,7 @@ export const exportFailureExcel = async ({ failures, startDate, endDate }) => {
             row.customer_name || "-",
             row.operator_name || "-",
             row.nama_mesin || "-",
-            row.judul || "-",
+            row.variant?.label ? `${row.judul || "-"}\n${row.variant.label}` : row.judul || "-",
             row.size || "-",
             Number(row.quantity) || 0,
             row.finishing_names_str || "-",
