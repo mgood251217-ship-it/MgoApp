@@ -1,9 +1,11 @@
 import api, { PRODUCT_UNIT_SCHEMA } from "../api/axios";
+import { notificationVersion, notificationVersionIsRecent } from "./notificationEvents";
 import { getTodayDate, getSessionIdentity } from "./helpers";
 
 const pendingRequests = new Map();
 const requestVersions = new Map();
 let cacheGeneration = 0;
+let notificationFetch = null;
 
 const readCacheSession = () => {
     try { return JSON.parse(localStorage.getItem("mgo_session") || "null"); }
@@ -116,6 +118,7 @@ const removeStorage = key => {
 
 const resetRuntimeCache = () => {
     memoryFallback.clear();
+    notificationFetch = null;
     cacheGeneration++;
     pendingRequests.clear();
     requestVersions.clear();
@@ -1491,32 +1494,53 @@ export const clearAllCache = () => {
     }
 };
 
-// Polling notifikasi memeriksa file dataset; daftar database hanya diambil saat berubah.
-export const getCachedNotifications = withCacheScope(async (cache, force = false) => {
+// Hanya berjalan saat ada aktivitas; respons API membawa versi tanpa permintaan terpisah.
+export const getCachedNotifications = withCacheScope(async (cache, force = false, probe = false) => {
     const { getStorage, setStorage, getSharedResponse, getServerDataset } = cache;
     const cached = getStorage("notifications", null);
     if (!navigator.onLine) {
         if (cached) return cached;
         throw new Error("Tidak ada koneksi untuk memuat notifikasi.");
     }
-    const dataset = await getServerDataset();
-    const version = Number(dataset.notifications_updated_at) || 0;
-    const expired = Date.now() - getStorage("notifications_fetched", 0) > 300000;
-    if (!force && cached && !expired && !isCacheOutdated(getStorage("notifications_time", 0), version)) return cached;
-    try {
-        const session = readCacheSession();
-        const expectedStore = session?.store?.store_id || session?.user?.store_id;
-        const response = await getSharedResponse("", { params: { action: "notifications", expected_store_id: expectedStore } });
-        if (!response.data?.success) throw new Error(response.data?.message || "Gagal memuat notifikasi.");
-        const result = response.data.data;
-        setStorage("notifications", result);
-        setStorage("notifications_time", version);
-        setStorage("notifications_fetched", Date.now());
-        return result;
-    } catch (error) {
-        if (cached && !force) return cached;
-        throw error;
+    let version = notificationVersion();
+    if (probe && !force && !notificationVersionIsRecent()) {
+        const dataset = await getServerDataset();
+        version = Math.max(Number(dataset.notifications_updated_at) || 0, notificationVersion() || 0);
     }
+    const expired = Date.now() - getStorage("notifications_fetched", 0) > 300000;
+    if (!force && cached && !expired && !isCacheOutdated(getStorage("notifications_time", 0), version || 0)) return cached;
+    const requestVersion = requestVersions.get("notifications") || 0;
+    const key = JSON.stringify([getRequestScope(), cacheGeneration, requestVersion]);
+    if (notificationFetch?.key === key) return notificationFetch.promise;
+    // Banyak respons/tab beruntun tidak boleh menumpuk permintaan notifikasi.
+    const attemptedAt = getStorage("notifications_attempted", 0);
+    if (!force && attemptedAt > 0 && Date.now() - attemptedAt < 5000) return cached;
+    setStorage("notifications_attempted", Date.now());
+    const promise = (async () => {
+        try {
+            const session = readCacheSession();
+            const expectedStore = session?.store?.store_id || session?.user?.store_id;
+            const response = await getSharedResponse("", { params: { action: "notifications", expected_store_id: expectedStore } });
+            if (!response.data?.success) throw new Error(response.data?.message || "Gagal memuat notifikasi.");
+            if (requestVersion !== (requestVersions.get("notifications") || 0)) {
+                const error = new Error("Cache notifikasi berubah."); error.name = "AbortError"; throw error;
+            }
+            const rawVersion = response.headers?.get?.("X-MGO-Notifications-Version") ?? response.headers?.["x-mgo-notifications-version"];
+            const responseVersion = rawVersion != null && Number.isSafeInteger(Number(rawVersion)) ? Number(rawVersion) : (version || 0);
+            const result = { ...response.data.data, _fetchedAt: Date.now(), _version: responseVersion };
+            setStorage("notifications", result);
+            setStorage("notifications_time", responseVersion);
+            setStorage("notifications_fetched", result._fetchedAt);
+            return result;
+        } catch (error) {
+            if (error.name === "AbortError") throw error;
+            if (cached && !force) return cached;
+            throw error;
+        }
+    })();
+    notificationFetch = { key, promise };
+    try { return await promise; }
+    finally { if (notificationFetch?.promise === promise) notificationFetch = null; }
 });
 
 export const clearNotificationsCache = () => {
@@ -1524,4 +1548,26 @@ export const clearNotificationsCache = () => {
     removeStorage("notifications");
     removeStorage("notifications_time");
     removeStorage("notifications_fetched");
+    removeStorage("notifications_attempted");
+};
+
+export const updateNotificationReadCache = (summary, id, throughId) => {
+    const cached = getStorage("notifications", null);
+    requestVersions.set("notifications", (requestVersions.get("notifications") || 0) + 1);
+    notificationFetch = null;
+    if (!cached) return null;
+    // Perubahan lain selama penyimpanan dibaca ulang pada aktivitas berikutnya.
+    const expectedUnread = id ? Math.max(0, cached.unread_count - 1) : 0;
+    const onlyThisRead = summary.latest_id === cached.latest_id && summary.unread_count === expectedUnread
+        && (id || summary.latest_id <= throughId);
+    const version = onlyThisRead ? (notificationVersion() ?? getStorage("notifications_time", 0)) : getStorage("notifications_time", 0);
+    const result = {
+        ...cached, ...summary, _fetchedAt: Date.now(), _version: version,
+        items: cached.items.map(row => (id ? row.id === id : row.id <= throughId)
+            ? { ...row, read_at: row.read_at || new Date().toISOString() } : row)
+    };
+    setStorage("notifications", result);
+    setStorage("notifications_time", version);
+    setStorage("notifications_fetched", result._fetchedAt);
+    return result;
 };
