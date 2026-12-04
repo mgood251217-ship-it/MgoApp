@@ -10,7 +10,7 @@ import Alert from "../components/Alert/Alert";
 import Table from "../components/Table/Table";
 import "./GlobalStocks.css";
 import { useSession } from "../services/session";
-import { formatRupiah, rapihkanAngka } from "../services/helpers";
+import { formatRupiah, rapihkanAngka, getTodayDate, getDaysInMonth } from "../services/helpers";
 import { exportGlobalStocksToExcel } from "../services/excelService";
 import { getCachedStoreNames, getCachedGlobalStocks, clearGlobalStocksCache } from "../services/apiCache";
 
@@ -86,16 +86,13 @@ const StockRow = memo(({ productDetails, index, daysInMonth, monthFilter, hovere
         </tr>
     );
 }, (prevProps, nextProps) => {
-    return prevProps.productDetails === nextProps.productDetails && prevProps.index === nextProps.index && prevProps.hoveredCell === nextProps.hoveredCell && prevProps.canManage === nextProps.canManage;
+    return prevProps.productDetails === nextProps.productDetails && prevProps.index === nextProps.index && prevProps.hoveredCell === nextProps.hoveredCell && prevProps.canManage === nextProps.canManage && prevProps.monthFilter === nextProps.monthFilter;
 });
 
 export default function GlobalStocks() {
     const session = useSession();
     const canManage = ["ADMIN", "MANAGER"].includes(String(session?.user?.role || "").toUpperCase());
-    const todayStr = new Date().toISOString().split("T")[0];
-    const defaultMonth = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, "0")}`;
-    
-    const [monthFilter, setMonthFilter] = useState(defaultMonth);
+    const [monthFilter, setMonthFilter] = useState(() => getTodayDate("Asia/Jakarta").slice(0, 7));
     const [loading, setLoading] = useState(false);
     const [groupedStocks, setGroupedStocks] = useState({});
     const [stockCategories, setStockCategories] = useState([]);
@@ -179,30 +176,47 @@ export default function GlobalStocks() {
     const [historyModalOpen, setHistoryModalOpen] = useState(false);
     const [historyLoading, setHistoryLoading] = useState(false);
     const [deliveriesHistory, setDeliveriesHistory] = useState([]);
+    const historyRequest = useRef(0);
+
+    const handleCloseHistory = () => {
+        ++historyRequest.current;
+        setHistoryModalOpen(false);
+    };
 
     const handleOpenHistory = async () => {
-        setHistoryModalOpen(true); setHistoryLoading(true); setHistoryError("");
+        const request = ++historyRequest.current;
+        setHistoryModalOpen(true); setHistoryLoading(true); setHistoryError(""); setDeliveriesHistory([]);
         try {
-            const res = await api.get("", { params: { action: "deliveries_global_stock" } });
+            const res = await api.get("", { params: { action: "deliveries_global_stock", month: monthFilter } });
             const result = stockResult(res, "Gagal mengambil riwayat pengiriman.");
             if (!Array.isArray(result.data)) throw new Error("Data riwayat pengiriman tidak valid.");
-            setDeliveriesHistory(result.data);
+            if (request === historyRequest.current) setDeliveriesHistory(result.data);
         } catch (error) {
-            setHistoryError(await stockError(error, "Gagal mengambil riwayat pengiriman."));
-        } finally { setHistoryLoading(false); }
+            const message = await stockError(error, "Gagal mengambil riwayat pengiriman.");
+            if (request === historyRequest.current) setHistoryError(message);
+        } finally { if (request === historyRequest.current) setHistoryLoading(false); }
+    };
+
+    const handleMonthChange = (event) => {
+        const month = event.target.value;
+        if (!getDaysInMonth(month) || month === monthFilter) return;
+        ++stockRequest.current;
+        handleCloseHistory();
+        setGroupedStocks({}); setStockCategories([]); setHoveredCell(null);
+        setMonthFilter(month);
     };
 
     const [sendModalOpen, setSendModalOpen] = useState(false);
     const [isSending, setIsSending] = useState(false);
     const [destinationProducts, setDestinationProducts] = useState([]);
     const [loadingDestProducts, setLoadingDestProducts] = useState(false);
-    const [sendForm, setSendForm] = useState({
-        to_store_id: "", global_stock_id: "", to_global_stock_id: "", date: todayStr, qty: ""
-    });
+    const [sendForm, setSendForm] = useState(() => ({
+        to_store_id: "", global_stock_id: "", to_global_stock_id: "", date: getTodayDate("Asia/Jakarta"), qty: ""
+    }));
 
     const handleOpenSendStock = () => {
         setSendError("");
-        setSendForm({ to_store_id: "", global_stock_id: "", to_global_stock_id: "", date: todayStr, qty: "" });
+        setSendForm({ to_store_id: "", global_stock_id: "", to_global_stock_id: "", date: getTodayDate("Asia/Jakarta"), qty: "" });
         setDestinationProducts([]);
         setSendModalOpen(true);
     };
@@ -302,6 +316,7 @@ export default function GlobalStocks() {
     useEffect(() => { fetchStores(); }, []);
 
     const handleCellClick = (details, day, sm, sk, type) => {
+        if (day < 1 || day > getDaysInMonth(monthFilter)) return;
         const fullDate = `${monthFilter}-${String(day).padStart(2, "0")}`;
         const daily = details.daily?.[day];
         const hasTransferData = ["transfer_in", "transfer_out"].every(key => daily?.[key] !== undefined && Number.isFinite(Number(daily[key])));
@@ -399,7 +414,7 @@ export default function GlobalStocks() {
         return [...categories.values()];
     }, [stockCategories, groupedStocks]);
 
-    const daysInMonth = Array.from({ length: 31 }, (_, i) => i + 1);
+    const daysInMonth = useMemo(() => Array.from({ length: getDaysInMonth(monthFilter) }, (_, i) => i + 1), [monthFilter]);
     const renderTableHeaders = () => (
         <thead>
             <tr>
@@ -408,7 +423,7 @@ export default function GlobalStocks() {
                 <th rowSpan={2} style={{ padding: "12px", border: "1px solid var(--border)", backgroundColor: "var(--bg-body)", width: "110px" }}>Harga</th>
                 {canManage && <th rowSpan={2} style={{ padding: "12px", border: "1px solid var(--border)", backgroundColor: "var(--bg-body)", width: "70px" }}>Aksi</th>}
                 <th rowSpan={2} style={{ padding: "12px 6px", border: "1px solid var(--border)", backgroundColor: "var(--bg-body)", whiteSpace: "normal", width: "60px", lineHeight: "1.2" }}>Stok<br/>Awal</th>
-                <th colSpan={31} style={{ padding: "8px", border: "1px solid var(--border)", backgroundColor: "var(--bg-body)", textAlign: "center" }}>Tanggal (M: Masuk, K: Keluar)</th>
+                <th colSpan={daysInMonth.length} style={{ padding: "8px", border: "1px solid var(--border)", backgroundColor: "var(--bg-body)", textAlign: "center" }}>Tanggal (M: Masuk, K: Keluar)</th>
                 <th rowSpan={2} style={{ padding: "12px 6px", border: "1px solid var(--border)", backgroundColor: "var(--bg-body)", whiteSpace: "normal", width: "60px", lineHeight: "1.2" }}>Stok<br/>Akhir</th>
             </tr>
             <tr>
@@ -477,7 +492,7 @@ export default function GlobalStocks() {
             <div style={{ display: "flex", gap: "16px", alignItems: "flex-end" }}>
                 <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
                     <label style={{ fontSize: "14px", fontWeight: "600", color: "var(--text)" }}>Bulan & Tahun</label>
-                    <input type="month" value={monthFilter} onChange={(e) => setMonthFilter(e.target.value)} style={{ padding: "10px 16px", borderRadius: "var(--radius)", border: "1px solid var(--border)", backgroundColor: "var(--bg-content)", color: "var(--text)", outline: "none", fontSize: "14px" }} />
+                    <input type="month" required min="1000-01" max="9999-12" value={monthFilter} onChange={handleMonthChange} style={{ padding: "10px 16px", borderRadius: "var(--radius)", border: "1px solid var(--border)", backgroundColor: "var(--bg-content)", color: "var(--text)", outline: "none", fontSize: "14px" }} />
                 </div>
                 {loading && <span style={{ color: "var(--text-muted)", fontSize: "14px", marginBottom: "10px" }}><Icon name="sync" /> Memuat data...</span>}
             </div>
@@ -624,7 +639,7 @@ export default function GlobalStocks() {
                 </form>
             </Modal>
 
-            <Modal open={historyModalOpen} onClose={() => setHistoryModalOpen(false)} title="Riwayat Pengiriman & Penerimaan Stok" size="lg">
+            <Modal open={historyModalOpen} onClose={handleCloseHistory} title={`Riwayat Pengiriman & Penerimaan Stok (${monthFilter})`} size="lg">
                 {historyError && <><p role="alert" className="global-stock-error">{historyError}</p><Button size="sm" onClick={handleOpenHistory} disabled={historyLoading}>Coba lagi</Button></>}
                     {historyLoading ? (
                         <div style={{ textAlign: "center", padding: "24px", color: "var(--text-muted)" }}><Icon name="sync" /> Memuat data riwayat...</div>

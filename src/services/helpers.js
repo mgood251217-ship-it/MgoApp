@@ -40,8 +40,19 @@ export const sanitize = (data) => {
     return data.trim();
 };
 
-export const getTodayDate = () => {
+export const getDaysInMonth = (month) => {
+    if (!/^[1-9]\d{3}-(0[1-9]|1[0-2])$/.test(month || "")) return 0;
+    const [year, monthNumber] = month.split("-").map(Number);
+    return new Date(Date.UTC(year, monthNumber, 0)).getUTCDate();
+};
+
+export const getTodayDate = (timeZone) => {
     const today = new Date();
+    if (timeZone) {
+        const parts = new Intl.DateTimeFormat("en-US", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(today);
+        const values = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
+        return `${values.year}-${values.month}-${values.day}`;
+    }
     const year = today.getFullYear();
     const month = String(today.getMonth() + 1).padStart(2, "0");
     const day = String(today.getDate()).padStart(2, "0");
