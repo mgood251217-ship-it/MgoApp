@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
-import { FiBell, FiPackage, FiRefreshCw, FiCreditCard, FiTrash2, FiUserPlus, FiUsers, FiHome, FiPlusCircle, FiCheck, FiCheckCircle, FiArrowUpRight } from "react-icons/fi";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { FiBell, FiPackage, FiRefreshCw, FiCreditCard, FiTrash2, FiUserPlus, FiUsers, FiHome, FiPlusCircle, FiCheck, FiCheckCircle, FiArrowUpRight, FiX } from "react-icons/fi";
 import api from "../../api/axios";
 import { useSession } from "../../services/session";
 import { notificationScope, subscribeNotificationActivity } from "../../services/notificationEvents";
@@ -39,6 +40,31 @@ const notificationStyles = {
 
 const isMaklun = item => ["MAKLUN_IN", "MAKLUN_PROCESS"].includes(item.code);
 
+function NotificationToast({ item, onClose, onOpen }) {
+    const [hovered, setHovered] = useState(false);
+    const [focused, setFocused] = useState(false);
+    const { icon: Icon, tone } = notificationStyles[item.code] || { icon: FiBell, tone: "primary" };
+
+    useEffect(() => {
+        if (hovered || focused) return;
+        const timer = setTimeout(() => onClose(item.id), 8000);
+        return () => clearTimeout(timer);
+    }, [item.id, onClose, hovered, focused]);
+
+    return <article className="notification-toast"
+        onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}
+        onFocusCapture={() => setFocused(true)} onBlurCapture={event => { if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false); }}>
+        <span className={`notification-icon notification-icon-${tone}`} aria-hidden="true"><Icon /></span>
+        <button type="button" className="notification-toast-open" onClick={() => onOpen(item)}>
+            <span className="notification-toast-app">MGO</span>
+            <strong>{item.title}</strong>
+            <span className="notification-toast-message">{item.message}</span>
+            <time className="notification-toast-time">{formatNotificationTime(item.created_at)}</time>
+        </button>
+        <button type="button" className="notification-toast-close" aria-label={`Tutup notifikasi ${item.title}`} onClick={() => onClose(item.id)}><FiX aria-hidden="true" /></button>
+    </article>;
+}
+
 export default function NotificationBell() {
     const session = useSession();
     const { openTab, activeTabId } = useTabs();
@@ -48,6 +74,8 @@ export default function NotificationBell() {
     const [loadingScope, setLoadingScope] = useState(null);
     const [savingScope, setSavingScope] = useState(null);
     const [failure, setFailure] = useState(null);
+    const [toastSnapshot, setToastSnapshot] = useState(null);
+    const toastCursor = useRef({ scope: null, latestId: null });
     const loading = loadingScope === scope;
     const saving = savingScope === scope;
     const error = failure?.scope === scope ? failure.message : "";
@@ -56,6 +84,25 @@ export default function NotificationBell() {
     const open = openScope === scope;
     const storeId = session?.store?.store_id || session?.user?.store_id;
     const valid = () => scope === notificationScope();
+    const toasts = toastSnapshot?.scope === scope ? toastSnapshot.items.filter(item => !data?.items.some(row => row.id === item.id && row.read_at)) : [];
+    const dismissToast = useCallback(id => {
+        const currentScope = notificationScope();
+        setToastSnapshot(previous => previous?.scope !== currentScope ? previous : ({ ...previous, items: previous.items.filter(item => item.id !== id) }));
+    }, []);
+
+    useEffect(() => {
+        if (toastCursor.current.scope !== scope) toastCursor.current = { scope, latestId: null };
+        if (!data?.available) return;
+        // Pembacaan pertama hanya menjadi patokan; riwayat lama tetap di lonceng.
+        // Gunakan ID yang benar-benar dimuat agar pagination tidak melewatkan pesan baru.
+        const latestId = Math.max(0, ...data.items.map(item => item.id));
+        const previousId = toastCursor.current.latestId;
+        toastCursor.current.latestId = Math.max(previousId ?? 0, latestId);
+        if (previousId === null || open) return;
+        const incoming = data.items.filter(item => item.id > previousId && !item.read_at).sort((a, b) => a.id - b.id).slice(-3);
+        if (!incoming.length) return;
+        setToastSnapshot(previous => ({ scope, items: [...(previous?.scope === scope ? previous.items : []), ...incoming].slice(-3) }));
+    }, [scope, data, open]);
 
     useEffect(() => {
         let active = true;
@@ -133,10 +180,13 @@ export default function NotificationBell() {
     };
 
     return <>
-        <button type="button" className="navbar-button" title="Notifikasi" aria-label={`Notifikasi${data?.unread_count ? `, ${data.unread_count} belum dibaca` : ""}`} onClick={() => { setOpenScope(scope); refresh(); }}>
+        <button type="button" className="navbar-button" title="Notifikasi" aria-label={`Notifikasi${data?.unread_count ? `, ${data.unread_count} belum dibaca` : ""}`} onClick={() => { setOpenScope(scope); setToastSnapshot(null); refresh(); }}>
             <FiBell />
             {data?.unread_count > 0 && <span className="notification-badge">{data.unread_count > 99 ? "99+" : data.unread_count}</span>}
         </button>
+        {toasts.length > 0 && createPortal(<section className="notification-toasts" aria-label="Notifikasi terbaru" aria-live="polite" aria-relevant="additions">
+            {toasts.map(item => <NotificationToast key={item.id} item={item} onClose={dismissToast} onOpen={() => { setToastSnapshot(null); setOpenScope(scope); }} />)}
+        </section>, document.body)}
         <Modal open={open} title="Notifikasi" size="md" onClose={() => setOpenScope(null)}>
             <div className="notification-toolbar">
                 <div className="notification-summary"><span className="notification-summary-icon" aria-hidden="true"><FiBell /></span>
