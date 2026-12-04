@@ -82,6 +82,7 @@ export default function GlobalStocks() {
     const [monthFilter, setMonthFilter] = useState(defaultMonth);
     const [loading, setLoading] = useState(false);
     const [groupedStocks, setGroupedStocks] = useState({});
+    const [stockCategories, setStockCategories] = useState([]);
     const stockRequest = useRef(0);
     const [hoveredCell, setHoveredCell] = useState(null);
 
@@ -241,6 +242,8 @@ export default function GlobalStocks() {
         try {
             const data = await getCachedGlobalStocks(monthFilter, (fresh) => {
                 if (request === stockRequest.current) setGroupedStocks(fresh || {});
+            }, (categories) => {
+                if (request === stockRequest.current) setStockCategories(categories);
             });
             if (request === stockRequest.current) setGroupedStocks(data || {});
         } catch (error) {
@@ -302,9 +305,10 @@ export default function GlobalStocks() {
         if (window.confirm(`PERINGATAN KRITIS!\n\nApakah Anda yakin ingin menghapus kategori "${name.toUpperCase()}"?`)) {
             try {
                 const payload = new FormData(); payload.append("id", id);
-                await api.post("", payload, { params: { action: "delete_category_global_stock" } });
-                fetchGlobalStocks();
-            } catch (err) { setAlertConfig({ show: true, type: "error", message: err.message }); }
+                const res = await api.post("", payload, { params: { action: "delete_category_global_stock" } });
+                if (!res.data?.success) throw new Error(res.data?.message || "Gagal menghapus kategori.");
+                fetchGlobalStocks(true);
+            } catch (err) { setAlertConfig({ show: true, type: "error", message: err.response?.data?.message || err.message }); }
         }
     };
     const handleSubmitCategory = async (e) => {
@@ -313,9 +317,10 @@ export default function GlobalStocks() {
             const payload = new FormData(); payload.append("name", categoryForm.name);
             if (categoryForm.id) payload.append("id", categoryForm.id);
             const action = categoryForm.id ? "update_category_global_stock" : "create_category_global_stock";
-            await api.post("", payload, { params: { action: action } });
-            setCategoryModalOpen(false); fetchGlobalStocks();
-        } catch (err) { setAlertConfig({ show: true, type: "error", message: err.message }); } 
+            const res = await api.post("", payload, { params: { action: action } });
+            if (!res.data?.success) throw new Error(res.data?.message || "Gagal menyimpan kategori.");
+            setCategoryModalOpen(false); fetchGlobalStocks(true);
+        } catch (err) { setAlertConfig({ show: true, type: "error", message: err.response?.data?.message || err.message }); }
         finally { setIsCategorySubmitting(false); }
     };
 
@@ -325,9 +330,10 @@ export default function GlobalStocks() {
         if (window.confirm(`PERINGATAN!\n\nApakah Anda yakin ingin menghapus produk "${details.name}"?`)) {
             try {
                 const payload = new FormData(); payload.append("id", details.id);
-                await api.post("", payload, { params: { action: "delete_global_stock" } });
-                fetchGlobalStocks();
-            } catch (err) { setAlertConfig({ show: true, type: "error", message: err.message }); }
+                const res = await api.post("", payload, { params: { action: "delete_global_stock" } });
+                if (!res.data?.success) throw new Error(res.data?.message || "Gagal menghapus barang.");
+                fetchGlobalStocks(true);
+            } catch (err) { setAlertConfig({ show: true, type: "error", message: err.response?.data?.message || err.message }); }
         }
     };
     const handleSubmitProduct = async (e) => {
@@ -336,11 +342,24 @@ export default function GlobalStocks() {
             const payload = new FormData(); payload.append("name", productForm.name); payload.append("size", productForm.size); payload.append("price", productForm.price); payload.append("category_id", productForm.category_id);
             if (productForm.id) payload.append("id", productForm.id);
             const action = productForm.id ? "update_global_stock" : "create_global_stock";
-            await api.post("", payload, { params: { action: action } });
-            setProductModalOpen(false); fetchGlobalStocks();
-        } catch (err) { setAlertConfig({ show: true, type: "error", message: err.message }); } 
+            const res = await api.post("", payload, { params: { action: action } });
+            if (!res.data?.success) throw new Error(res.data?.message || "Gagal menyimpan barang.");
+            setProductModalOpen(false); fetchGlobalStocks(true);
+        } catch (err) { setAlertConfig({ show: true, type: "error", message: err.response?.data?.message || err.message }); }
         finally { setIsProductSubmitting(false); }
     };
+
+    const categoryList = useMemo(() => {
+        const categories = new Map(stockCategories.map(category => [String(category.id), { id: category.id, name: category.name }]));
+        // Tetap tampilkan barang ketika cache atau backend lama belum menyertakan daftar kategori.
+        Object.entries(groupedStocks).forEach(([name, products]) => {
+            Object.values(products).forEach(variations => Object.values(variations).forEach(item => {
+                const id = item.global_stock_category_id;
+                if (id && !categories.has(String(id))) categories.set(String(id), { id, name });
+            }));
+        });
+        return [...categories.values()];
+    }, [stockCategories, groupedStocks]);
 
     const daysInMonth = Array.from({ length: 31 }, (_, i) => i + 1);
     const renderTableHeaders = () => (
@@ -423,28 +442,23 @@ export default function GlobalStocks() {
             </div>
 
             <div style={{ padding: "24px 0" }}>
-                {Object.keys(groupedStocks).length === 0 && !loading ? (
+                {categoryList.length === 0 && !loading ? (
                     <div style={{ textAlign: "center", color: "var(--text-muted)", background: "var(--bg-content)", border: "1px solid var(--border)", borderRadius: "var(--radius)" }}>
-                        Tidak ada data stok untuk bulan ini.
+                        Belum ada kategori stok.
                     </div>
                 ) : (
-                    Object.keys(groupedStocks).map((categoryName) => {
-                        const categoryProducts = groupedStocks[categoryName];
-                        let globalIndex = 1;
-                        let categoryId = "";
-                        const firstProductName = Object.keys(categoryProducts)[0];
-                        if (firstProductName) {
-                            const firstVariationKey = Object.keys(categoryProducts[firstProductName])[0];
-                            if (firstVariationKey) categoryId = categoryProducts[firstProductName][firstVariationKey].global_stock_category_id;
-                        }
+                    categoryList.map(({ id: categoryId, name: categoryName }) => {
+                        const categoryProducts = groupedStocks[categoryName] || {};
+                        const items = Object.values(categoryProducts).flatMap(variations => Object.values(variations))
+                            .filter(item => String(item.global_stock_category_id) === String(categoryId));
                         return (
-                            <div key={categoryName} style={{ marginBottom: "32px", background: "var(--bg-content)", border: "1px solid var(--border)", borderRadius: "var(--radius)", padding: "16px" }}>
-                                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
+                            <div key={categoryId} className="global-stock-category" style={{ marginBottom: "32px", background: "var(--bg-content)", border: "1px solid var(--border)", borderRadius: "var(--radius)", padding: "16px" }}>
+                                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12, marginBottom: "16px" }}>
                                     <h3 style={{ margin: 0, color: "var(--text)", fontWeight: "700" }}>
                                         Kategori: <span style={{ color: "var(--primary)" }}>{categoryName.toUpperCase()}</span>
                                     </h3>
                                     {categoryId && (
-                                        <div style={{ display: "flex", gap: "8px" }}>
+                                        <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
                                             <Button
                                                 onClick={() => handleOpenAddProduct(categoryId)}>
                                                 <Icon name="add"/>Produk
@@ -461,32 +475,25 @@ export default function GlobalStocks() {
                                         </div>
                                     )}
                                 </div>
-                                <div className="global-stocks-table-scroll">
+                                {items.length === 0 ? <p style={{ padding: "12px 0", fontSize: 13, color: "var(--text-secondary)" }}>Belum ada barang di kategori ini.</p> : <div className="global-stocks-table-scroll">
                                     <table className="global-stocks-table">
                                         {renderTableHeaders()}
                                         <tbody>
-                                            {Object.keys(categoryProducts).map((productName) => {
-                                                return Object.keys(categoryProducts[productName]).map((idKey) => {
-                                                    const productDetails = categoryProducts[productName][idKey];
-                                                    return (
-                                                        <StockRow 
-                                                            key={productDetails.id}
-                                                            productDetails={productDetails}
-                                                            index={globalIndex++}
-                                                            daysInMonth={daysInMonth}
-                                                            monthFilter={monthFilter}
-                                                            hoveredCell={hoveredCell}
-                                                            onHover={(rowIndex, day, type) => setHoveredCell({ rowIndex, day, type })}
-                                                            onEdit={handleOpenEditProduct}
-                                                            onDelete={handleDeleteProduct}
-                                                            onCellClick={handleCellClick}
-                                                        />
-                                                    );
-                                                });
-                                            })}
+                                            {items.map((details, index) => <StockRow
+                                                key={details.id}
+                                                productDetails={details}
+                                                index={index + 1}
+                                                daysInMonth={daysInMonth}
+                                                monthFilter={monthFilter}
+                                                hoveredCell={hoveredCell}
+                                                onHover={(rowIndex, day, type) => setHoveredCell({ rowIndex, day, type })}
+                                                onEdit={handleOpenEditProduct}
+                                                onDelete={handleDeleteProduct}
+                                                onCellClick={handleCellClick}
+                                            />)}
                                         </tbody>
                                     </table>
-                                </div>
+                                </div>}
                             </div>
                         );
                     })
