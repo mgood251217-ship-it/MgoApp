@@ -200,7 +200,8 @@ export default function GlobalStocks() {
             if (res.data && res.data.success === false) {
                 setAlertConfig({ show: true, type: "error", message: res.data.message || "Gagal mengirim stok." });
             } else {
-                setSendModalOpen(false); fetchGlobalStocks();
+                setSendModalOpen(false); fetchGlobalStocks(true);
+                if (res.data?.data?.cache_updated === false) setAlertConfig({ show: true, type: "warning", message: res.data.message });
             }
         } catch (err) { setAlertConfig({ show: true, type: "error", message: err.message }); } 
         finally { setIsSending(false); }
