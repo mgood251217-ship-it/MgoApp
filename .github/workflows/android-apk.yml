@@ -1,0 +1,86 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android-apk:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    env:
+      VITE_SERVER_URL: ${{ vars.VITE_SERVER_URL }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Periksa konfigurasi rilis
+        env:
+          ANDROID_KEY_BASE64: ${{ secrets.ANDROID_KEY_BASE64 }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          for name in VITE_SERVER_URL ANDROID_KEY_BASE64 ANDROID_KEY_ALIAS ANDROID_STORE_PASSWORD ANDROID_KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Isi repository variable VITE_SERVER_URL dan empat secret Android sesuai README. Konfigurasi kosong: $name"
+              exit 1
+            fi
+          done
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0 ndk;27.2.12479018'
+      - name: Atur Android NDK
+        run: echo "NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
+      - run: npm ci
+      - name: Siapkan proyek Android
+        run: npm run tauri -- android init --ci --skip-targets-install
+      - name: Build APK Android
+        run: npm run dist:android
+      - name: Tandatangani dan periksa APK
+        env:
+          ANDROID_KEY_BASE64: ${{ secrets.ANDROID_KEY_BASE64 }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          umask 077
+          printf '%s' "$ANDROID_KEY_BASE64" | base64 --decode > "$RUNNER_TEMP/mgo-android-release.jks"
+          mapfile -d '' apks < <(find src-tauri/gen/android/app/build/outputs/apk -type f -path '*/release/*.apk' -print0)
+          if [ "${#apks[@]}" -ne 1 ]; then
+            echo "::error::Build harus menghasilkan satu APK universal. Ditemukan: ${#apks[@]}"
+            exit 1
+          fi
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          version="$(node -p "require('./package.json').version")"
+          mkdir -p "$RUNNER_TEMP/mgo-android-apk"
+          output="$RUNNER_TEMP/mgo-android-apk/MgoDesktop_${version}_android.apk"
+          "$tools/zipalign" -P 16 -f 4 "${apks[0]}" "$RUNNER_TEMP/mgo-android-aligned.apk"
+          "$tools/apksigner" sign \
+            --ks "$RUNNER_TEMP/mgo-android-release.jks" \
+            --ks-key-alias "$ANDROID_KEY_ALIAS" \
+            --ks-pass env:ANDROID_STORE_PASSWORD \
+            --key-pass env:ANDROID_KEY_PASSWORD \
+            --out "$output" "$RUNNER_TEMP/mgo-android-aligned.apk"
+          "$tools/apksigner" verify --verbose "$output"
+          "$tools/zipalign" -c -P 16 4 "$output"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: MgoDesktop-android
+          path: ${{ runner.temp }}/mgo-android-apk/*.apk
+          if-no-files-found: error
+          retention-days: 14
+      - name: Bersihkan kunci sementara
+        if: always()
+        run: rm -f "$RUNNER_TEMP/mgo-android-release.jks"

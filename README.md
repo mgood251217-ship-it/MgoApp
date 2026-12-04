@@ -34,6 +34,25 @@ Setelah perubahan masuk ke branch utama GitHub:
 
 Workflow memakai runner Windows dan konfigurasi NSIS MGO yang sama dengan build lokal. Hasilnya berupa artifact; untuk distribusi/update, unggah installer ke release lalu sesuaikan `download_url` dan versi pada `MgoAll/admin/controllers/version.json`.
 
+## Build Android di GitHub
+
+1. Gunakan repository variable `VITE_SERVER_URL` yang sama dengan build Windows/Linux, berisi URL API produksi HTTPS.
+2. Di **Settings > Secrets and variables > Actions > Secrets**, isi:
+   - `ANDROID_KEY_BASE64`: isi file keystore rilis dalam Base64.
+   - `ANDROID_KEY_ALIAS`: alias kunci di keystore.
+   - `ANDROID_STORE_PASSWORD`: sandi keystore.
+   - `ANDROID_KEY_PASSWORD`: sandi kunci (bisa sama dengan sandi keystore).
+3. Buka **Actions > Build Android APK > Run workflow**.
+4. Unduh artifact **MgoDesktop-android**, lalu ekstrak `MgoDesktop_<versi>_android.apk`. Satu APK mendukung ARM 64-bit dan 32-bit, minimal Android 7.
+
+Gunakan keystore yang sama dengan APK Android sebelumnya agar bisa memperbarui aplikasi tanpa menghapusnya. Untuk mengambil Base64 di PowerShell:
+
+```powershell
+[Convert]::ToBase64String([IO.File]::ReadAllBytes('C:\lokasi\release.jks')) | Set-Clipboard
+```
+
+Simpan keystore dan sandinya dengan aman; jangan masukkan ke Git. Jika belum memiliki keystore, buat mengikuti [panduan penandatanganan Android Tauri](https://v2.tauri.app/distribute/sign/android/). Workflow menyiapkan proyek Android otomatis, menandatangani serta memeriksa APK, lalu menyimpan hasil sebagai artifact selama 14 hari. Untuk distribusi, unggah APK ke release seperti biasa.
+
 ## Linux (.deb)
 
 Build dilakukan di Linux (Ubuntu 22.04+ atau Debian 12+), dengan Node.js 24 dan Rust stable:
