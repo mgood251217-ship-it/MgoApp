@@ -45,7 +45,9 @@ jobs:
         run: echo "NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
       - run: npm ci
       - name: Siapkan proyek Android
-        run: npm run tauri -- android init --ci --skip-targets-install
+        run: |
+          npm run tauri -- android init --ci --skip-targets-install
+          cp src-tauri/android/MainActivity.kt src-tauri/gen/android/app/src/main/java/id/mgo/desktop/MainActivity.kt
       - name: Build APK Android
         run: npm run dist:android
       - name: Tandatangani dan periksa APK

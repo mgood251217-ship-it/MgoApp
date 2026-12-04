@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { GoogleReCaptchaProvider, useGoogleReCaptcha } from "react-google-recaptcha-v3";
+import { isTauri } from "@tauri-apps/api/core";
 
 import Input from "../../components/Input/Input";
 import PasswordInput from "../../components/PasswordInput/PasswordInput";
@@ -119,7 +120,9 @@ function LoginInternal({ executeRecaptcha, requiresRecaptcha = true }) {
                 localStorage.removeItem("mgo_remember_password");
             }
 
-            await authStore.checkSession();
+            if (!await authStore.checkSession()) {
+                setError("Sesi login belum tersimpan. Coba login kembali.");
+            }
         } catch (err) {
             setError(err.response?.data?.message || "Server tidak dapat dihubungi. Coba lagi.");
         } finally {
@@ -251,5 +254,5 @@ function LoginWithRecaptcha() {
     );
 }
 export default function Login() {
-    return isDesktop ? <LoginInternal requiresRecaptcha={false} /> : <LoginWithRecaptcha />;
+    return isDesktop || isTauri() ? <LoginInternal requiresRecaptcha={false} /> : <LoginWithRecaptcha />;
 }
