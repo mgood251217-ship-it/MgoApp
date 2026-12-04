@@ -1,6 +1,6 @@
 const config = {
     appName: "MGO Desktop",
-    version: "2.1.4",
+    version: "2.1.5",
     serverUrl: import.meta.env.VITE_SERVER_URL.replace(/\/+$/, ""),
     timeout: 30000
 };
