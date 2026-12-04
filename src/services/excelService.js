@@ -1,6 +1,6 @@
 import { tauriApi } from "../lib/tauriApi";
 import { authStore } from "./session";
-import { formatTanggalId } from "./helpers";
+import { formatTanggalId, getDaysInMonth } from "./helpers";
 
 const createWorkbook = async () => {
     const { default: ExcelJS } = await import("exceljs");
@@ -1758,12 +1758,15 @@ export const exportFailureExcel = async ({ failures, startDate, endDate }) => {
 export const exportGlobalStocksToExcel = async ({ groupedStocks, month }) => {
     if (!groupedStocks || Object.keys(groupedStocks).length === 0) return;
 
-    const tanggal = month ? `Periode Bulan: ${month}` : "Periode -";
+    const dayCount = getDaysInMonth(month);
+    if (!dayCount) throw new Error("Pilih bulan yang valid untuk laporan stok.");
+    const tanggal = `Periode Bulan: ${month}`;
 
     const workbook = await createWorkbook();
     const sheet = workbook.addWorksheet("Laporan Global Stock");
 
-    const endColLetter = "BL";
+    const lastColumn = 4 + dayCount * 2;
+    const endColLetter = sheet.getColumn(lastColumn).letter;
 
     let currentRow = generateExcelHeader(sheet, endColLetter, "LAPORAN GLOBAL STOCK BULANAN", tanggal);
 
@@ -1778,7 +1781,7 @@ export const exportGlobalStocksToExcel = async ({ groupedStocks, month }) => {
     const headerRow1 = ["No", "Item & Ukuran", "Stok Awal"];
     const headerRow2 = ["", "", ""];
 
-    const daysInMonth = Array.from({ length: 31 }, (_, i) => i + 1);
+    const daysInMonth = Array.from({ length: dayCount }, (_, i) => i + 1);
     daysInMonth.forEach((day) => {
         headerRow1.push(`Tgl ${day}`, "");
         headerRow2.push("M", "K");
@@ -1825,7 +1828,7 @@ export const exportGlobalStocksToExcel = async ({ groupedStocks, month }) => {
         catRow.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF2F2F2" } };
         catRow.alignment = { vertical: "middle", horizontal: "left" };
 
-        for (let i = 1; i <= 64; i++) {
+        for (let i = 1; i <= lastColumn; i++) {
             setCellBorder(sheet.getCell(currentRow, i));
         }
         currentRow++;
@@ -1881,10 +1884,10 @@ export const exportGlobalStocksToExcel = async ({ groupedStocks, month }) => {
     sheet.getColumn(2).width = 30;
     sheet.getColumn(3).width = 12;
 
-    for (let i = 4; i <= 63; i++) {
+    for (let i = 4; i < lastColumn; i++) {
         sheet.getColumn(i).width = 5;
     }
-    sheet.getColumn(64).width = 12;
+    sheet.getColumn(lastColumn).width = 12;
 
     const fileName = `Laporan_Global_Stock_${month}.xlsx`;
     await saveWorkbook(workbook, fileName);
