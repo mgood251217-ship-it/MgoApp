@@ -525,7 +525,7 @@ export const getCachedProductsByCategory = withCacheScope(async (cache, category
 
     return (await fetchLatest()) || [];
 });
-const GLOBAL_STOCK_MOVEMENT_SCHEMA = 1;
+const GLOBAL_STOCK_MOVEMENT_SCHEMA = 2;
 
 export const getCachedGlobalStocks = withCacheScope(async (cache, month, onUpdate) => {
     const { getStorage, setStorage, getSharedResponse, getServerDataset } = cache;
@@ -541,13 +541,15 @@ export const getCachedGlobalStocks = withCacheScope(async (cache, month, onUpdat
         if (!cachedItem || cachedItem.movementSchema !== GLOBAL_STOCK_MOVEMENT_SCHEMA || isCacheOutdated(cachedItem.updatedAt, serverTime)) {
             try {
                 const res = await getSharedResponse("", { params: { action: "grouped_stock_global_stock", month: month } });
-                const result = res.data?.success ? (res.data.data.grouped_stocks || {}) : {};
+                if (!res.data?.success) throw new Error(res.data?.message || "Gagal memuat data stok.");
+                const result = res.data.data?.grouped_stocks || {};
                 const currentMap = getStorage("globalStocksByMonth", {});
                 currentMap[month] = { data: result, updatedAt: serverTime > 0 ? serverTime : Date.now(), movementSchema: GLOBAL_STOCK_MOVEMENT_SCHEMA };
                 setStorage("globalStocksByMonth", currentMap);
                 if (onUpdate) onUpdate(result);
                 return result;
             } catch (err) {
+                if (!cachedItem) throw err;
                 return null;
             }
         }

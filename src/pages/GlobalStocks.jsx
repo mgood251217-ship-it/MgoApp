@@ -82,6 +82,7 @@ export default function GlobalStocks() {
     const [monthFilter, setMonthFilter] = useState(defaultMonth);
     const [loading, setLoading] = useState(false);
     const [groupedStocks, setGroupedStocks] = useState({});
+    const stockRequest = useRef(0);
     const [hoveredCell, setHoveredCell] = useState(null);
 
     const [alertConfig, setAlertConfig] = useState({ show: false, type: "error", message: "" });
@@ -232,17 +233,19 @@ export default function GlobalStocks() {
     const [isProductSubmitting, setIsProductSubmitting] = useState(false);
     const [productForm, setProductForm] = useState({ id: "", name: "", size: "", price: 0, category_id: "" });
 
-    const fetchGlobalStocks = async () => {
+    const fetchGlobalStocks = async (force = false) => {
+        const request = ++stockRequest.current;
+        if (force) clearGlobalStocksCache();
         setLoading(true);
         try {
             const data = await getCachedGlobalStocks(monthFilter, (fresh) => {
-                setGroupedStocks(fresh || {});
+                if (request === stockRequest.current) setGroupedStocks(fresh || {});
             });
-            setGroupedStocks(data || {});
-        } catch (error) { 
-            setGroupedStocks({}); 
-        } finally { 
-            setLoading(false); 
+            if (request === stockRequest.current) setGroupedStocks(data || {});
+        } catch (error) {
+            if (request === stockRequest.current) setAlertConfig({ show: true, type: "error", message: error.response?.data?.message || error.message || "Gagal memuat data stok." });
+        } finally {
+            if (request === stockRequest.current) setLoading(false);
         }
     };
 
@@ -371,6 +374,9 @@ export default function GlobalStocks() {
                 subtitle="Pantau pergerakan masuk dan keluar stok global (Bulanan)." 
                 actions={
                     <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", justifyContent: "flex-end" }}>
+                        <Button variant="secondary" icon={<Icon name="refresh" />} onClick={() => fetchGlobalStocks(true)} disabled={loading || isSubmitting || isSending || isCategorySubmitting || isProductSubmitting}>
+                            Refresh
+                        </Button>
                         <Button variant="secondary" icon={<Icon name="download" />} onClick={handleExportCSV}>
                             Export CSV
                         </Button>
