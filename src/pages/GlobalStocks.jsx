@@ -90,6 +90,7 @@ export default function GlobalStocks() {
     const [stores, setStores] = useState([]); 
 
     const fileInputRef = useRef(null);
+    const [isImporting, setIsImporting] = useState(false);
 
     const handleExportCSV = async () => {
         try {
@@ -114,25 +115,22 @@ export default function GlobalStocks() {
     };
 
     const handleImportCSV = async (e) => {
-        const file = e.target.files[0];
-        if (!file) return;
-
+        const input = e.target;
+        const file = input.files[0];
+        if (!file || isImporting) return;
         const payload = new FormData();
         payload.append("csv_file", file);
-
+        setIsImporting(true);
         try {
-            const res = await api.post("", payload, { params: { action: "export_csv_global_stock" } });
-            
-            if (res.data?.success === false) {
-                setAlertConfig({ show: true, type: "error", message: res.data.message || "Gagal import file." });
-            } else {
-                setAlertConfig({ show: true, type: "success", message: "Data berhasil diimport!" });
-                fetchGlobalStocks();
-            }
+            const res = await api.post("", payload, { params: { action: "import_csv_global_stock" } });
+            if (res.data?.success !== true) throw new Error(res.data?.message || "Server tidak mengembalikan hasil impor yang valid.");
+            setAlertConfig({ show: true, type: res.data.data?.cache_updated === false ? "warning" : "success", message: res.data.message || "Impor selesai." });
+            fetchGlobalStocks(true);
         } catch (err) {
             setAlertConfig({ show: true, type: "error", message: err.response?.data?.message || err.message });
         } finally {
-            e.target.value = null;
+            input.value = "";
+            setIsImporting(false);
         }
     };
 
@@ -400,8 +398,8 @@ export default function GlobalStocks() {
                         <Button variant="secondary" icon={<Icon name="download" />} onClick={handleExportCSV}>
                             Export CSV
                         </Button>
-                        <Button variant="secondary" icon={<Icon name="upload" />} onClick={handleTriggerImport}>
-                            Import CSV
+                        <Button variant="secondary" icon={<Icon name="upload" />} onClick={handleTriggerImport} disabled={isImporting}>
+                            {isImporting ? "Mengimpor..." : "Import CSV"}
                         </Button>
                         <Button variant="success" icon={<Icon name="excel" />} onClick={handleExportExcel}>
                             Export Excel
@@ -423,7 +421,8 @@ export default function GlobalStocks() {
                 type="file" 
                 ref={fileInputRef} 
                 style={{ display: 'none' }} 
-                accept=".csv" 
+                accept=".csv"
+                disabled={isImporting}
                 onChange={handleImportCSV} 
             />
             
