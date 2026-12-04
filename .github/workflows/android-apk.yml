@@ -48,6 +48,7 @@ jobs:
         run: |
           npm run tauri -- android init --ci --skip-targets-install
           cp src-tauri/android/MainActivity.kt src-tauri/gen/android/app/src/main/java/id/mgo/desktop/MainActivity.kt
+          cp -R src-tauri/icons/android/. src-tauri/gen/android/app/src/main/res/
       - name: Build APK Android
         run: npm run dist:android
       - name: Tandatangani dan periksa APK
