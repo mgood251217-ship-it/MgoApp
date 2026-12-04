@@ -1,14 +1,41 @@
 import { useEffect, useState } from "react";
-import { FiBell } from "react-icons/fi";
+import { FiBell, FiPackage, FiRefreshCw, FiCreditCard, FiTrash2, FiUserPlus, FiUsers, FiHome, FiPlusCircle, FiCheck, FiCheckCircle, FiArrowUpRight } from "react-icons/fi";
 import api from "../../api/axios";
 import { useSession } from "../../services/session";
-import { formatTime } from "../../services/helpers";
 import { notificationScope, subscribeNotificationActivity } from "../../services/notificationEvents";
 import { getCachedNotifications, updateNotificationReadCache } from "../../services/apiCache";
 import { useTabs } from "../../context/TabsContext";
 import Modal from "../Modal/Modal";
 import Button from "../Button/Button";
 
+
+const notificationDateFormat = new Intl.DateTimeFormat("id-ID", {
+    timeZone: "Asia/Jakarta", day: "2-digit", month: "short", year: "numeric",
+    hour: "2-digit", minute: "2-digit", hourCycle: "h23"
+});
+
+const formatNotificationTime = value => {
+    if (!value) return "-";
+    // Cache lama menyimpan DATETIME tanpa penanda zona waktu.
+    const timestamp = /^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}(?:\.\d+)?$/.test(value)
+        ? value.replace(" ", "T") + "+07:00" : value;
+    const date = new Date(timestamp);
+    if (Number.isNaN(date.getTime())) return "-";
+    const parts = Object.fromEntries(notificationDateFormat.formatToParts(date).map(part => [part.type, part.value]));
+    return `${parts.day} ${parts.month} ${parts.year}, ${parts.hour}:${parts.minute} WIB`;
+};
+
+const notificationStyles = {
+    MAKLUN_IN: { icon: FiPackage, tone: "primary" },
+    MAKLUN_PROCESS: { icon: FiRefreshCw, tone: "primary" },
+    ORDER_DELETE: { icon: FiTrash2, tone: "danger" },
+    PAYMENT_UPDATE: { icon: FiCreditCard, tone: "primary" },
+    PAYMENT_DELETE: { icon: FiCreditCard, tone: "danger" },
+    USER_CREATE: { icon: FiUserPlus, tone: "success" },
+    USER_MOVE: { icon: FiUsers, tone: "primary" },
+    STORE_UPDATE: { icon: FiHome, tone: "primary" },
+    PRODUCT_CREATE: { icon: FiPlusCircle, tone: "success" }
+};
 
 const isMaklun = item => ["MAKLUN_IN", "MAKLUN_PROCESS"].includes(item.code);
 
@@ -112,27 +139,41 @@ export default function NotificationBell() {
         </button>
         <Modal open={open} title="Notifikasi" size="md" onClose={() => setOpenScope(null)}>
             <div className="notification-toolbar">
-                <span>{data?.unread_count || 0} belum dibaca</span>
-                <div><Button size="sm" variant="secondary" onClick={() => refresh()} disabled={loading || saving}>Muat ulang</Button>
-                    {data?.unread_count > 0 && <Button size="sm" onClick={() => markRead(null)} disabled={loading || saving}>Tandai semua dibaca</Button>}</div>
+                <div className="notification-summary"><span className="notification-summary-icon" aria-hidden="true"><FiBell /></span>
+                    <div><strong>{data?.unread_count || 0} belum dibaca</strong><span>Notifikasi cabang Anda</span></div>
+                </div>
+                <div className="notification-toolbar-actions">
+                    <Button size="sm" variant="secondary" icon={<FiRefreshCw aria-hidden="true" />} onClick={() => refresh()} disabled={loading || saving}>Muat ulang</Button>
+                    {data?.unread_count > 0 && <Button size="sm" icon={<FiCheckCircle aria-hidden="true" />} onClick={() => markRead(null)} disabled={loading || saving}>Tandai semua dibaca</Button>}
+                </div>
             </div>
-            {error && <p role="alert" style={{ color: "var(--danger)" }}>{error}</p>}
-            {loading && <p role="status">Memuat notifikasi...</p>}
-            {data?.available === false && <p>Notifikasi belum diaktifkan pada server.</p>}
-            {data?.available && !data.items.length && <p>Belum ada notifikasi.</p>}
+            {error && <p role="alert" className="notification-error">{error}</p>}
+            {loading && <p role="status" className="notification-feedback">Memuat notifikasi...</p>}
+            {data?.available === false && <div className="notification-empty"><FiBell aria-hidden="true" /><p>Notifikasi belum diaktifkan pada server.</p></div>}
+            {data?.available && !data.items.length && !loading && <div className="notification-empty"><FiCheckCircle aria-hidden="true" /><strong>Belum ada notifikasi</strong><p>Notifikasi terbaru akan muncul di sini.</p></div>}
             <div className="notification-list">
-                {((open && data?.items) || []).map(item => <article key={item.id} className={`notification-item${item.read_at ? "" : " notification-unread"}`}>
-                    <div className="notification-heading"><strong>{item.title}</strong><span>{item.read_at ? "Sudah dibaca" : "Belum dibaca"}</span></div>
-                    <p>{item.message}</p>
-                    <small>{formatTime(item.created_at)}</small>
-                    {isMaklun(item) && !item.active && <small className="notification-inactive">Maklun sudah dipindahkan, dibatalkan, atau dihapus.</small>}
-                    <div className="notification-actions">
-                        {isMaklun(item) && item.active && <Button size="sm" onClick={() => openNotification(item)} disabled={saving}>Buka Maklun</Button>}
-                        {!item.read_at && <Button size="sm" variant="secondary" onClick={() => markRead(item)} disabled={saving}>Tandai dibaca</Button>}
-                    </div>
-                </article>)}
+                {((open && data?.items) || []).map(item => {
+                    const { icon: Icon, tone } = notificationStyles[item.code] || { icon: FiBell, tone: "primary" };
+                    return <article key={item.id} className={`notification-item${item.read_at ? "" : " notification-unread"}`}>
+                        <span className={`notification-icon notification-icon-${tone}`} aria-hidden="true"><Icon /></span>
+                        <div className="notification-content">
+                            <div className="notification-heading"><strong>{item.title}</strong>
+                                <span className={`notification-status${item.read_at ? "" : " notification-status-new"}`}>{item.read_at ? <FiCheck aria-hidden="true" /> : <span className="notification-status-dot" aria-hidden="true" />}{item.read_at ? "Sudah dibaca" : "Belum dibaca"}</span>
+                            </div>
+                            <p>{item.message}</p>
+                            {isMaklun(item) && !item.active && <small className="notification-inactive">Maklun sudah dipindahkan, dibatalkan, atau dihapus.</small>}
+                        </div>
+                        <div className="notification-footer">
+                            <div className="notification-actions">
+                                {isMaklun(item) && item.active && <Button size="sm" icon={<FiArrowUpRight aria-hidden="true" />} onClick={() => openNotification(item)} disabled={saving}>Buka Maklun</Button>}
+                                {!item.read_at && <Button size="sm" variant="secondary" icon={<FiCheck aria-hidden="true" />} onClick={() => markRead(item)} disabled={saving}>Tandai dibaca</Button>}
+                            </div>
+                            <time className="notification-time">{formatNotificationTime(item.created_at)}</time>
+                        </div>
+                    </article>;
+                })}
             </div>
-            {data?.next_cursor && <Button size="sm" variant="secondary" onClick={() => refresh(true)} disabled={loading || saving}>Tampilkan lainnya</Button>}
+            {data?.next_cursor && <div className="notification-more"><Button size="sm" variant="secondary" onClick={() => refresh(true)} disabled={loading || saving}>Tampilkan lainnya</Button></div>}
         </Modal>
     </>;
 }
