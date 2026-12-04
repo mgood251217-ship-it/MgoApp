@@ -9,9 +9,9 @@ import Button from "../components/Button/Button";
 import Alert from "../components/Alert/Alert";
 import Table from "../components/Table/Table";
 import "./GlobalStocks.css";
-import { formatRupiah } from "../services/helpers"; 
+import { formatRupiah, rapihkanAngka } from "../services/helpers";
 import { exportGlobalStocksToExcel } from "../services/excelService";
-import { getCachedStoreNames, getCachedGlobalStocks } from "../services/apiCache";
+import { getCachedStoreNames, getCachedGlobalStocks, clearGlobalStocksCache } from "../services/apiCache";
 
 const StockRow = memo(({ productDetails, index, daysInMonth, monthFilter, hoveredCell, onHover, onEdit, onDelete, onCellClick }) => {
     const isEven = index % 2 === 0;
@@ -219,6 +219,7 @@ export default function GlobalStocks() {
     }, [groupedStocks]);
 
     const [updateModalOpen, setUpdateModalOpen] = useState(false);
+    const [dailyStockError, setDailyStockError] = useState("");
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [selectedCell, setSelectedCell] = useState(null);
     const [updateForm, setUpdateForm] = useState({ stock_in: 0, stock_out: 0 });
@@ -259,10 +260,16 @@ export default function GlobalStocks() {
 
     const handleCellClick = (details, day, sm, sk, type) => {
         const fullDate = `${monthFilter}-${String(day).padStart(2, "0")}`;
+        const daily = details.daily?.[day];
+        const hasTransferData = ["transfer_in", "transfer_out"].every(key => daily?.[key] !== undefined && Number.isFinite(Number(daily[key])));
+        const transferIn = hasTransferData ? Number(daily.transfer_in) : 0;
+        const transferOut = hasTransferData ? Number(daily.transfer_out) : 0;
         setSelectedCell({
-            global_stock_id: details.id, productName: `${details.name} ${details.size && details.size !== "-" ? `(${details.size})` : ""}`, day: day, fullDate: fullDate
+            global_stock_id: details.id, productName: `${details.name} ${details.size && details.size !== "-" ? `(${details.size})` : ""}`,
+            day, fullDate, stockMode: hasTransferData ? "manual" : "total", transferIn, transferOut
         });
-        setUpdateForm({ stock_in: sm || 0, stock_out: sk || 0 });
+        setUpdateForm({ stock_in: Math.max(0, rapihkanAngka(Number(sm || 0) - transferIn)), stock_out: Math.max(0, rapihkanAngka(Number(sk || 0) - transferOut)) });
+        setDailyStockError("");
         setUpdateModalOpen(true);
         setTimeout(() => {
             const inputName = type === 'in' ? 'stock_in' : 'stock_out';
@@ -272,16 +279,16 @@ export default function GlobalStocks() {
     };
 
     const handleUpdateDailyStock = async (e) => {
-        e.preventDefault(); setIsSubmitting(true);
+        e.preventDefault(); setIsSubmitting(true); setDailyStockError("");
         try {
-            const payload = new FormData(); payload.append("global_stock_id", selectedCell.global_stock_id); payload.append("date", selectedCell.fullDate); payload.append("stock_in", updateForm.stock_in || 0); payload.append("stock_out", updateForm.stock_out || 0);
+            const payload = new FormData(); payload.append("global_stock_id", selectedCell.global_stock_id); payload.append("date", selectedCell.fullDate); payload.append("stock_mode", selectedCell.stockMode); payload.append("stock_in", updateForm.stock_in || 0); payload.append("stock_out", updateForm.stock_out || 0);
             const res = await api.post("", payload, { params: { action: "update_daily_global_stock" } });
             if (res.data && res.data.success === false) {
-                setAlertConfig({ show: true, type: "error", message: res.data.message || "Gagal update stok harian." });
+                setDailyStockError(res.data.message || "Gagal update stok harian.");
             } else {
-                setUpdateModalOpen(false); fetchGlobalStocks();
+                setUpdateModalOpen(false); clearGlobalStocksCache(); fetchGlobalStocks();
             }
-        } catch (err) { setAlertConfig({ show: true, type: "error", message: err.message }); } 
+        } catch (err) { setDailyStockError(err.response?.data?.message || err.message); }
         finally { setIsSubmitting(false); }
     };
 
@@ -592,7 +599,20 @@ export default function GlobalStocks() {
             <Modal open={updateModalOpen} onClose={() => setUpdateModalOpen(false)} title="Update Stok Harian" size="sm">
                 <form onSubmit={handleUpdateDailyStock}>
                     <div style={{ marginBottom: "20px", padding: "12px", backgroundColor: "var(--bg-body)", border: "1px solid var(--border)", borderRadius: "8px" }}><div style={{ marginBottom: "8px" }}><span style={{ color: "var(--text-muted)", fontSize: "13px" }}>Produk:</span><br/><strong>{selectedCell?.productName}</strong></div><div><span style={{ color: "var(--text-muted)", fontSize: "13px" }}>Tanggal:</span><br/><strong>{selectedCell?.fullDate}</strong></div></div>
-                    <div style={{ display: "flex", gap: "12px", marginBottom: "24px" }}><div style={{ flex: 1 }}><Input labelPosition="top" name="stock_in" type="number" label="Stok Masuk (M)" value={updateForm.stock_in} onChange={(e) => setUpdateForm({ ...updateForm, stock_in: e.target.value })} /></div><div style={{ flex: 1 }}><Input labelPosition="top" name="stock_out" type="number" label="Stok Keluar (K)" value={updateForm.stock_out} onChange={(e) => setUpdateForm({ ...updateForm, stock_out: e.target.value })} /></div></div>
+                    {dailyStockError && <div style={{ marginBottom: 16 }}><Alert type="error" message={dailyStockError} onClose={() => setDailyStockError("")} /></div>}
+                    {selectedCell?.stockMode === "manual" && <div className="global-stock-transfers">
+                        <strong>Pengiriman antar cabang</strong>
+                        <div><span>Diterima: <b>{selectedCell.transferIn}</b></span><span>Dikirim: <b>{selectedCell.transferOut}</b></span></div>
+                        <small>Otomatis dari pengiriman, tidak diubah melalui form ini.</small>
+                    </div>}
+                    <div style={{ display: "flex", gap: "12px", marginBottom: "16px" }}>
+                        <div style={{ flex: 1 }}><Input labelPosition="top" name="stock_in" type="number" min="0" step="any" label={selectedCell?.stockMode === "manual" ? "Masuk manual (M)" : "Total masuk (M)"} value={updateForm.stock_in} onChange={(e) => setUpdateForm({ ...updateForm, stock_in: e.target.value })} /></div>
+                        <div style={{ flex: 1 }}><Input labelPosition="top" name="stock_out" type="number" min="0" step="any" label={selectedCell?.stockMode === "manual" ? "Keluar manual (K)" : "Total keluar (K)"} value={updateForm.stock_out} onChange={(e) => setUpdateForm({ ...updateForm, stock_out: e.target.value })} /></div>
+                    </div>
+                    {selectedCell?.stockMode === "manual" && <div className="global-stock-daily-total">
+                        <span>Total masuk: <b>{rapihkanAngka(Number(updateForm.stock_in || 0) + selectedCell.transferIn)}</b></span>
+                        <span>Total keluar: <b>{rapihkanAngka(Number(updateForm.stock_out || 0) + selectedCell.transferOut)}</b></span>
+                    </div>}
                     <div style={{ display: "flex", gap: "8px", justifyContent: "flex-end" }}><Button type="button" variant="secondary" onClick={() => setUpdateModalOpen(false)}>Batal</Button><Button type="submit" variant="primary" disabled={isSubmitting} icon={<Icon name={isSubmitting ? "hourglass_empty" : "save"} />}>Simpan Stok</Button></div>
                 </form>
             </Modal>

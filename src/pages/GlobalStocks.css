@@ -148,3 +148,17 @@
         top: 20px;
     }
 }
+
+.global-stock-transfers {
+    margin-bottom: 16px;
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--bg-body);
+    font-size: 12px;
+}
+.global-stock-transfers > div, .global-stock-daily-total { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
+.global-stock-transfers > div { margin: 10px 0; }
+.global-stock-transfers small { color: var(--text-secondary); font-size: 11px; line-height: 1.5; }
+.global-stock-daily-total { margin-bottom: 20px; font-size: 12px; color: var(--text-secondary); }
+.global-stock-daily-total b { color: var(--text); }

@@ -525,6 +525,8 @@ export const getCachedProductsByCategory = withCacheScope(async (cache, category
 
     return (await fetchLatest()) || [];
 });
+const GLOBAL_STOCK_MOVEMENT_SCHEMA = 1;
+
 export const getCachedGlobalStocks = withCacheScope(async (cache, month, onUpdate) => {
     const { getStorage, setStorage, getSharedResponse, getServerDataset } = cache;
     if (!month) return {};
@@ -536,12 +538,12 @@ export const getCachedGlobalStocks = withCacheScope(async (cache, month, onUpdat
         const dataset = await getServerDataset();
         const serverTime = dataset.global_stocks_updated_at || 0;
 
-        if (!cachedItem || isCacheOutdated(cachedItem.updatedAt, serverTime)) {
+        if (!cachedItem || cachedItem.movementSchema !== GLOBAL_STOCK_MOVEMENT_SCHEMA || isCacheOutdated(cachedItem.updatedAt, serverTime)) {
             try {
                 const res = await getSharedResponse("", { params: { action: "grouped_stock_global_stock", month: month } });
                 const result = res.data?.success ? (res.data.data.grouped_stocks || {}) : {};
                 const currentMap = getStorage("globalStocksByMonth", {});
-                currentMap[month] = { data: result, updatedAt: serverTime > 0 ? serverTime : Date.now() };
+                currentMap[month] = { data: result, updatedAt: serverTime > 0 ? serverTime : Date.now(), movementSchema: GLOBAL_STOCK_MOVEMENT_SCHEMA };
                 setStorage("globalStocksByMonth", currentMap);
                 if (onUpdate) onUpdate(result);
                 return result;
@@ -1413,6 +1415,11 @@ export const getCachedFinance = withCacheScope(async (cache, startDate, endDate,
 export const clearAllOrderCaches = () => {
     invalidateRequests(["order_detail"]);
     setStorage("orderDetail", {});
+};
+
+export const clearGlobalStocksCache = () => {
+    invalidateRequests(['grouped_stock_global_stock']);
+    removeStorage('globalStocksByMonth');
 };
 
 export const clearUsersCache = () => {
