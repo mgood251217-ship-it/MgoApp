@@ -9,11 +9,25 @@ import Button from "../components/Button/Button";
 import Alert from "../components/Alert/Alert";
 import Table from "../components/Table/Table";
 import "./GlobalStocks.css";
+import { useSession } from "../services/session";
 import { formatRupiah, rapihkanAngka } from "../services/helpers";
 import { exportGlobalStocksToExcel } from "../services/excelService";
 import { getCachedStoreNames, getCachedGlobalStocks, clearGlobalStocksCache } from "../services/apiCache";
 
-const StockRow = memo(({ productDetails, index, daysInMonth, monthFilter, hoveredCell, onHover, onEdit, onDelete, onCellClick }) => {
+const stockResult = (response, fallback) => {
+    if (response.data?.success !== true) throw new Error(response.data?.message || fallback);
+    return response.data;
+};
+
+const stockError = async (error, fallback) => {
+    let data = error?.response?.data;
+    if (data instanceof Blob) {
+        try { data = JSON.parse(await data.text()); } catch { data = null; }
+    }
+    return data?.message || error?.message || fallback;
+};
+
+const StockRow = memo(({ productDetails, index, daysInMonth, monthFilter, hoveredCell, onHover, onEdit, onDelete, onCellClick, canManage }) => {
     const isEven = index % 2 === 0;
     const rowBg = isEven ? "rgba(0,0,0,0.02)" : "var(--bg-content)";
 
@@ -28,12 +42,12 @@ const StockRow = memo(({ productDetails, index, daysInMonth, monthFilter, hovere
                     {formatRupiah(productDetails.price || 0)}
                 </span>
             </td>
-            <td style={{ padding: "8px", textAlign: "center", borderRight: "1px solid var(--border)" }}>
+            {canManage && <td style={{ padding: "8px", textAlign: "center", borderRight: "1px solid var(--border)" }}>
                 <div style={{ display: "flex", gap: "4px", justifyContent: "center" }}>
                     <Button size="sm" icon={<Icon name="edit" />} onClick={() => onEdit(productDetails)} title="Edit Produk" variant="warning" />
                     <Button size="sm" icon={<Icon name="delete" />} onClick={() => onDelete(productDetails)} title="Hapus Produk" variant="danger" />
                 </div>
-            </td>
+            </td>}
             <td style={{ padding: "8px", textAlign: "center", fontWeight: "bold", borderRight: "1px solid var(--border)", backgroundColor: "rgba(var(--info-rgb), 0.1)" }}>
                 {productDetails.sa_awal || 0}
             </td>
@@ -72,10 +86,12 @@ const StockRow = memo(({ productDetails, index, daysInMonth, monthFilter, hovere
         </tr>
     );
 }, (prevProps, nextProps) => {
-    return prevProps.productDetails === nextProps.productDetails && prevProps.index === nextProps.index && prevProps.hoveredCell === nextProps.hoveredCell;
+    return prevProps.productDetails === nextProps.productDetails && prevProps.index === nextProps.index && prevProps.hoveredCell === nextProps.hoveredCell && prevProps.canManage === nextProps.canManage;
 });
 
 export default function GlobalStocks() {
+    const session = useSession();
+    const canManage = ["ADMIN", "MANAGER"].includes(String(session?.user?.role || "").toUpperCase());
     const todayStr = new Date().toISOString().split("T")[0];
     const defaultMonth = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, "0")}`;
     
@@ -91,22 +107,36 @@ export default function GlobalStocks() {
 
     const fileInputRef = useRef(null);
     const [isImporting, setIsImporting] = useState(false);
+    const [isExporting, setIsExporting] = useState(false);
+    const [categoryError, setCategoryError] = useState("");
+    const [productError, setProductError] = useState("");
+    const [sendError, setSendError] = useState("");
+    const [historyError, setHistoryError] = useState("");
 
     const handleExportCSV = async () => {
+        if (!canManage || isExporting) return;
+        setIsExporting(true);
+        let url;
         try {
-            const res = await api.get("", {
-                params: { action: "export_csv_global_stock", month: monthFilter },
-                responseType: "blob"
-            });
-            const url = window.URL.createObjectURL(new Blob([res.data]));
+            const res = await api.get("", { params: { action: "export_csv_global_stock", month: monthFilter }, responseType: "blob" });
+            const blob = res.data instanceof Blob ? res.data : new Blob([res.data]);
+            const type = String(res.headers?.["content-type"] || blob.type).toLowerCase().split(";")[0];
+            if (!["text/csv", "application/csv"].includes(type)) {
+                let message = "Server tidak mengirim file CSV yang valid. Coba lagi.";
+                try { message = JSON.parse(await blob.text()).message || message; } catch { /* Respons HTML/teks bukan file CSV. */ }
+                throw new Error(message);
+            }
+            url = window.URL.createObjectURL(blob);
             const link = document.createElement("a");
             link.href = url;
-            link.setAttribute("download", `Global_Stock_${monthFilter}.csv`);
+            link.download = `Global_Stock_${monthFilter}.csv`;
             document.body.appendChild(link);
-            link.click();
-            link.parentNode.removeChild(link);
+            try { link.click(); } finally { link.remove(); }
         } catch (error) {
-            setAlertConfig({ show: true, type: "error", message: "Gagal mengekspor CSV dari server." });
+            setAlertConfig({ show: true, type: "error", message: await stockError(error, "Gagal mengekspor CSV.") });
+        } finally {
+            if (url) window.URL.revokeObjectURL(url);
+            setIsExporting(false);
         }
     };
 
@@ -117,28 +147,33 @@ export default function GlobalStocks() {
     const handleImportCSV = async (e) => {
         const input = e.target;
         const file = input.files[0];
-        if (!file || isImporting) return;
+        if (!canManage || !file || isImporting) return;
         const payload = new FormData();
         payload.append("csv_file", file);
         setIsImporting(true);
         try {
             const res = await api.post("", payload, { params: { action: "import_csv_global_stock" } });
-            if (res.data?.success !== true) throw new Error(res.data?.message || "Server tidak mengembalikan hasil impor yang valid.");
+            stockResult(res, "Server tidak mengembalikan hasil impor yang valid.");
             setAlertConfig({ show: true, type: res.data.data?.cache_updated === false ? "warning" : "success", message: res.data.message || "Impor selesai." });
             fetchGlobalStocks(true);
         } catch (err) {
-            setAlertConfig({ show: true, type: "error", message: err.response?.data?.message || err.message });
+            setAlertConfig({ show: true, type: "error", message: await stockError(err, "Permintaan stok gagal.") });
         } finally {
             input.value = "";
             setIsImporting(false);
         }
     };
 
-    const handleExportExcel = () => {
-        exportGlobalStocksToExcel({
-            groupedStocks: groupedStocks,
-            month: monthFilter
-        });
+    const handleExportExcel = async () => {
+        if (!canManage || isExporting) return;
+        if (!Object.keys(groupedStocks).length) {
+            setAlertConfig({ show: true, type: "warning", message: "Belum ada barang stok untuk diekspor ke Excel." });
+            return;
+        }
+        setIsExporting(true);
+        try { await exportGlobalStocksToExcel({ groupedStocks, month: monthFilter }); }
+        catch (error) { setAlertConfig({ show: true, type: "error", message: await stockError(error, "Gagal mengekspor Excel.") }); }
+        finally { setIsExporting(false); }
     };
 
     const [historyModalOpen, setHistoryModalOpen] = useState(false);
@@ -146,20 +181,15 @@ export default function GlobalStocks() {
     const [deliveriesHistory, setDeliveriesHistory] = useState([]);
 
     const handleOpenHistory = async () => {
-        setHistoryModalOpen(true);
-        setHistoryLoading(true);
+        setHistoryModalOpen(true); setHistoryLoading(true); setHistoryError("");
         try {
             const res = await api.get("", { params: { action: "deliveries_global_stock" } });
-            if (res.data?.success) {
-                setDeliveriesHistory(res.data.data || []);
-            } else {
-                setDeliveriesHistory([]);
-            }
-        } catch (err) {
-            setAlertConfig({ show: true, type: "error", message: "Gagal mengambil data riwayat pengiriman." });
-        } finally {
-            setHistoryLoading(false);
-        }
+            const result = stockResult(res, "Gagal mengambil riwayat pengiriman.");
+            if (!Array.isArray(result.data)) throw new Error("Data riwayat pengiriman tidak valid.");
+            setDeliveriesHistory(result.data);
+        } catch (error) {
+            setHistoryError(await stockError(error, "Gagal mengambil riwayat pengiriman."));
+        } finally { setHistoryLoading(false); }
     };
 
     const [sendModalOpen, setSendModalOpen] = useState(false);
@@ -171,38 +201,42 @@ export default function GlobalStocks() {
     });
 
     const handleOpenSendStock = () => {
+        setSendError("");
         setSendForm({ to_store_id: "", global_stock_id: "", to_global_stock_id: "", date: todayStr, qty: "" });
         setDestinationProducts([]);
         setSendModalOpen(true);
     };
 
     useEffect(() => {
+        let active = true;
         const fetchDestinationProducts = async () => {
-            if (!sendForm.to_store_id) { setDestinationProducts([]); return; }
+            setDestinationProducts([]);
+            if (!sendModalOpen || !sendForm.to_store_id) { setLoadingDestProducts(false); return; }
             setLoadingDestProducts(true);
             try {
                 const res = await api.get("", { params: { action: "global_stocks_by_store", store_id: sendForm.to_store_id } });
-                if (res.data?.success) setDestinationProducts(res.data.data || []);
-            } catch (err) { console.error("Gagal load produk tujuan:", err); } 
-            finally { setLoadingDestProducts(false); }
+                const result = stockResult(res, "Gagal memuat barang cabang tujuan.");
+                if (!Array.isArray(result.data)) throw new Error("Data barang tujuan tidak valid.");
+                if (active) setDestinationProducts(result.data);
+            } catch (error) {
+                if (active) setSendError(await stockError(error, "Gagal memuat barang cabang tujuan."));
+            } finally { if (active) setLoadingDestProducts(false); }
         };
         fetchDestinationProducts();
-    }, [sendForm.to_store_id]);
+        return () => { active = false; };
+    }, [sendForm.to_store_id, sendModalOpen]);
 
     const handleSubmitSendStock = async (e) => {
         e.preventDefault();
-        setIsSending(true);
+        setIsSending(true); setSendError("");
         try {
             const payload = new FormData();
             payload.append("global_stock_id", sendForm.global_stock_id); payload.append("to_store_id", sendForm.to_store_id); payload.append("to_global_stock_id", sendForm.to_global_stock_id); payload.append("qty", sendForm.qty); payload.append("date", sendForm.date);
             const res = await api.post("", payload, { params: { action: "send_global_stock" } });
-            if (res.data && res.data.success === false) {
-                setAlertConfig({ show: true, type: "error", message: res.data.message || "Gagal mengirim stok." });
-            } else {
-                setSendModalOpen(false); fetchGlobalStocks(true);
-                if (res.data?.data?.cache_updated === false) setAlertConfig({ show: true, type: "warning", message: res.data.message });
-            }
-        } catch (err) { setAlertConfig({ show: true, type: "error", message: err.message }); } 
+            stockResult(res, "Gagal mengirim stok.");
+            setSendModalOpen(false); fetchGlobalStocks(true);
+            if (res.data.data?.cache_updated === false) setAlertConfig({ show: true, type: "warning", message: res.data.message });
+        } catch (err) { setSendError(await stockError(err, "Gagal mengirim stok.")); }
         finally { setIsSending(false); }
     };
 
@@ -233,6 +267,10 @@ export default function GlobalStocks() {
     const [isProductSubmitting, setIsProductSubmitting] = useState(false);
     const [productForm, setProductForm] = useState({ id: "", name: "", size: "", price: 0, category_id: "" });
 
+    useEffect(() => {
+        if (!canManage) { setCategoryModalOpen(false); setProductModalOpen(false); }
+    }, [canManage]);
+
     const fetchGlobalStocks = async (force = false) => {
         const request = ++stockRequest.current;
         if (force) clearGlobalStocksCache();
@@ -257,7 +295,7 @@ export default function GlobalStocks() {
                 setStores(fresh || []);
             });
             setStores(res || []);
-        } catch (err) { console.error("Gagal load stores", err); }
+        } catch (err) { setAlertConfig({ show: true, type: "error", message: await stockError(err, "Gagal memuat daftar cabang.") }); }
     };
 
     useEffect(() => { fetchGlobalStocks(); }, [monthFilter]); 
@@ -288,17 +326,15 @@ export default function GlobalStocks() {
         try {
             const payload = new FormData(); payload.append("global_stock_id", selectedCell.global_stock_id); payload.append("date", selectedCell.fullDate); payload.append("stock_mode", selectedCell.stockMode); payload.append("stock_in", updateForm.stock_in || 0); payload.append("stock_out", updateForm.stock_out || 0);
             const res = await api.post("", payload, { params: { action: "update_daily_global_stock" } });
-            if (res.data && res.data.success === false) {
-                setDailyStockError(res.data.message || "Gagal update stok harian.");
-            } else {
-                setUpdateModalOpen(false); clearGlobalStocksCache(); fetchGlobalStocks();
-            }
-        } catch (err) { setDailyStockError(err.response?.data?.message || err.message); }
+            stockResult(res, "Gagal memperbarui stok harian.");
+            setUpdateModalOpen(false); clearGlobalStocksCache(); fetchGlobalStocks();
+            if (res.data.data?.cache_updated === false) setAlertConfig({ show: true, type: "warning", message: res.data.message });
+        } catch (err) { setDailyStockError(await stockError(err, "Gagal memperbarui stok harian.")); }
         finally { setIsSubmitting(false); }
     };
 
-    const handleOpenAddCategory = () => { setCategoryForm({ id: "", name: "" }); setCategoryModalOpen(true); };
-    const handleOpenEditCategory = (id, name) => { setCategoryForm({ id, name }); setCategoryModalOpen(true); };
+    const handleOpenAddCategory = () => { setCategoryError(""); setCategoryForm({ id: "", name: "" }); setCategoryModalOpen(true); };
+    const handleOpenEditCategory = (id, name) => { setCategoryError(""); setCategoryForm({ id, name }); setCategoryModalOpen(true); };
     const handleDeleteCategory = async (id, name) => {
         if (window.confirm(`PERINGATAN KRITIS!\n\nApakah Anda yakin ingin menghapus kategori "${name.toUpperCase()}"?`)) {
             try {
@@ -306,24 +342,26 @@ export default function GlobalStocks() {
                 const res = await api.post("", payload, { params: { action: "delete_category_global_stock" } });
                 if (!res.data?.success) throw new Error(res.data?.message || "Gagal menghapus kategori.");
                 fetchGlobalStocks(true);
-            } catch (err) { setAlertConfig({ show: true, type: "error", message: err.response?.data?.message || err.message }); }
+                if (res.data.data?.cache_updated === false) setAlertConfig({ show: true, type: "warning", message: res.data.message });
+            } catch (err) { setAlertConfig({ show: true, type: "error", message: await stockError(err, "Permintaan stok gagal.") }); }
         }
     };
     const handleSubmitCategory = async (e) => {
-        e.preventDefault(); setIsCategorySubmitting(true);
+        e.preventDefault(); setIsCategorySubmitting(true); setCategoryError("");
         try {
             const payload = new FormData(); payload.append("name", categoryForm.name);
             if (categoryForm.id) payload.append("id", categoryForm.id);
             const action = categoryForm.id ? "update_category_global_stock" : "create_category_global_stock";
             const res = await api.post("", payload, { params: { action: action } });
-            if (!res.data?.success) throw new Error(res.data?.message || "Gagal menyimpan kategori.");
+            stockResult(res, "Gagal menyimpan kategori.");
             setCategoryModalOpen(false); fetchGlobalStocks(true);
-        } catch (err) { setAlertConfig({ show: true, type: "error", message: err.response?.data?.message || err.message }); }
+            if (res.data.data?.cache_updated === false) setAlertConfig({ show: true, type: "warning", message: res.data.message });
+        } catch (err) { setCategoryError(await stockError(err, "Penyimpanan stok gagal.")); }
         finally { setIsCategorySubmitting(false); }
     };
 
-    const handleOpenAddProduct = (categoryId) => { setProductForm({ id: "", name: "", size: "", price: 0, category_id: categoryId }); setProductModalOpen(true); };
-    const handleOpenEditProduct = (details) => { setProductForm({ id: details.id, name: details.name || "", size: details.size || "", price: details.price || 0, category_id: details.global_stock_category_id || "" }); setProductModalOpen(true); };
+    const handleOpenAddProduct = (categoryId) => { setProductError(""); setProductForm({ id: "", name: "", size: "", price: 0, category_id: categoryId }); setProductModalOpen(true); };
+    const handleOpenEditProduct = (details) => { setProductError(""); setProductForm({ id: details.id, name: details.name || "", size: details.size || "", price: details.price || 0, category_id: details.global_stock_category_id || "" }); setProductModalOpen(true); };
     const handleDeleteProduct = async (details) => {
         if (window.confirm(`PERINGATAN!\n\nApakah Anda yakin ingin menghapus produk "${details.name}"?`)) {
             try {
@@ -331,19 +369,21 @@ export default function GlobalStocks() {
                 const res = await api.post("", payload, { params: { action: "delete_global_stock" } });
                 if (!res.data?.success) throw new Error(res.data?.message || "Gagal menghapus barang.");
                 fetchGlobalStocks(true);
-            } catch (err) { setAlertConfig({ show: true, type: "error", message: err.response?.data?.message || err.message }); }
+                if (res.data.data?.cache_updated === false) setAlertConfig({ show: true, type: "warning", message: res.data.message });
+            } catch (err) { setAlertConfig({ show: true, type: "error", message: await stockError(err, "Permintaan stok gagal.") }); }
         }
     };
     const handleSubmitProduct = async (e) => {
-        e.preventDefault(); setIsProductSubmitting(true);
+        e.preventDefault(); setIsProductSubmitting(true); setProductError("");
         try {
             const payload = new FormData(); payload.append("name", productForm.name); payload.append("size", productForm.size); payload.append("price", productForm.price); payload.append("category_id", productForm.category_id);
             if (productForm.id) payload.append("id", productForm.id);
             const action = productForm.id ? "update_global_stock" : "create_global_stock";
             const res = await api.post("", payload, { params: { action: action } });
-            if (!res.data?.success) throw new Error(res.data?.message || "Gagal menyimpan barang.");
+            stockResult(res, "Gagal menyimpan barang.");
             setProductModalOpen(false); fetchGlobalStocks(true);
-        } catch (err) { setAlertConfig({ show: true, type: "error", message: err.response?.data?.message || err.message }); }
+            if (res.data.data?.cache_updated === false) setAlertConfig({ show: true, type: "warning", message: res.data.message });
+        } catch (err) { setProductError(await stockError(err, "Penyimpanan stok gagal.")); }
         finally { setIsProductSubmitting(false); }
     };
 
@@ -366,7 +406,7 @@ export default function GlobalStocks() {
                 <th rowSpan={2} className="global-stock-sticky global-stock-sticky-no" style={{ padding: "12px", border: "1px solid var(--border)", backgroundColor: "var(--bg-body)", width: "40px" }}>No</th>
                 <th rowSpan={2} className="global-stock-sticky global-stock-sticky-item" style={{ padding: "12px", border: "1px solid var(--border)", backgroundColor: "var(--bg-body)", minWidth: "200px" }}>Item</th>
                 <th rowSpan={2} style={{ padding: "12px", border: "1px solid var(--border)", backgroundColor: "var(--bg-body)", width: "110px" }}>Harga</th>
-                <th rowSpan={2} style={{ padding: "12px", border: "1px solid var(--border)", backgroundColor: "var(--bg-body)", width: "70px" }}>Aksi</th>
+                {canManage && <th rowSpan={2} style={{ padding: "12px", border: "1px solid var(--border)", backgroundColor: "var(--bg-body)", width: "70px" }}>Aksi</th>}
                 <th rowSpan={2} style={{ padding: "12px 6px", border: "1px solid var(--border)", backgroundColor: "var(--bg-body)", whiteSpace: "normal", width: "60px", lineHeight: "1.2" }}>Stok<br/>Awal</th>
                 <th colSpan={31} style={{ padding: "8px", border: "1px solid var(--border)", backgroundColor: "var(--bg-body)", textAlign: "center" }}>Tanggal (M: Masuk, K: Keluar)</th>
                 <th rowSpan={2} style={{ padding: "12px 6px", border: "1px solid var(--border)", backgroundColor: "var(--bg-body)", whiteSpace: "normal", width: "60px", lineHeight: "1.2" }}>Stok<br/>Akhir</th>
@@ -395,24 +435,26 @@ export default function GlobalStocks() {
                         <Button variant="secondary" icon={<Icon name="refresh" />} onClick={() => fetchGlobalStocks(true)} disabled={loading || isSubmitting || isSending || isCategorySubmitting || isProductSubmitting}>
                             Refresh
                         </Button>
-                        <Button variant="secondary" icon={<Icon name="download" />} onClick={handleExportCSV}>
+                        {canManage && <>
+                        <Button variant="secondary" icon={<Icon name="download" />} onClick={handleExportCSV} disabled={isExporting}>
                             Export CSV
                         </Button>
                         <Button variant="secondary" icon={<Icon name="upload" />} onClick={handleTriggerImport} disabled={isImporting}>
                             {isImporting ? "Mengimpor..." : "Import CSV"}
                         </Button>
-                        <Button variant="success" icon={<Icon name="excel" />} onClick={handleExportExcel}>
+                        <Button variant="success" icon={<Icon name="excel" />} onClick={handleExportExcel} disabled={isExporting}>
                             Export Excel
                         </Button>
+                        </>}
                         <Button variant="secondary" icon={<Icon name="history" />} onClick={handleOpenHistory}>
                             Riwayat
                         </Button>
                         <Button variant="info" icon={<Icon name="send" />} onClick={handleOpenSendStock}>
                             Kirim Stok
                         </Button>
-                        <Button variant="primary" icon={<Icon name="add" />} onClick={handleOpenAddCategory}>
+                        {canManage && <Button variant="primary" icon={<Icon name="add" />} onClick={handleOpenAddCategory}>
                             Kategori
-                        </Button>
+                        </Button>}
                     </div>
                 }
             />
@@ -422,7 +464,7 @@ export default function GlobalStocks() {
                 ref={fileInputRef} 
                 style={{ display: 'none' }} 
                 accept=".csv"
-                disabled={isImporting}
+                disabled={isImporting || !canManage}
                 onChange={handleImportCSV} 
             />
             
@@ -456,7 +498,7 @@ export default function GlobalStocks() {
                                     <h3 style={{ margin: 0, color: "var(--text)", fontWeight: "700" }}>
                                         Kategori: <span style={{ color: "var(--primary)" }}>{categoryName.toUpperCase()}</span>
                                     </h3>
-                                    {categoryId && (
+                                    {canManage && categoryId && (
                                         <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
                                             <Button
                                                 onClick={() => handleOpenAddProduct(categoryId)}>
@@ -486,6 +528,7 @@ export default function GlobalStocks() {
                                                 monthFilter={monthFilter}
                                                 hoveredCell={hoveredCell}
                                                 onHover={(rowIndex, day, type) => setHoveredCell({ rowIndex, day, type })}
+                                                canManage={canManage}
                                                 onEdit={handleOpenEditProduct}
                                                 onDelete={handleDeleteProduct}
                                                 onCellClick={handleCellClick}
@@ -500,6 +543,7 @@ export default function GlobalStocks() {
             </div>
 
             <Modal open={sendModalOpen} onClose={() => setSendModalOpen(false)} title="Kirim Barang ke Toko Lain" size="md">
+                {sendError && <p role="alert" className="global-stock-error">{sendError}</p>}
                 <form onSubmit={handleSubmitSendStock}>
                     <div style={{ display: "flex", flexDirection: "column", gap: "16px", marginBottom: "24px" }}>
                         
@@ -519,8 +563,8 @@ export default function GlobalStocks() {
                             name="to_store_id"
                             label="Toko Tujuan"
                             value={sendForm.to_store_id}
-                            onChange={(e) => setSendForm({ ...sendForm, to_store_id: e.target.value })}
-                            options={stores.map(s => ({ value: s.store_id, label: s.name }))} 
+                            onChange={(e) => { setSendError(""); setSendForm({ ...sendForm, to_store_id: e.target.value, to_global_stock_id: "" }); }}
+                            options={stores.filter(s => String(s.store_id) !== String(session?.store?.store_id || session?.user?.store_id)).map(s => ({ value: s.store_id, label: s.name }))}
                             placeholder="-- Pilih Toko Tujuan --"
                             required
                         />
@@ -581,6 +625,7 @@ export default function GlobalStocks() {
             </Modal>
 
             <Modal open={historyModalOpen} onClose={() => setHistoryModalOpen(false)} title="Riwayat Pengiriman & Penerimaan Stok" size="lg">
+                {historyError && <><p role="alert" className="global-stock-error">{historyError}</p><Button size="sm" onClick={handleOpenHistory} disabled={historyLoading}>Coba lagi</Button></>}
                     {historyLoading ? (
                         <div style={{ textAlign: "center", padding: "24px", color: "var(--text-muted)" }}><Icon name="sync" /> Memuat data riwayat...</div>
                     ) : (
@@ -601,18 +646,20 @@ export default function GlobalStocks() {
                     )}
             </Modal>
 
-            <Modal open={categoryModalOpen} onClose={() => setCategoryModalOpen(false)} title={categoryForm.id ? "Edit Kategori" : "Tambah Kategori Baru"} size="sm">
+            <Modal open={canManage && categoryModalOpen} onClose={() => setCategoryModalOpen(false)} title={categoryForm.id ? "Edit Kategori" : "Tambah Kategori Baru"} size="sm">
+                {categoryError && <p role="alert" className="global-stock-error">{categoryError}</p>}
                 <form onSubmit={handleSubmitCategory}><div style={{ marginBottom: "24px" }}><Input labelPosition="top" name="name" type="text" label="Nama Kategori" placeholder="Contoh: ATEXCO..." value={categoryForm.name} onChange={(e) => setCategoryForm({ ...categoryForm, name: e.target.value })} required /></div><div style={{ display: "flex", gap: "8px", justifyContent: "flex-end" }}><Button type="button" variant="secondary" onClick={() => setCategoryModalOpen(false)}>Batal</Button><Button type="submit" variant="primary" disabled={isCategorySubmitting} icon={<Icon name={isCategorySubmitting ? "hourglass_empty" : "save"} />}>Simpan Kategori</Button></div></form>
             </Modal>
 
-            <Modal open={productModalOpen} onClose={() => setProductModalOpen(false)} title={productForm.id ? "Edit Produk" : "Tambah Produk Baru"} size="md">
+            <Modal open={canManage && productModalOpen} onClose={() => setProductModalOpen(false)} title={productForm.id ? "Edit Produk" : "Tambah Produk Baru"} size="md">
+                {productError && <p role="alert" className="global-stock-error">{productError}</p>}
                 <form onSubmit={handleSubmitProduct}><div style={{ display: "flex", flexDirection: "column", gap: "16px", marginBottom: "24px" }}><Input labelPosition="top" name="name" type="text" label="Nama Produk" placeholder="Contoh: Protectpaper..." value={productForm.name} onChange={(e) => setProductForm({ ...productForm, name: e.target.value })} required /><div style={{ display: "flex", gap: "12px" }}><div style={{ flex: 1 }}><Input labelPosition="top" name="size" type="text" label="Ukuran (Size)" placeholder="Contoh: 1.2, roll, -" value={productForm.size} onChange={(e) => setProductForm({ ...productForm, size: e.target.value })} /></div><div style={{ flex: 1 }}><Input labelPosition="top" name="price" type="number" label="Harga (Opsional)" value={productForm.price} onChange={(e) => setProductForm({ ...productForm, price: e.target.value })} /></div></div></div><div style={{ display: "flex", gap: "8px", justifyContent: "flex-end" }}><Button type="button" variant="secondary" onClick={() => setProductModalOpen(false)}>Batal</Button><Button type="submit" variant="primary" disabled={isProductSubmitting} icon={<Icon name={isProductSubmitting ? "hourglass_empty" : "save"} />}>Simpan Produk</Button></div></form>
             </Modal>
 
             <Modal open={updateModalOpen} onClose={() => setUpdateModalOpen(false)} title="Update Stok Harian" size="sm">
                 <form onSubmit={handleUpdateDailyStock}>
                     <div style={{ marginBottom: "20px", padding: "12px", backgroundColor: "var(--bg-body)", border: "1px solid var(--border)", borderRadius: "8px" }}><div style={{ marginBottom: "8px" }}><span style={{ color: "var(--text-muted)", fontSize: "13px" }}>Produk:</span><br/><strong>{selectedCell?.productName}</strong></div><div><span style={{ color: "var(--text-muted)", fontSize: "13px" }}>Tanggal:</span><br/><strong>{selectedCell?.fullDate}</strong></div></div>
-                    {dailyStockError && <div style={{ marginBottom: 16 }}><Alert type="error" message={dailyStockError} onClose={() => setDailyStockError("")} /></div>}
+                    {dailyStockError && <p role="alert" className="global-stock-error">{dailyStockError}</p>}
                     {selectedCell?.stockMode === "manual" && <div className="global-stock-transfers">
                         <strong>Pengiriman antar cabang</strong>
                         <div><span>Diterima: <b>{selectedCell.transferIn}</b></span><span>Dikirim: <b>{selectedCell.transferOut}</b></span></div>
