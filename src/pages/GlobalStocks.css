@@ -162,3 +162,16 @@
 .global-stock-transfers small { color: var(--text-secondary); font-size: 11px; line-height: 1.5; }
 .global-stock-daily-total { margin-bottom: 20px; font-size: 12px; color: var(--text-secondary); }
 .global-stock-daily-total b { color: var(--text); }
+
+.global-stock-error {
+    margin: 0 0 16px;
+    padding: 12px;
+    color: color-mix(in srgb, var(--danger) 75%, var(--text));
+    background: var(--bg-body);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--danger);
+    border-radius: var(--radius);
+    font-size: 12px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
