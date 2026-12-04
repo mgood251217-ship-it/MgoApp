@@ -102,64 +102,11 @@ export default function GlobalStocks() {
     const [alertConfig, setAlertConfig] = useState({ show: false, type: "error", message: "" });
     const [stores, setStores] = useState([]); 
 
-    const fileInputRef = useRef(null);
-    const [isImporting, setIsImporting] = useState(false);
     const [isExporting, setIsExporting] = useState(false);
     const [categoryError, setCategoryError] = useState("");
     const [productError, setProductError] = useState("");
     const [sendError, setSendError] = useState("");
     const [historyError, setHistoryError] = useState("");
-
-    const handleExportCSV = async () => {
-        if (!canManage || isExporting) return;
-        setIsExporting(true);
-        let url;
-        try {
-            const res = await api.get("", { params: { action: "export_csv_global_stock", month: monthFilter }, responseType: "blob" });
-            const blob = res.data instanceof Blob ? res.data : new Blob([res.data]);
-            const type = String(res.headers?.["content-type"] || blob.type).toLowerCase().split(";")[0];
-            if (!["text/csv", "application/csv"].includes(type)) {
-                let message = "Server tidak mengirim file CSV yang valid. Coba lagi.";
-                try { message = JSON.parse(await blob.text()).message || message; } catch { /* Respons HTML/teks bukan file CSV. */ }
-                throw new Error(message);
-            }
-            url = window.URL.createObjectURL(blob);
-            const link = document.createElement("a");
-            link.href = url;
-            link.download = `Global_Stock_${monthFilter}.csv`;
-            document.body.appendChild(link);
-            try { link.click(); } finally { link.remove(); }
-        } catch (error) {
-            setAlertConfig({ show: true, type: "error", message: await stockError(error, "Gagal mengekspor CSV.") });
-        } finally {
-            if (url) window.URL.revokeObjectURL(url);
-            setIsExporting(false);
-        }
-    };
-
-    const handleTriggerImport = () => {
-        fileInputRef.current.click();
-    };
-
-    const handleImportCSV = async (e) => {
-        const input = e.target;
-        const file = input.files[0];
-        if (!canManage || !file || isImporting) return;
-        const payload = new FormData();
-        payload.append("csv_file", file);
-        setIsImporting(true);
-        try {
-            const res = await api.post("", payload, { params: { action: "import_csv_global_stock" } });
-            stockResult(res, "Server tidak mengembalikan hasil impor yang valid.");
-            setAlertConfig({ show: true, type: res.data.data?.cache_updated === false ? "warning" : "success", message: res.data.message || "Impor selesai." });
-            fetchGlobalStocks(true);
-        } catch (err) {
-            setAlertConfig({ show: true, type: "error", message: await stockError(err, "Permintaan stok gagal.") });
-        } finally {
-            input.value = "";
-            setIsImporting(false);
-        }
-    };
 
     const handleExportExcel = async () => {
         if (!canManage || isExporting) return;
@@ -454,12 +401,6 @@ export default function GlobalStocks() {
                             Refresh
                         </Button>
                         {canManage && <>
-                        <Button variant="secondary" icon={<Icon name="download" />} onClick={handleExportCSV} disabled={isExporting}>
-                            Export CSV
-                        </Button>
-                        <Button variant="secondary" icon={<Icon name="upload" />} onClick={handleTriggerImport} disabled={isImporting}>
-                            {isImporting ? "Mengimpor..." : "Import CSV"}
-                        </Button>
                         <Button variant="success" icon={<Icon name="excel" />} onClick={handleExportExcel} disabled={isExporting}>
                             Export Excel
                         </Button>
@@ -477,15 +418,6 @@ export default function GlobalStocks() {
                 }
             />
 
-            <input 
-                type="file" 
-                ref={fileInputRef} 
-                style={{ display: 'none' }} 
-                accept=".csv"
-                disabled={isImporting || !canManage}
-                onChange={handleImportCSV} 
-            />
-            
             {alertConfig.show && (
                 <div style={{ padding: "0 24px" }}>
                     <Alert type={alertConfig.type} message={alertConfig.message} onClose={() => setAlertConfig({ ...alertConfig, show: false, message: "" })} />
