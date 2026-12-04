@@ -15,7 +15,8 @@
     "build": "vite build",
     "tauri": "tauri",
     "dist": "tauri build",
-    "dist:deb": "tauri build --bundles deb"
+    "dist:deb": "tauri build --bundles deb",
+    "dist:android": "tauri android build --apk --target aarch64 armv7 --ci"
   },
   "dependencies": {
     "@tauri-apps/api": "2.11.1",
