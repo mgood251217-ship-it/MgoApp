@@ -208,6 +208,7 @@ export default function GlobalStocks() {
 
     const [sendModalOpen, setSendModalOpen] = useState(false);
     const [isSending, setIsSending] = useState(false);
+    const sendPending = useRef(false);
     const [destinationProducts, setDestinationProducts] = useState([]);
     const [loadingDestProducts, setLoadingDestProducts] = useState(false);
     const [sendForm, setSendForm] = useState(() => ({
@@ -242,6 +243,8 @@ export default function GlobalStocks() {
 
     const handleSubmitSendStock = async (e) => {
         e.preventDefault();
+        if (sendPending.current) return;
+        sendPending.current = true;
         setIsSending(true); setSendError("");
         try {
             const payload = new FormData();
@@ -251,7 +254,7 @@ export default function GlobalStocks() {
             setSendModalOpen(false); fetchGlobalStocks(true);
             if (res.data.data?.cache_updated === false) setAlertConfig({ show: true, type: "warning", message: res.data.message });
         } catch (err) { setSendError(await stockError(err, "Gagal mengirim stok.")); }
-        finally { setIsSending(false); }
+        finally { sendPending.current = false; setIsSending(false); }
     };
 
     const localProductsOptions = useMemo(() => {
