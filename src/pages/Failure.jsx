@@ -93,7 +93,9 @@ export default function Failure() {
             if (res.data?.success === false || !Array.isArray(data) || data.length === 0) {
                 throw new Error("Master alasan kegagalan belum tersedia.");
             }
-            const reasons = data.map(reason => ({ ...reason, failure_reason_id: Number(reason.failure_reason_id) }));
+            const reasons = data.filter(reason => ["design", "print", "finishing"].includes(reason.type))
+                .map(reason => ({ ...reason, failure_reason_id: Number(reason.failure_reason_id) }));
+            if (reasons.length === 0) throw new Error("Master alasan kegagalan belum tersedia.");
             if (reasons.some(reason => !Number.isInteger(reason.failure_reason_id) || reason.failure_reason_id < 1 || !reason.name)) {
                 throw new Error("Master alasan kegagalan tidak valid.");
             }
@@ -528,7 +530,6 @@ export default function Failure() {
                                     {renderCheckboxGroup("1. Kesalahan Desain", "design")}
                                     {renderCheckboxGroup("2. Kesalahan Cetak", "print")}
                                     {renderCheckboxGroup("3. Kesalahan Finishing", "finishing")}
-                                    {renderCheckboxGroup("4. Penyebab", "cause")}
                                 </>}
                             </div>
 
@@ -537,8 +538,8 @@ export default function Failure() {
                                     labelPosition="top"
                                     name="failure_cause_other"
                                     type="text"
-                                    label="Penyebab Lainnya (Opsional)"
-                                    placeholder="Penyebab yang belum ada dalam pilihan..."
+                                    label="4. Penyebab (Isi Manual, Opsional)"
+                                    placeholder="Tuliskan penyebab kegagalan..."
                                     value={failureData.failure_cause_other}
                                     onChange={handleFailureDataChange}
                                 />
