@@ -1,6 +1,6 @@
 import { tauriApi } from "../lib/tauriApi";
 import { authStore } from "./session";
-import { formatTanggalId, getDaysInMonth } from "./helpers";
+import { formatTanggalId, getDaysInMonth, getGlobalStockLabel } from "./helpers";
 
 const createWorkbook = async () => {
     const { default: ExcelJS } = await import("exceljs");
@@ -1778,7 +1778,7 @@ export const exportGlobalStocksToExcel = async ({ groupedStocks, month }) => {
     titleTab.alignment = { vertical: "middle", horizontal: "center" };
     currentRow++;
 
-    const headerRow1 = ["No", "Item & Ukuran", "Stok Awal"];
+    const headerRow1 = ["No", "Barang / Varian / Satuan", "Stok Awal"];
     const headerRow2 = ["", "", ""];
 
     const daysInMonth = Array.from({ length: dayCount }, (_, i) => i + 1);
@@ -1840,9 +1840,9 @@ export const exportGlobalStocksToExcel = async ({ groupedStocks, month }) => {
 
             Object.keys(variations).forEach((idKey) => {
                 const item = variations[idKey];
-                const itemNameSize = `${item.name}${item.size && item.size !== "-" ? ` (${item.size})` : ""}`;
+                const itemLabel = getGlobalStockLabel(item);
 
-                const rowData = [globalIndex++, itemNameSize, Number(item.sa_awal) || 0];
+                const rowData = [globalIndex++, itemLabel, Number(item.sa_awal) || 0];
 
                 daysInMonth.forEach((day) => {
                     const daily = item.daily?.[day] || {};
