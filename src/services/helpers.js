@@ -201,3 +201,17 @@ export const formatTime = (datetimeStr) => {
     
     return `${tanggal} ${bulan} ${tahun}, ${jam}:${menit}`;
 };
+const GLOBAL_STOCK_LEGACY_UNITS = { ROLL: "ROLL", PCS: "PCS", LEMBAR: "LEMBAR", RIM: "RIM", SET: "SET", PAK: "PAK", PACK: "PAK", BOX: "BOX", BOTOL: "BOTOL", KG: "KG", GRAM: "GRAM", LITER: "LITER", LITRE: "LITER", ML: "ML", METER: "M" };
+
+export const getGlobalStockVariant = (stock = {}) => {
+    const hasVariant = Object.prototype.hasOwnProperty.call(stock, "variant") || Object.prototype.hasOwnProperty.call(stock, "item_variant");
+    const value = String(hasVariant ? (stock.variant ?? stock.item_variant ?? "") : (stock.size ?? stock.item_size ?? "")).trim();
+    return value === "-" || (!hasVariant && GLOBAL_STOCK_LEGACY_UNITS[value.toUpperCase()]) ? "" : value;
+};
+
+export const getGlobalStockUnit = (stock = {}) => String(stock.unit_type || stock.item_unit_type || GLOBAL_STOCK_LEGACY_UNITS[String(stock.size || stock.item_size || "").trim().toUpperCase()] || "PCS").trim().toUpperCase() || "PCS";
+
+export const getGlobalStockLabel = (stock = {}) => {
+    const variant = getGlobalStockVariant(stock);
+    return `${stock.name || stock.item_name || ""}${variant ? ` (${variant})` : ""} / ${getGlobalStockUnit(stock)}`;
+};

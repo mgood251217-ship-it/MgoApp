@@ -10,7 +10,7 @@ import Alert from "../components/Alert/Alert";
 import Table from "../components/Table/Table";
 import "./GlobalStocks.css";
 import { useSession } from "../services/session";
-import { formatRupiah, rapihkanAngka, getTodayDate, getDaysInMonth } from "../services/helpers";
+import { formatRupiah, rapihkanAngka, getTodayDate, getDaysInMonth, getGlobalStockVariant, getGlobalStockUnit, getGlobalStockLabel } from "../services/helpers";
 import { exportGlobalStocksToExcel } from "../services/excelService";
 import { getCachedStoreNames, getCachedGlobalStocks, clearGlobalStocksCache } from "../services/apiCache";
 
@@ -28,6 +28,8 @@ const stockError = async (error, fallback) => {
 };
 
 const StockRow = memo(({ productDetails, index, daysInMonth, hoveredCell, onHover, onCellClick }) => {
+    const variant = getGlobalStockVariant(productDetails);
+    const unit = getGlobalStockUnit(productDetails);
     const isEven = index % 2 === 0;
     const rowBg = isEven ? "rgba(0,0,0,0.02)" : "var(--bg-content)";
 
@@ -35,7 +37,8 @@ const StockRow = memo(({ productDetails, index, daysInMonth, hoveredCell, onHove
         <tr className={hoveredCell?.rowIndex === index ? "global-stock-row-active" : ""} style={{ borderBottom: "1px solid var(--border)", backgroundColor: rowBg }}>
             <td className="global-stock-sticky global-stock-sticky-no" style={{ padding: "8px", textAlign: "center", borderRight: "1px solid var(--border)" }}>{index}</td>
             <td className="global-stock-sticky global-stock-sticky-item" style={{ padding: "8px 12px", borderRight: "1px solid var(--border)", whiteSpace: "nowrap" }}>
-                <strong>{productDetails.name}</strong> {productDetails.size && productDetails.size !== "-" ? `(${productDetails.size})` : ""}
+                <strong>{productDetails.name}</strong>
+                <small style={{ display: "block", marginTop: 3, color: "var(--text-secondary)", fontSize: 11 }}>{variant ? `${variant} / ${unit}` : unit}</small>
             </td>
             <td style={{ padding: "8px", textAlign: "right", borderRight: "1px solid var(--border)", whiteSpace: "nowrap" }}>
                 <span style={{ fontSize: "12px", color: "var(--text-muted)", backgroundColor: "rgba(0,0,0,0.05)", padding: "2px 6px", borderRadius: "4px" }}>
@@ -52,21 +55,21 @@ const StockRow = memo(({ productDetails, index, daysInMonth, hoveredCell, onHove
                 return (
                     <td key={day} className={hoveredCell?.day === day ? "global-stock-column-active" : ""} style={{ padding: "0", borderRight: "1px solid var(--border)", minWidth: "40px" }}>
                         <div style={{ display: "flex", width: "100%", height: "100%", cursor: "pointer" }}>
-                            <div 
+                            <div
                                 className="global-stock-value"
                                 data-tooltip={`${productDetails.name} - Tanggal ${String(day).padStart(2, "0")}: M (Masuk)`}
                                 onMouseEnter={() => onHover(index, day, "M")}
                                 onFocus={() => onHover(index, day, "M")}
-                                onClick={() => onCellClick(productDetails, day, stockIn, stockOut, 'in')} 
+                                onClick={() => onCellClick(productDetails, day, stockIn, stockOut, 'in')}
                                 style={{ flex: 1, textAlign: "center", padding: "8px 2px", borderRight: "1px dotted var(--border)", color: stockIn > 0 ? "var(--success)" : "inherit", fontWeight: stockIn > 0 ? "bold" : "normal" }}>
                                 {stockIn}
                             </div>
-                            <div 
+                            <div
                                 className="global-stock-value"
                                 data-tooltip={`${productDetails.name} - Tanggal ${String(day).padStart(2, "0")}: K (Keluar)`}
                                 onMouseEnter={() => onHover(index, day, "K")}
                                 onFocus={() => onHover(index, day, "K")}
-                                onClick={() => onCellClick(productDetails, day, stockIn, stockOut, 'out')} 
+                                onClick={() => onCellClick(productDetails, day, stockIn, stockOut, 'out')}
                                 style={{ flex: 1, textAlign: "center", padding: "8px 2px", color: stockOut > 0 ? "var(--danger)" : "inherit", fontWeight: stockOut > 0 ? "bold" : "normal" }}>
                                 {stockOut}
                             </div>
@@ -94,7 +97,7 @@ export default function GlobalStocks() {
     const [hoveredCell, setHoveredCell] = useState(null);
 
     const [alertConfig, setAlertConfig] = useState({ show: false, type: "error", message: "" });
-    const [stores, setStores] = useState([]); 
+    const [stores, setStores] = useState([]);
 
     const [isExporting, setIsExporting] = useState(false);
     const [sendError, setSendError] = useState("");
@@ -202,7 +205,7 @@ export default function GlobalStocks() {
             Object.keys(groupedStocks[cat]).forEach(prodName => {
                 const variations = groupedStocks[cat][prodName];
                 Object.keys(variations).forEach(id => {
-                    const p = variations[id]; options.push({ value: p.id, label: `${p.name} ${p.size && p.size !== "-" ? `(${p.size})` : ""}` });
+                    const p = variations[id]; options.push({ value: p.id, label: getGlobalStockLabel(p), unit_type: getGlobalStockUnit(p) });
                 });
             });
         });
@@ -242,7 +245,7 @@ export default function GlobalStocks() {
         } catch (err) { setAlertConfig({ show: true, type: "error", message: await stockError(err, "Gagal memuat daftar cabang.") }); }
     };
 
-    useEffect(() => { fetchGlobalStocks(); }, [monthFilter]); 
+    useEffect(() => { fetchGlobalStocks(); }, [monthFilter]);
     useEffect(() => { fetchStores(); }, []);
 
     const handleCellClick = (details, day, sm, sk, type) => {
@@ -253,7 +256,7 @@ export default function GlobalStocks() {
         const transferIn = hasTransferData ? Number(daily.transfer_in) : 0;
         const transferOut = hasTransferData ? Number(daily.transfer_out) : 0;
         setSelectedCell({
-            global_stock_id: details.id, productName: `${details.name} ${details.size && details.size !== "-" ? `(${details.size})` : ""}`,
+            global_stock_id: details.id, productName: getGlobalStockLabel(details), unitType: getGlobalStockUnit(details),
             day, fullDate, stockMode: hasTransferData ? "manual" : "total", transferIn, transferOut
         });
         setUpdateForm({ stock_in: Math.max(0, rapihkanAngka(Number(sm || 0) - transferIn)), stock_out: Math.max(0, rapihkanAngka(Number(sk || 0) - transferOut)) });
@@ -295,7 +298,7 @@ export default function GlobalStocks() {
         <thead>
             <tr>
                 <th rowSpan={2} className="global-stock-sticky global-stock-sticky-no" style={{ padding: "12px", border: "1px solid var(--border)", backgroundColor: "var(--bg-body)", width: "40px" }}>No</th>
-                <th rowSpan={2} className="global-stock-sticky global-stock-sticky-item" style={{ padding: "12px", border: "1px solid var(--border)", backgroundColor: "var(--bg-body)", minWidth: "200px" }}>Item</th>
+                <th rowSpan={2} className="global-stock-sticky global-stock-sticky-item" style={{ padding: "12px", border: "1px solid var(--border)", backgroundColor: "var(--bg-body)", minWidth: "200px" }}>Barang / Varian</th>
                 <th rowSpan={2} style={{ padding: "12px", border: "1px solid var(--border)", backgroundColor: "var(--bg-body)", width: "110px" }}>Harga</th>
                 <th rowSpan={2} style={{ padding: "12px 6px", border: "1px solid var(--border)", backgroundColor: "var(--bg-body)", whiteSpace: "normal", width: "60px", lineHeight: "1.2" }}>Stok<br/>Awal</th>
                 <th colSpan={daysInMonth.length} style={{ padding: "8px", border: "1px solid var(--border)", backgroundColor: "var(--bg-body)", textAlign: "center" }}>Tanggal (M: Masuk, K: Keluar)</th>
@@ -317,9 +320,9 @@ export default function GlobalStocks() {
 
     return (
         <div style={{ display: "flex", flexDirection: "column", width: "100%", maxWidth: "100vw", boxSizing: "border-box", paddingBottom: "40px" }}>
-            <Header 
-                title="Global Stocks" 
-                subtitle="Pantau pergerakan masuk dan keluar stok global (Bulanan)." 
+            <Header
+                title="Global Stocks"
+                subtitle="Pantau pergerakan masuk dan keluar stok global (Bulanan)."
                 actions={
                     <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", justifyContent: "flex-end" }}>
                         <Button variant="secondary" icon={<Icon name="refresh" />} onClick={() => fetchGlobalStocks(true)} disabled={loading || isSubmitting || isSending}>
@@ -398,7 +401,7 @@ export default function GlobalStocks() {
                 {sendError && <p role="alert" className="global-stock-error">{sendError}</p>}
                 <form onSubmit={handleSubmitSendStock}>
                     <div style={{ display: "flex", flexDirection: "column", gap: "16px", marginBottom: "24px" }}>
-                        
+
                         <Select
                             labelPosition="top"
                             name="global_stock_id"
@@ -429,9 +432,9 @@ export default function GlobalStocks() {
                                 value={sendForm.to_global_stock_id}
                                 onChange={(e) => setSendForm({ ...sendForm, to_global_stock_id: e.target.value })}
                                 options={[
-                                    ...destinationProducts.map(p => ({ 
-                                        value: p.id, 
-                                        label: `${p.category_name} - ${p.name} ${p.size && p.size !== "-" ? `(${p.size})` : ""}` 
+                                    ...destinationProducts.map(p => ({
+                                        value: p.id,
+                                        label: `${p.category_name} - ${getGlobalStockLabel(p)}`
                                     }))
                                 ]}
                                 placeholder={loadingDestProducts ? "Memuat produk..." : destinationProducts.length ? "-- Pilih Produk Tujuan --" : "Barang tujuan belum tersedia di Center"}
@@ -456,7 +459,7 @@ export default function GlobalStocks() {
                                     labelPosition="top"
                                     name="qty"
                                     type="number"
-                                    label="Quantity (Qty)"
+                                    label={`Jumlah (${(localProductsOptions.find(item => String(item.value) === String(sendForm.global_stock_id))?.unit_type || "PCS")})`}
                                     value={sendForm.qty}
                                     onChange={(e) => setSendForm({ ...sendForm, qty: e.target.value })}
                                     required
@@ -465,7 +468,7 @@ export default function GlobalStocks() {
                         </div>
 
                     </div>
-                    
+
                     <div style={{ display: "flex", gap: "8px", justifyContent: "flex-end" }}>
                         <Button type="button" variant="secondary" onClick={() => setSendModalOpen(false)}>Batal</Button>
                         <Button type="submit" variant="info" disabled={isSending} icon={<Icon name={isSending ? "hourglass_empty" : "send"} />}>
@@ -489,7 +492,7 @@ export default function GlobalStocks() {
                                 { key: "date", title: "Tanggal", render: (row) => <span style={{ fontSize: "12px", color: "var(--text-muted)" }}>{row.date}</span> },
                                 { key: "status", title: "Status", render: (row) => <span style={{ fontWeight: "bold", color: "var(--primary)" }}>Pengiriman / Penerimaan</span> },
                                 { key: "toko", title: "Toko Terkait", render: (row) => <span style={{ fontSize: "12px" }}>Dari: <strong>{row.from_store}</strong><br/>Ke: <strong>{row.to_store}</strong></span> },
-                                { key: "produk", title: "Produk & Ukuran", render: (row) => <span><strong>{row.item_name}</strong> {row.item_size && row.item_size !== "-" ? `(${row.item_size})` : ""}</span> },
+                                { key: "produk", title: "Barang / Varian", render: (row) => <span>{getGlobalStockLabel(row)}</span> },
                                 { key: "qty", title: "Qty", render: (row) => <strong style={{ color: "var(--success)" }}>{row.qty}</strong> }
                             ]}
                             rows={deliveriesHistory}
@@ -507,8 +510,8 @@ export default function GlobalStocks() {
                         <small>Otomatis dari pengiriman, tidak diubah melalui form ini.</small>
                     </div>}
                     <div style={{ display: "flex", gap: "12px", marginBottom: "16px" }}>
-                        <div style={{ flex: 1 }}><Input labelPosition="top" name="stock_in" type="number" min="0" step="any" label={selectedCell?.stockMode === "manual" ? "Masuk manual (M)" : "Total masuk (M)"} value={updateForm.stock_in} onChange={(e) => setUpdateForm({ ...updateForm, stock_in: e.target.value })} /></div>
-                        <div style={{ flex: 1 }}><Input labelPosition="top" name="stock_out" type="number" min="0" step="any" label={selectedCell?.stockMode === "manual" ? "Keluar manual (K)" : "Total keluar (K)"} value={updateForm.stock_out} onChange={(e) => setUpdateForm({ ...updateForm, stock_out: e.target.value })} /></div>
+                        <div style={{ flex: 1 }}><Input labelPosition="top" name="stock_in" type="number" min="0" step="any" label={`${selectedCell?.stockMode === "manual" ? "Masuk manual" : "Total masuk"} (${selectedCell?.unitType || "PCS"})`} value={updateForm.stock_in} onChange={(e) => setUpdateForm({ ...updateForm, stock_in: e.target.value })} /></div>
+                        <div style={{ flex: 1 }}><Input labelPosition="top" name="stock_out" type="number" min="0" step="any" label={`${selectedCell?.stockMode === "manual" ? "Keluar manual" : "Total keluar"} (${selectedCell?.unitType || "PCS"})`} value={updateForm.stock_out} onChange={(e) => setUpdateForm({ ...updateForm, stock_out: e.target.value })} /></div>
                     </div>
                     {selectedCell?.stockMode === "manual" && <div className="global-stock-daily-total">
                         <span>Total masuk: <b>{rapihkanAngka(Number(updateForm.stock_in || 0) + selectedCell.transferIn)}</b></span>
