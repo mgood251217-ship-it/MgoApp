@@ -226,11 +226,11 @@ export default function GlobalStocks() {
     const automaticDestination = String(sendForm.to_store_id) === destinationStore && !loadingDestProducts && destinationMatches.length === 1
         && getGlobalStockUnit(destinationMatches[0]) === sourceProduct?.unit_type ? destinationMatches[0] : null;
     const destinationMessage = !sourceProduct ? "Pilih barang yang akan dikirim."
-        : !sourceProduct.master_id ? "Barang pengirim belum terhubung ke Barang Global. Hubungkan melalui Center."
+        : !sourceProduct.master_id ? "Barang pengirim belum terhubung ke Master Stok Opname. Hubungkan melalui Center."
         : !sendForm.to_store_id ? "Pilih toko tujuan."
         : loadingDestProducts ? "Memeriksa barang tujuan..."
         : automaticDestination ? `${automaticDestination.category_name} - ${getGlobalStockLabel(automaticDestination)}`
-        : "Barang global belum terhubung dengan tepat pada toko tujuan. Atur melalui Center > Barang Global.";
+        : "Master stok opname belum terhubung dengan tepat pada toko tujuan. Atur melalui Center > Master Stok Opname.";
 
     const [updateModalOpen, setUpdateModalOpen] = useState(false);
     const [dailyStockError, setDailyStockError] = useState("");
