@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo, useRef, memo } from "react";
+import { useEffect, useState, useMemo, useRef, useCallback, memo } from "react";
 import api from "../api/axios";
 import Header from "../components/Header/Header";
 import Icon from "../components/Icon/Icon";
@@ -27,63 +27,57 @@ const stockError = async (error, fallback) => {
     return data?.message || error?.message || fallback;
 };
 
-const StockRow = memo(({ productDetails, index, daysInMonth, hoveredCell, onHover, onCellClick }) => {
+const StockRow = memo(({ productDetails, categoryId, index, groupName, groupRowSpan, groupFirst, groupActive, daysInMonth, hoveredCell, onHover, onCellClick }) => {
     const variant = getGlobalStockVariant(productDetails);
     const unit = getGlobalStockUnit(productDetails);
-    const isEven = index % 2 === 0;
-    const rowBg = isEven ? "rgba(0,0,0,0.02)" : "var(--bg-content)";
+    const itemActive = String(hoveredCell?.stockId) === String(productDetails.id);
+    const activeClass = itemActive ? " global-stock-item-active" : "";
+    const groupClass = groupActive ? " global-stock-item-active" : "";
+    const rowBg = index % 2 === 0 ? "rgba(0,0,0,0.02)" : "var(--bg-content)";
 
-    return (
-        <tr className={hoveredCell?.rowIndex === index ? "global-stock-row-active" : ""} style={{ borderBottom: "1px solid var(--border)", backgroundColor: rowBg }}>
-            <td className="global-stock-sticky global-stock-sticky-no" style={{ padding: "8px", textAlign: "center", borderRight: "1px solid var(--border)" }}>{index}</td>
-            <td className="global-stock-sticky global-stock-sticky-item" style={{ padding: "8px 12px", borderRight: "1px solid var(--border)", whiteSpace: "nowrap" }}>
-                <strong>{productDetails.name}</strong>
-                <small style={{ display: "block", marginTop: 3, color: "var(--text-secondary)", fontSize: 11 }}>{variant ? `${variant} / ${unit}` : unit}</small>
-            </td>
-            <td style={{ padding: "8px", textAlign: "right", borderRight: "1px solid var(--border)", whiteSpace: "nowrap" }}>
-                <span style={{ fontSize: "12px", color: "var(--text-muted)", backgroundColor: "rgba(0,0,0,0.05)", padding: "2px 6px", borderRadius: "4px" }}>
-                    {formatRupiah(productDetails.price || 0)}
-                </span>
-            </td>
-            <td style={{ padding: "8px", textAlign: "center", fontWeight: "bold", borderRight: "1px solid var(--border)", backgroundColor: "rgba(var(--info-rgb), 0.1)" }}>
-                {productDetails.sa_awal || 0}
-            </td>
-            {daysInMonth.map(day => {
-                const dailyData = productDetails.daily?.[day];
-                const stockIn = dailyData?.sm || '';
-                const stockOut = dailyData?.sk || '';
-                return (
-                    <td key={day} className={hoveredCell?.day === day ? "global-stock-column-active" : ""} style={{ padding: "0", borderRight: "1px solid var(--border)", minWidth: "40px" }}>
-                        <div style={{ display: "flex", width: "100%", height: "100%", cursor: "pointer" }}>
-                            <div
-                                className="global-stock-value"
-                                data-tooltip={`${productDetails.name} - Tanggal ${String(day).padStart(2, "0")}: M (Masuk)`}
-                                onMouseEnter={() => onHover(index, day, "M")}
-                                onFocus={() => onHover(index, day, "M")}
-                                onClick={() => onCellClick(productDetails, day, stockIn, stockOut, 'in')}
-                                style={{ flex: 1, textAlign: "center", padding: "8px 2px", borderRight: "1px dotted var(--border)", color: stockIn > 0 ? "var(--success)" : "inherit", fontWeight: stockIn > 0 ? "bold" : "normal" }}>
-                                {stockIn}
-                            </div>
-                            <div
-                                className="global-stock-value"
-                                data-tooltip={`${productDetails.name} - Tanggal ${String(day).padStart(2, "0")}: K (Keluar)`}
-                                onMouseEnter={() => onHover(index, day, "K")}
-                                onFocus={() => onHover(index, day, "K")}
-                                onClick={() => onCellClick(productDetails, day, stockIn, stockOut, 'out')}
-                                style={{ flex: 1, textAlign: "center", padding: "8px 2px", color: stockOut > 0 ? "var(--danger)" : "inherit", fontWeight: stockOut > 0 ? "bold" : "normal" }}>
-                                {stockOut}
-                            </div>
-                        </div>
+    const renderMovement = (type) => {
+        const isIn = type === "M";
+        const rowActive = itemActive && hoveredCell?.type === type;
+        return (
+            <tr key={type} data-stock-id={productDetails.id} data-stock-type={type}
+                className={`global-stock-movement-row global-stock-row-${isIn ? "in" : "out"}${rowActive ? " global-stock-row-active" : ""}`}
+                style={{ backgroundColor: rowBg }}
+                onMouseEnter={() => onHover(categoryId, productDetails.id, null, type)}>
+                {isIn && <>
+                    {groupFirst && <>
+                        <td rowSpan={groupRowSpan} className={`global-stock-sticky global-stock-sticky-no${groupClass}`} style={{ padding: "8px", textAlign: "center", verticalAlign: "top", borderRight: "1px solid var(--border)" }}>{index}</td>
+                        <th rowSpan={groupRowSpan} scope="rowgroup" className={`global-stock-sticky global-stock-sticky-item global-stock-product-name${groupClass}`}>{groupName}</th>
+                    </>}
+                    <td rowSpan={2} className={`global-stock-variant${activeClass}`}>{variant !== "" ? variant : "-"}</td>
+                    <td rowSpan={2} className={`global-stock-unit${activeClass}`}>{unit}</td>
+                    <td rowSpan={2} className={activeClass} style={{ padding: "8px", textAlign: "right", borderRight: "1px solid var(--border)", whiteSpace: "nowrap" }}>
+                        <span style={{ fontSize: "12px", color: "var(--text-muted)", backgroundColor: "rgba(0,0,0,0.05)", padding: "2px 6px", borderRadius: "4px" }}>{formatRupiah(productDetails.price || 0)}</span>
                     </td>
-                );
-            })}
-            <td style={{ padding: "8px", textAlign: "center", fontWeight: "bold", borderLeft: "1px solid var(--border)", backgroundColor: "rgba(var(--warning-rgb), 0.1)" }}>
-                {productDetails.sa_akhir || 0}
-            </td>
-        </tr>
-    );
-}, (prevProps, nextProps) => {
-    return prevProps.productDetails === nextProps.productDetails && prevProps.index === nextProps.index && prevProps.hoveredCell === nextProps.hoveredCell && prevProps.monthFilter === nextProps.monthFilter;
+                    <td rowSpan={2} className={`global-stock-opening${activeClass}`} style={{ padding: "8px", textAlign: "center", fontWeight: "bold", borderRight: "1px solid var(--border)" }}>{productDetails.sa_awal || 0}</td>
+                </>}
+                <th scope="row" className={`global-stock-kind global-stock-${isIn ? "in" : "out"}`} title={isIn ? "Masuk" : "Keluar"}>{type}</th>
+                {daysInMonth.map(day => {
+                    const dailyData = productDetails.daily?.[day];
+                    const stockIn = dailyData?.sm || 0;
+                    const stockOut = dailyData?.sk || 0;
+                    const value = isIn ? stockIn : stockOut;
+                    const columnActive = hoveredCell?.day === day && hoveredCell?.type === type;
+                    const tooltip = `${getGlobalStockLabel(productDetails)} - Tanggal ${String(day).padStart(2, "0")}: ${type} (${isIn ? "Masuk" : "Keluar"})`;
+                    return <td key={day} className={`global-stock-day-cell${columnActive ? " global-stock-column-active" : ""}`}>
+                        <button type="button" className={`global-stock-value global-stock-${isIn ? "in" : "out"}${Number(value) !== 0 ? " global-stock-has-value" : ""}`}
+                            aria-label={tooltip} data-tooltip={tooltip}
+                            onMouseEnter={() => onHover(categoryId, productDetails.id, day, type)}
+                            onFocus={() => onHover(categoryId, productDetails.id, day, type)}
+                            onClick={() => onCellClick(productDetails, day, stockIn, stockOut, isIn ? "in" : "out")}>
+                            {Number(value) !== 0 ? value : ""}
+                        </button>
+                    </td>;
+                })}
+                {isIn && <td rowSpan={2} className={`global-stock-closing${activeClass}`} style={{ padding: "8px", textAlign: "center", fontWeight: "bold", borderLeft: "1px solid var(--border)" }}>{productDetails.sa_akhir || 0}</td>}
+            </tr>
+        );
+    };
+    return <>{renderMovement("M")}{renderMovement("K")}</>;
 });
 
 export default function GlobalStocks() {
@@ -93,8 +87,16 @@ export default function GlobalStocks() {
     const [loading, setLoading] = useState(false);
     const [groupedStocks, setGroupedStocks] = useState({});
     const [stockCategories, setStockCategories] = useState([]);
+    const [selectedCategory, setSelectedCategory] = useState("");
     const stockRequest = useRef(0);
     const [hoveredCell, setHoveredCell] = useState(null);
+    const handleHover = useCallback((categoryId, stockId, day, type) => {
+        setHoveredCell(previous => previous?.categoryId === categoryId && previous?.stockId === stockId && previous?.day === day && previous?.type === type
+            ? previous : { categoryId, stockId, day, type });
+    }, []);
+    const clearHover = useCallback(categoryId => {
+        setHoveredCell(previous => String(previous?.categoryId) === String(categoryId) ? null : previous);
+    }, []);
 
     const [alertConfig, setAlertConfig] = useState({ show: false, type: "error", message: "" });
     const [stores, setStores] = useState([]);
@@ -266,7 +268,7 @@ export default function GlobalStocks() {
     useEffect(() => { fetchGlobalStocks(); }, [monthFilter]);
     useEffect(() => { fetchStores(); }, []);
 
-    const handleCellClick = (details, day, sm, sk, type) => {
+    const handleCellClick = useCallback((details, day, sm, sk, type) => {
         if (day < 1 || day > getDaysInMonth(monthFilter)) return;
         const fullDate = `${monthFilter}-${String(day).padStart(2, "0")}`;
         const daily = details.daily?.[day];
@@ -285,7 +287,7 @@ export default function GlobalStocks() {
             const inputEl = document.querySelector(`input[name="${inputName}"]`);
             if (inputEl) { inputEl.focus(); if (typeof inputEl.select === 'function') inputEl.select(); }
         }, 150);
-    };
+    }, [monthFilter]);
 
     const handleUpdateDailyStock = async (e) => {
         e.preventDefault(); setIsSubmitting(true); setDailyStockError("");
@@ -308,30 +310,44 @@ export default function GlobalStocks() {
                 if (id && !categories.has(String(id))) categories.set(String(id), { id, name });
             }));
         });
-        return [...categories.values()];
+        const collator = new Intl.Collator("id-ID", { numeric: true, sensitivity: "base" });
+        const nameCounts = new Map();
+        for (const category of categories.values()) nameCounts.set(category.name, (nameCounts.get(category.name) || 0) + 1);
+        return [...categories.values()].map(category => {
+            const products = new Map();
+            const items = Object.values(groupedStocks[category.name] || {}).flatMap(variations => Object.values(variations));
+            for (const item of items) {
+                if (String(item.global_stock_category_id) !== String(category.id)) continue;
+                const key = String(item.name ?? "").trim().replace(/\s+/g, " ").toUpperCase();
+                if (!products.has(key)) products.set(key, { key, name: item.name, variants: [] });
+                products.get(key).variants.push(item);
+            }
+            for (const product of products.values()) product.variants.sort((a, b) => collator.compare(getGlobalStockVariant(a), getGlobalStockVariant(b))
+                || collator.compare(getGlobalStockUnit(a), getGlobalStockUnit(b)) || Number(a.id) - Number(b.id));
+            return { ...category, label: nameCounts.get(category.name) > 1 ? `${category.name} (#${category.id})` : category.name,
+                count: [...products.values()].reduce((total, product) => total + product.variants.length, 0),
+                products: [...products.values()].sort((a, b) => collator.compare(a.name, b.name)) };
+        });
     }, [stockCategories, groupedStocks]);
 
+    const activeCategory = categoryList.find(category => String(category.id) === selectedCategory) || categoryList[0];
+    const selectCategory = (id) => { setSelectedCategory(String(id)); setHoveredCell(null); };
+
     const daysInMonth = useMemo(() => Array.from({ length: getDaysInMonth(monthFilter) }, (_, i) => i + 1), [monthFilter]);
-    const renderTableHeaders = () => (
+    const renderTableHeaders = (categoryId) => (
         <thead>
             <tr>
-                <th rowSpan={2} className="global-stock-sticky global-stock-sticky-no" style={{ padding: "12px", border: "1px solid var(--border)", backgroundColor: "var(--bg-body)", width: "40px" }}>No</th>
-                <th rowSpan={2} className="global-stock-sticky global-stock-sticky-item" style={{ padding: "12px", border: "1px solid var(--border)", backgroundColor: "var(--bg-body)", minWidth: "200px" }}>Barang / Varian</th>
-                <th rowSpan={2} style={{ padding: "12px", border: "1px solid var(--border)", backgroundColor: "var(--bg-body)", width: "110px" }}>Harga</th>
-                <th rowSpan={2} style={{ padding: "12px 6px", border: "1px solid var(--border)", backgroundColor: "var(--bg-body)", whiteSpace: "normal", width: "60px", lineHeight: "1.2" }}>Stok<br/>Awal</th>
-                <th colSpan={daysInMonth.length} style={{ padding: "8px", border: "1px solid var(--border)", backgroundColor: "var(--bg-body)", textAlign: "center" }}>Tanggal (M: Masuk, K: Keluar)</th>
-                <th rowSpan={2} style={{ padding: "12px 6px", border: "1px solid var(--border)", backgroundColor: "var(--bg-body)", whiteSpace: "normal", width: "60px", lineHeight: "1.2" }}>Stok<br/>Akhir</th>
-            </tr>
-            <tr>
+                <th className="global-stock-sticky global-stock-sticky-no" style={{ padding: "12px", border: "1px solid var(--border)", width: "40px" }}>No</th>
+                <th className="global-stock-sticky global-stock-sticky-item" style={{ padding: "12px", border: "1px solid var(--border)", minWidth: "160px" }}>Nama</th>
+                <th className="global-stock-variant">Varian</th>
+                <th className="global-stock-unit">Satuan</th>
+                <th style={{ padding: "12px", border: "1px solid var(--border)", width: "110px" }}>Harga</th>
+                <th style={{ padding: "12px 6px", border: "1px solid var(--border)", width: "60px", lineHeight: "1.2" }}>Stok<br/>Awal</th>
+                <th className="global-stock-kind-header" title="Masuk / Keluar">M/K</th>
                 {daysInMonth.map(day => (
-                    <th key={day} className={`global-stock-date-header ${hoveredCell?.day === day ? "global-stock-day-active" : ""}`} style={{ padding: "0", border: "1px solid var(--border)", backgroundColor: "var(--bg-body)", minWidth: "40px" }}>
-                        <div style={{ textAlign: "center", borderBottom: "1px solid var(--border)", padding: "4px", backgroundColor: "rgba(0,0,0,0.02)" }}>{day}</div>
-                        <div style={{ display: "flex", fontSize: "11px" }}>
-                            <div style={{ flex: 1, padding: "4px 2px", borderRight: "1px solid var(--border)", color: "var(--success)" }}>M</div>
-                            <div style={{ flex: 1, padding: "4px 2px", color: "var(--danger)" }}>K</div>
-                        </div>
-                    </th>
+                    <th key={day} className={`global-stock-date-header ${String(hoveredCell?.categoryId) === String(categoryId) && hoveredCell?.day === day ? "global-stock-day-active" : ""}`}>{day}</th>
                 ))}
+                <th style={{ padding: "12px 6px", border: "1px solid var(--border)", width: "60px", lineHeight: "1.2" }}>Stok<br/>Akhir</th>
             </tr>
         </thead>
     );
@@ -379,40 +395,67 @@ export default function GlobalStocks() {
                     <div style={{ textAlign: "center", color: "var(--text-muted)", background: "var(--bg-content)", border: "1px solid var(--border)", borderRadius: "var(--radius)" }}>
                         Belum ada kategori stok.
                     </div>
-                ) : (
-                    categoryList.map(({ id: categoryId, name: categoryName }) => {
-                        const categoryProducts = groupedStocks[categoryName] || {};
-                        const items = Object.values(categoryProducts).flatMap(variations => Object.values(variations))
-                            .filter(item => String(item.global_stock_category_id) === String(categoryId));
+                ) : <>
+                    <div role="tablist" aria-label="Kategori stok opname" className="global-stock-category-tabs">
+                        {categoryList.map((category, index) => {
+                            const active = String(category.id) === String(activeCategory?.id);
+                            return <button key={category.id} id={`stock-category-tab-${category.id}`} type="button" role="tab"
+                                aria-selected={active} aria-controls={`stock-category-panel-${category.id}`} tabIndex={active ? 0 : -1}
+                                className={`btn btn-lg btn-${active ? "primary" : "secondary"}`}
+                                onClick={() => selectCategory(category.id)}
+                                onKeyDown={event => {
+                                    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+                                    event.preventDefault();
+                                    const next = event.key === "Home" ? 0 : event.key === "End" ? categoryList.length - 1
+                                        : (index + (event.key === "ArrowRight" ? 1 : -1) + categoryList.length) % categoryList.length;
+                                    selectCategory(categoryList[next].id);
+                                    document.getElementById(`stock-category-tab-${categoryList[next].id}`)?.focus();
+                                }}>{category.label} ({category.count})</button>;
+                        })}
+                    </div>
+                    {categoryList.map(({ id: categoryId, label: categoryName, products }) => {
+                        const active = String(categoryId) === String(activeCategory?.id);
                         return (
-                            <div key={categoryId} className="global-stock-category" style={{ marginBottom: "32px", background: "var(--bg-content)", border: "1px solid var(--border)", borderRadius: "var(--radius)", padding: "16px" }}>
+                            <div key={categoryId} id={`stock-category-panel-${categoryId}`} role="tabpanel" aria-labelledby={`stock-category-tab-${categoryId}`} hidden={!active} className="global-stock-category" style={{ background: "var(--bg-content)", border: "1px solid var(--border)", borderRadius: "var(--radius)", padding: "16px" }}>
+                                {active && <>
                                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12, marginBottom: "16px" }}>
                                     <h3 style={{ margin: 0, color: "var(--text)", fontWeight: "700" }}>
                                         Kategori: <span style={{ color: "var(--primary)" }}>{categoryName.toUpperCase()}</span>
                                     </h3>
 
                                 </div>
-                                {items.length === 0 ? <p style={{ padding: "12px 0", fontSize: 13, color: "var(--text-secondary)" }}>Belum ada barang di kategori ini.</p> : <div className="global-stocks-table-scroll">
-                                    <table className="global-stocks-table">
-                                        {renderTableHeaders()}
-                                        <tbody>
-                                            {items.map((details, index) => <StockRow
-                                                key={details.id}
-                                                productDetails={details}
-                                                index={index + 1}
-                                                daysInMonth={daysInMonth}
-                                                monthFilter={monthFilter}
-                                                hoveredCell={hoveredCell}
-                                                onHover={(rowIndex, day, type) => setHoveredCell({ rowIndex, day, type })}
-                                                onCellClick={handleCellClick}
-                                            />)}
-                                        </tbody>
+                                {products.length === 0 ? <p style={{ padding: "12px 0", fontSize: 13, color: "var(--text-secondary)" }}>Belum ada barang di kategori ini.</p> : <div className="global-stocks-table-scroll">
+                                    <table className="global-stocks-table" data-category-id={categoryId}
+                                        onMouseLeave={() => clearHover(categoryId)}
+                                        onBlurCapture={event => { if (!event.currentTarget.contains(event.relatedTarget)) clearHover(categoryId); }}>
+                                        {renderTableHeaders(categoryId)}
+                                        {products.map((product, index) => {
+                                            const hover = String(hoveredCell?.categoryId) === String(categoryId) ? hoveredCell : null;
+                                            const groupActive = product.variants.some(item => String(item.id) === String(hover?.stockId));
+                                            return <tbody key={product.key} className="global-stock-product-group" data-product-name={product.name}>
+                                                {product.variants.map((details, variantIndex) => <StockRow
+                                                    key={details.id}
+                                                    productDetails={details}
+                                                    categoryId={categoryId}
+                                                    index={index + 1}
+                                                    groupName={product.name}
+                                                    groupRowSpan={product.variants.length * 2}
+                                                    groupFirst={variantIndex === 0}
+                                                    groupActive={groupActive}
+                                                    daysInMonth={daysInMonth}
+                                                    hoveredCell={hover}
+                                                    onHover={handleHover}
+                                                    onCellClick={handleCellClick}
+                                                />)}
+                                            </tbody>;
+                                        })}
                                     </table>
                                 </div>}
+                                </>}
                             </div>
                         );
-                    })
-                )}
+                    })}
+                </>}
             </div>
 
             <Modal open={sendModalOpen} onClose={() => setSendModalOpen(false)} title="Kirim Barang ke Toko Lain" size="md">
