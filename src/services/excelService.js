@@ -1763,16 +1763,16 @@ export const exportGlobalStocksToExcel = async ({ groupedStocks, month }) => {
     const tanggal = `Periode Bulan: ${month}`;
 
     const workbook = await createWorkbook();
-    const sheet = workbook.addWorksheet("Laporan Global Stock");
+    const sheet = workbook.addWorksheet("Stok Opname");
 
     const lastColumn = 4 + dayCount * 2;
     const endColLetter = sheet.getColumn(lastColumn).letter;
 
-    let currentRow = generateExcelHeader(sheet, endColLetter, "LAPORAN GLOBAL STOCK BULANAN", tanggal);
+    let currentRow = generateExcelHeader(sheet, endColLetter, "LAPORAN STOK OPNAME BULANAN", tanggal);
 
     sheet.mergeCells(`A${currentRow}:${endColLetter}${currentRow}`);
     const titleTab = sheet.getCell(`A${currentRow}`);
-    titleTab.value = "REKAPITULASI PERGERAKAN STOK GLOBAL (MASUK & KELUAR)";
+    titleTab.value = "REKAPITULASI PERGERAKAN STOK OPNAME (MASUK & KELUAR)";
     titleTab.font = { bold: true, size: 12, color: { argb: "FF002060" } };
     titleTab.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFD9E1F2" } };
     titleTab.alignment = { vertical: "middle", horizontal: "center" };
@@ -1889,6 +1889,6 @@ export const exportGlobalStocksToExcel = async ({ groupedStocks, month }) => {
     }
     sheet.getColumn(lastColumn).width = 12;
 
-    const fileName = `Laporan_Global_Stock_${month}.xlsx`;
+    const fileName = `Laporan_Stok_Opname_${month}.xlsx`;
     await saveWorkbook(workbook, fileName);
 };

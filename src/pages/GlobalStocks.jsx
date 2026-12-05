@@ -152,15 +152,17 @@ export default function GlobalStocks() {
     const [isSending, setIsSending] = useState(false);
     const sendPending = useRef(false);
     const [destinationProducts, setDestinationProducts] = useState([]);
+    const [destinationStore, setDestinationStore] = useState("");
     const [loadingDestProducts, setLoadingDestProducts] = useState(false);
     const [sendForm, setSendForm] = useState(() => ({
-        to_store_id: "", global_stock_id: "", to_global_stock_id: "", date: getTodayDate("Asia/Jakarta"), qty: ""
+        to_store_id: "", global_stock_id: "", date: getTodayDate("Asia/Jakarta"), qty: ""
     }));
 
     const handleOpenSendStock = () => {
         setSendError("");
-        setSendForm({ to_store_id: "", global_stock_id: "", to_global_stock_id: "", date: getTodayDate("Asia/Jakarta"), qty: "" });
+        setSendForm({ to_store_id: "", global_stock_id: "", date: getTodayDate("Asia/Jakarta"), qty: "" });
         setDestinationProducts([]);
+        setDestinationStore("");
         setSendModalOpen(true);
     };
 
@@ -168,15 +170,18 @@ export default function GlobalStocks() {
         let active = true;
         const fetchDestinationProducts = async () => {
             setDestinationProducts([]);
+            setDestinationStore("");
             if (!sendModalOpen || !sendForm.to_store_id) { setLoadingDestProducts(false); return; }
             setLoadingDestProducts(true);
+            setSendError("");
             try {
                 const res = await api.get("", { params: { action: "global_stocks_by_store", store_id: sendForm.to_store_id } });
                 const result = stockResult(res, "Gagal memuat barang cabang tujuan.");
                 if (!Array.isArray(result.data)) throw new Error("Data barang tujuan tidak valid.");
-                if (active) setDestinationProducts(result.data);
+                if (active) { setDestinationProducts(result.data); setDestinationStore(String(sendForm.to_store_id)); }
             } catch (error) {
-                if (active) setSendError(await stockError(error, "Gagal memuat barang cabang tujuan."));
+                const message = await stockError(error, "Gagal memuat barang cabang tujuan.");
+                if (active) setSendError(message);
             } finally { if (active) setLoadingDestProducts(false); }
         };
         fetchDestinationProducts();
@@ -186,11 +191,12 @@ export default function GlobalStocks() {
     const handleSubmitSendStock = async (e) => {
         e.preventDefault();
         if (sendPending.current) return;
+        if (!automaticDestination) { setSendError(destinationMessage); return; }
         sendPending.current = true;
         setIsSending(true); setSendError("");
         try {
             const payload = new FormData();
-            payload.append("global_stock_id", sendForm.global_stock_id); payload.append("to_store_id", sendForm.to_store_id); payload.append("to_global_stock_id", sendForm.to_global_stock_id); payload.append("qty", sendForm.qty); payload.append("date", sendForm.date);
+            payload.append("global_stock_id", sendForm.global_stock_id); payload.append("to_store_id", sendForm.to_store_id); payload.append("stock_destination_mode", "global"); payload.append("qty", sendForm.qty); payload.append("date", sendForm.date);
             const res = await api.post("", payload, { params: { action: "send_global_stock" } });
             stockResult(res, "Gagal mengirim stok.");
             setSendModalOpen(false); fetchGlobalStocks(true);
@@ -205,12 +211,24 @@ export default function GlobalStocks() {
             Object.keys(groupedStocks[cat]).forEach(prodName => {
                 const variations = groupedStocks[cat][prodName];
                 Object.keys(variations).forEach(id => {
-                    const p = variations[id]; options.push({ value: p.id, label: getGlobalStockLabel(p), unit_type: getGlobalStockUnit(p) });
+                    const p = variations[id]; options.push({ value: p.id, label: getGlobalStockLabel(p), unit_type: getGlobalStockUnit(p), master_id: Number(p.global_stock_master_id) || 0 });
                 });
             });
         });
         return options;
     }, [groupedStocks]);
+
+    const sourceProduct = localProductsOptions.find(item => String(item.value) === String(sendForm.global_stock_id));
+    const destinationMatches = sourceProduct?.master_id
+        ? destinationProducts.filter(item => Number(item.global_stock_master_id) === sourceProduct.master_id) : [];
+    const automaticDestination = String(sendForm.to_store_id) === destinationStore && !loadingDestProducts && destinationMatches.length === 1
+        && getGlobalStockUnit(destinationMatches[0]) === sourceProduct?.unit_type ? destinationMatches[0] : null;
+    const destinationMessage = !sourceProduct ? "Pilih barang yang akan dikirim."
+        : !sourceProduct.master_id ? "Barang pengirim belum terhubung ke Barang Global. Hubungkan melalui Center."
+        : !sendForm.to_store_id ? "Pilih toko tujuan."
+        : loadingDestProducts ? "Memeriksa barang tujuan..."
+        : automaticDestination ? `${automaticDestination.category_name} - ${getGlobalStockLabel(automaticDestination)}`
+        : "Barang global belum terhubung dengan tepat pada toko tujuan. Atur melalui Center > Barang Global.";
 
     const [updateModalOpen, setUpdateModalOpen] = useState(false);
     const [dailyStockError, setDailyStockError] = useState("");
@@ -321,8 +339,8 @@ export default function GlobalStocks() {
     return (
         <div style={{ display: "flex", flexDirection: "column", width: "100%", maxWidth: "100vw", boxSizing: "border-box", paddingBottom: "40px" }}>
             <Header
-                title="Global Stocks"
-                subtitle="Pantau pergerakan masuk dan keluar stok global (Bulanan)."
+                title="Stok Opname"
+                subtitle="Pantau pergerakan masuk dan keluar stok opname (Bulanan)."
                 actions={
                     <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", justifyContent: "flex-end" }}>
                         <Button variant="secondary" icon={<Icon name="refresh" />} onClick={() => fetchGlobalStocks(true)} disabled={loading || isSubmitting || isSending}>
@@ -407,9 +425,9 @@ export default function GlobalStocks() {
                             name="global_stock_id"
                             label="Barang yang akan dikirim"
                             value={sendForm.global_stock_id}
-                            onChange={(e) => setSendForm({ ...sendForm, global_stock_id: e.target.value })}
+                            onChange={(e) => { setSendError(""); setSendForm({ ...sendForm, global_stock_id: e.target.value }); }}
                             options={localProductsOptions}
-                            placeholder="-- Pilih Produk Asal --"
+                            placeholder="-- Pilih Barang Asal --"
                             required
                         />
 
@@ -418,29 +436,15 @@ export default function GlobalStocks() {
                             name="to_store_id"
                             label="Toko Tujuan"
                             value={sendForm.to_store_id}
-                            onChange={(e) => { setSendError(""); setSendForm({ ...sendForm, to_store_id: e.target.value, to_global_stock_id: "" }); }}
+                            onChange={(e) => { setSendError(""); setSendForm({ ...sendForm, to_store_id: e.target.value }); }}
                             options={stores.filter(s => String(s.store_id) !== String(session?.store?.store_id || session?.user?.store_id)).map(s => ({ value: s.store_id, label: s.name }))}
                             placeholder="-- Pilih Toko Tujuan --"
                             required
                         />
 
-                        {sendForm.to_store_id && (
-                            <Select
-                                labelPosition="top"
-                                name="to_global_stock_id"
-                                label="Diterima di tujuan sebagai barang"
-                                value={sendForm.to_global_stock_id}
-                                onChange={(e) => setSendForm({ ...sendForm, to_global_stock_id: e.target.value })}
-                                options={[
-                                    ...destinationProducts.map(p => ({
-                                        value: p.id,
-                                        label: `${p.category_name} - ${getGlobalStockLabel(p)}`
-                                    }))
-                                ]}
-                                placeholder={loadingDestProducts ? "Memuat produk..." : destinationProducts.length ? "-- Pilih Produk Tujuan --" : "Barang tujuan belum tersedia di Center"}
-                                required
-                            />
-                        )}
+                        {sendForm.global_stock_id && <div aria-live="polite" style={{ fontSize: 13, color: automaticDestination ? "var(--text)" : "var(--text-secondary)" }}>
+                            <strong>Barang penerima otomatis</strong><p style={{ margin: "4px 0 0" }}>{destinationMessage}</p>
+                        </div>}
 
                         <div style={{ display: "flex", gap: "12px" }}>
                             <div style={{ flex: 1 }}>
@@ -471,7 +475,7 @@ export default function GlobalStocks() {
 
                     <div style={{ display: "flex", gap: "8px", justifyContent: "flex-end" }}>
                         <Button type="button" variant="secondary" onClick={() => setSendModalOpen(false)}>Batal</Button>
-                        <Button type="submit" variant="info" disabled={isSending} icon={<Icon name={isSending ? "hourglass_empty" : "send"} />}>
+                        <Button type="submit" variant="info" disabled={isSending || !automaticDestination} icon={<Icon name={isSending ? "hourglass_empty" : "send"} />}>
                             {isSending ? "Mengirim..." : "Kirim Stok"}
                         </Button>
                     </div>

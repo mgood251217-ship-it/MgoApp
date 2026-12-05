@@ -525,7 +525,7 @@ export const getCachedProductsByCategory = withCacheScope(async (cache, category
 
     return (await fetchLatest()) || [];
 });
-const GLOBAL_STOCK_MOVEMENT_SCHEMA = 5;
+const GLOBAL_STOCK_MOVEMENT_SCHEMA = 6;
 
 export const getCachedGlobalStocks = withCacheScope(async (cache, month, onUpdate, onCategories) => {
     const { getStorage, setStorage, getSharedResponse, getServerDataset } = cache;
