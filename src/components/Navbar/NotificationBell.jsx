@@ -10,6 +10,8 @@ import Modal from "../Modal/Modal";
 import Button from "../Button/Button";
 import { startNotificationRealtime } from "../../services/notificationRealtime";
 import { prepareDesktopNotifications, showBackgroundNotifications } from "../../services/desktopNotifications";
+import { NOTIFICATION_SETTINGS_EVENT, notificationPreferences } from "../../services/notificationPreferences";
+import { tauriApi } from "../../lib/tauriApi";
 
 
 const notificationDateFormat = new Intl.DateTimeFormat("id-ID", {
@@ -42,16 +44,16 @@ const notificationStyles = {
 
 const isMaklun = item => ["MAKLUN_IN", "MAKLUN_PROCESS"].includes(item.code);
 
-function NotificationToast({ item, onClose, onOpen }) {
+function NotificationToast({ item, onClose, onOpen, persistent }) {
     const [hovered, setHovered] = useState(false);
     const [focused, setFocused] = useState(false);
     const { icon: Icon, tone } = notificationStyles[item.code] || { icon: FiBell, tone: "primary" };
 
     useEffect(() => {
-        if (hovered || focused) return;
+        if (persistent || hovered || focused) return;
         const timer = setTimeout(() => onClose(item.id), 8000);
         return () => clearTimeout(timer);
-    }, [item.id, onClose, hovered, focused]);
+    }, [item.id, onClose, hovered, focused, persistent]);
 
     return <article className="notification-toast"
         onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}
@@ -77,6 +79,8 @@ export default function NotificationBell() {
     const [savingScope, setSavingScope] = useState(null);
     const [failure, setFailure] = useState(null);
     const [toastSnapshot, setToastSnapshot] = useState(null);
+    const [preferences, setPreferences] = useState(null);
+    const preferencesRef = useRef(null);
     const toastCursor = useRef({ scope: null, latestId: null });
     const loading = loadingScope === scope;
     const saving = savingScope === scope;
@@ -86,11 +90,33 @@ export default function NotificationBell() {
     const open = openScope === scope;
     const storeId = session?.store?.store_id || session?.user?.store_id;
     const valid = () => scope === notificationScope();
-    const toasts = toastSnapshot?.scope === scope ? toastSnapshot.items.filter(item => !data?.items.some(row => row.id === item.id && row.read_at)) : [];
+    const toasts = preferences?.notifications_enabled && toastSnapshot?.scope === scope
+        ? toastSnapshot.items.filter(item => !data?.items.some(row => row.id === item.id && row.read_at)).slice(0, 3) : [];
     const dismissToast = useCallback(id => {
         const currentScope = notificationScope();
         setToastSnapshot(previous => previous?.scope !== currentScope ? previous : ({ ...previous, items: previous.items.filter(item => item.id !== id) }));
     }, []);
+
+    useEffect(() => {
+        let active = true, changed = false;
+        const apply = settings => {
+            if (!active) return;
+            const next = notificationPreferences(settings);
+            preferencesRef.current = next;
+            setPreferences(previous => previous?.notifications_enabled === next.notifications_enabled
+                && previous?.notifications_persistent === next.notifications_persistent ? previous : next);
+            if (!next.notifications_enabled) setToastSnapshot(null);
+        };
+        const onSettings = event => { changed = true; apply(event.detail); };
+        window.addEventListener(NOTIFICATION_SETTINGS_EVENT, onSettings);
+        tauriApi.getSettings().then(settings => { if (!changed) apply(settings); })
+            .catch(() => { if (!changed) apply({}); });
+        return () => { active = false; window.removeEventListener(NOTIFICATION_SETTINGS_EVENT, onSettings); };
+    }, []);
+
+    useEffect(() => {
+        if (preferences?.notifications_enabled) prepareDesktopNotifications();
+    }, [preferences?.notifications_enabled]);
 
     useEffect(() => {
         if (toastCursor.current.scope !== scope) toastCursor.current = { scope, latestId: null };
@@ -100,14 +126,15 @@ export default function NotificationBell() {
         const latestId = Math.max(0, ...data.items.map(item => item.id));
         const previousId = toastCursor.current.latestId;
         toastCursor.current.latestId = Math.max(previousId ?? 0, latestId);
-        if (previousId === null) return;
+        if (previousId === null || !preferences?.notifications_enabled) return;
         const incoming = data.items.filter(item => item.id > previousId && !item.read_at).sort((a, b) => a.id - b.id).slice(-3);
         if (!incoming.length) return;
-        showBackgroundNotifications(incoming, scope).then(shown => {
-            if (shown || open || scope !== notificationScope()) return;
-            setToastSnapshot(previous => ({ scope, items: [...(previous?.scope === scope ? previous.items : []), ...incoming].slice(-3) }));
+        showBackgroundNotifications(incoming, scope, preferences.notifications_persistent,
+            () => preferencesRef.current?.notifications_enabled === true).then(shown => {
+            if (shown || open || scope !== notificationScope() || !preferencesRef.current?.notifications_enabled) return;
+            setToastSnapshot(previous => ({ scope, items: [...new Map([...(previous?.scope === scope ? previous.items : []), ...incoming].map(item => [item.id, item])).values()] }));
         });
-    }, [scope, data, open]);
+    }, [scope, data, open, preferences]);
 
     useEffect(() => {
         let active = true;
@@ -120,7 +147,6 @@ export default function NotificationBell() {
             } catch { /* Pembukaan lonceng menyediakan pesan kesalahan dan coba lagi. */ }
         };
         refresh(true);
-        prepareDesktopNotifications();
         const stopRealtime = startNotificationRealtime({ scope, storeId, onChange: () => {
             clearTimeout(realtimeTimer);
             realtimeTimer = setTimeout(() => refresh(false, true), 250);
@@ -205,7 +231,7 @@ export default function NotificationBell() {
             {data?.unread_count > 0 && <span className="notification-badge">{data.unread_count > 99 ? "99+" : data.unread_count}</span>}
         </button>
         {toasts.length > 0 && createPortal(<section className="notification-toasts" aria-label="Notifikasi terbaru" aria-live="polite" aria-relevant="additions">
-            {toasts.map(item => <NotificationToast key={item.id} item={item} onClose={dismissToast} onOpen={() => { setToastSnapshot(null); setOpenScope(scope); }} />)}
+            {toasts.map(item => <NotificationToast key={item.id} item={item} persistent={preferences.notifications_persistent} onClose={dismissToast} onOpen={() => { dismissToast(item.id); setOpenScope(scope); }} />)}
         </section>, document.body)}
         <Modal open={open} title="Notifikasi" size="md" onClose={() => setOpenScope(null)}>
             <div className="notification-toolbar">

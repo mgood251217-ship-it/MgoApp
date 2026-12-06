@@ -1,4 +1,5 @@
 pub mod settings;
+pub mod notifications;
 pub mod folder_order;
 pub mod file_meta;
 pub mod icon_folder;
