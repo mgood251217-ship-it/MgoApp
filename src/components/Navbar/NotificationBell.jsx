@@ -9,6 +9,7 @@ import { useTabs } from "../../context/TabsContext";
 import Modal from "../Modal/Modal";
 import Button from "../Button/Button";
 import { startNotificationRealtime } from "../../services/notificationRealtime";
+import { prepareDesktopNotifications, showBackgroundNotifications } from "../../services/desktopNotifications";
 
 
 const notificationDateFormat = new Intl.DateTimeFormat("id-ID", {
@@ -99,10 +100,13 @@ export default function NotificationBell() {
         const latestId = Math.max(0, ...data.items.map(item => item.id));
         const previousId = toastCursor.current.latestId;
         toastCursor.current.latestId = Math.max(previousId ?? 0, latestId);
-        if (previousId === null || open) return;
+        if (previousId === null) return;
         const incoming = data.items.filter(item => item.id > previousId && !item.read_at).sort((a, b) => a.id - b.id).slice(-3);
         if (!incoming.length) return;
-        setToastSnapshot(previous => ({ scope, items: [...(previous?.scope === scope ? previous.items : []), ...incoming].slice(-3) }));
+        showBackgroundNotifications(incoming, scope).then(shown => {
+            if (shown || open || scope !== notificationScope()) return;
+            setToastSnapshot(previous => ({ scope, items: [...(previous?.scope === scope ? previous.items : []), ...incoming].slice(-3) }));
+        });
     }, [scope, data, open]);
 
     useEffect(() => {
@@ -116,6 +120,7 @@ export default function NotificationBell() {
             } catch { /* Pembukaan lonceng menyediakan pesan kesalahan dan coba lagi. */ }
         };
         refresh(true);
+        prepareDesktopNotifications();
         const stopRealtime = startNotificationRealtime({ scope, storeId, onChange: () => {
             clearTimeout(realtimeTimer);
             realtimeTimer = setTimeout(() => refresh(false, true), 250);

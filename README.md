@@ -35,6 +35,8 @@ Isi key hanya pada server, bukan variabel `VITE_` atau GitHub. Samakan key dan p
 
 MgoApp memakai SDK @ably/pubsub-device v3 yang mendukung akun MAU, dengan satu koneksi Ably dan token subscribe untuk cabang sesi; key server tidak dikirim ke aplikasi. Notifikasi tetap disimpan di database. Event hanya membawa cabang/versi cache setelah transaksi dan cache selesai, lalu aplikasi mengambil daftar terbaru. Jika Ably terputus atau key belum diisi, pengecekan lewat aktivitas/tab tetap berjalan. Setelah koneksi pulih, aplikasi mengambil pembaruan yang terlewat.
 
+Notifikasi desktop muncul melalui sistem operasi ketika MGO tidak aktif atau diminimalkan, selama aplikasi masih berjalan. Saat MGO aktif, pesan baru memakai popup dalam aplikasi. Fitur ini membutuhkan build Rust/installer baru; restart penuh `npm run dev` untuk pengujian development. Pada Windows, uji installer baru untuk nama/ikon MGO yang benar karena mode development dapat tampil sebagai PowerShell. Notifikasi mengikuti izin dan pengaturan Jangan Ganggu Windows.
+
 Sebelum mencoba installer desktop, upload perubahan CORS `MgoApi/src/config/env.js` dan restart proses Express di server. Origin Tauri (`http://tauri.localhost`, `https://tauri.localhost`, `tauri://localhost`) sudah ditambahkan pada konfigurasi Express.
 
 Untuk kembali seluruhnya ke PHP, gunakan `VITE_API_BACKEND=php` lalu restart dev atau build ulang. Tidak ada pengiriman ulang transaksi otomatis ke server lain. Build GitHub menyediakan pilihan `api_backend`: default `php`, pilih `express` untuk installer pengujian. URL Express dapat diganti melalui repository variable `VITE_EXPRESS_API_URL`.
