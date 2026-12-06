@@ -14,13 +14,12 @@ export default function ReceiptContent({ data, store, paymentData, id = "pdf-con
     const storeName = titleCase(store.name || store.branch || "MGO Store");
     const storeAddress = store.address || "";
     const storePhone = store.nomor || "";
-    const baseUrl = config.serverUrl;
 
     const preferredLogo = store.logo_print || store.logo;
     const logoImg = preferredLogo
         ? (preferredLogo.startsWith("http")
             ? preferredLogo
-            : `${baseUrl}/api/?action=store_logo&path=store/${preferredLogo}`)
+            : `${config.uploadUrl}/image/store/${encodeURIComponent(preferredLogo)}`)
         : "";
 
     const orderData = data.order || {};

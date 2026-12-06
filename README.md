@@ -15,14 +15,14 @@
 
 ## Konfigurasi Server
 
-Salin blok development/production pada `.env.example` ke `.env.development` dan `.env.production`. `VITE_SERVER_URL` tetap menunjuk PHP lama; `VITE_EXPRESS_API_URL` menunjuk Express. Kedua file tersebut tidak ikut Git; hanya `.env.example` yang disertakan.
+Salin blok development/production pada `.env.example` ke `.env.development` dan `.env.production`. `VITE_EXPRESS_API_URL` menunjuk Express; `VITE_UPLOAD_URL` menunjuk folder gambar publik. Kedua file tersebut tidak ikut Git; hanya `.env.example` yang disertakan.
 
 - `npm run dev` / `npm run dev:vite`: memakai `.env.development` (localhost).
 - `npm run build` / `npm run dist`: memakai `.env.production` (server produksi).
 
-Tidak perlu mengganti `src/services/config.js` setiap berpindah mode. Untuk URL development khusus komputer Anda, buat `.env.development.local` berisi `VITE_SERVER_URL=http://alamat-server/admin`. File `*.local` sudah diabaikan Git. Restart proses dev setelah mengubah env.
+Tidak perlu mengganti `src/services/config.js` setiap berpindah mode. Untuk URL development khusus komputer Anda, buat `.env.development.local` berisi `VITE_EXPRESS_API_URL=http://alamat-server:5000/api/`. File `*.local` sudah diabaikan Git. Restart proses dev setelah mengubah env.
 
-Untuk menguji migrasi, isi `VITE_API_BACKEND=express`. Development memakai `http://localhost:5000/api/` (jalankan `npm start` di MgoApi); production memakai `https://api.mgood.my.id/api/`. Endpoint yang sudah dimigrasikan memakai Express; notifikasi dan app_version (updater) juga memakai Express; action yang belum dimigrasikan tetap memakai PHP. Kedua backend perlu database, kunci cookie dan folder upload/cache yang sama selama pengujian. Untuk Auth Express, jalankan `MgoApi/migrations/auth.sql`, pasang `JWT_SECRET` dan `ENCRYPTION_KEY`, serta upload `MgoAll/admin/functions/DesktopLoginTicket.php` agar Kelola dari Center dapat memakai tiket database sekali pakai. Login aplikasi lama ke PHP tetap tersedia.
+Seluruh API aplikasi memakai Express: development `http://localhost:5000/api/` (jalankan `npm start` di MgoApi), production `https://api.mgood.my.id/api/`. Tidak ada fallback ke API PHP. Untuk Auth Express, jalankan `MgoApi/migrations/auth.sql`, pasang `JWT_SECRET` dan `ENCRYPTION_KEY`, serta upload `MgoAll/admin/functions/DesktopLoginTicket.php` agar Kelola dari Center dapat memakai tiket database sekali pakai. API PHP tetap tersedia bagi aplikasi lama. Gambar publik tetap boleh diambil dari hosting upload yang sama.
 
 Notifikasi realtime memakai Ably jika server telah dikonfigurasi. Buat aplikasi Ably dan key dengan izin Publish/Subscribe untuk resource `mgo:notifications:*`, kemudian tambahkan konfigurasi berikut pada environment Express serta konfigurasi PHP/Center (jangan menimpa konfigurasi lain):
 
@@ -41,7 +41,7 @@ Sebelum mencoba installer desktop, upload perubahan CORS `MgoApi/src/config/env.
 
 Updater membaca metadata dari Express tanpa login. Sumber default ada di `MgoApi/src/controllers/version.json`; `APP_VERSION_FILE` boleh menunjuk file metadata lain yang dapat dibaca Express. Selama aplikasi lama masih memakai PHP, samakan isinya dengan `MgoAll/admin/controllers/version.json`. Metadata memakai `download_url` untuk EXE, `download_url_mobile` untuk APK, dan `download_url_linux` untuk DEB. Platform tanpa installer yang sesuai tidak ditawari update. Versi/minimum/catatan khusus Android dapat memakai akhiran `_mobile`, dan Linux memakai `_linux`; `force_update` atau versi minimum menentukan update wajib.
 
-Untuk kembali seluruhnya ke PHP, gunakan `VITE_API_BACKEND=php` lalu restart dev atau build ulang. Tidak ada pengiriman ulang transaksi otomatis ke server lain. Build GitHub menyediakan pilihan `api_backend`: default `php`, pilih `express` untuk installer pengujian. URL Express dapat diganti melalui repository variable `VITE_EXPRESS_API_URL`.
+Build GitHub Windows, Android, dan Linux selalu memakai Express. URL dapat diganti melalui repository variable `VITE_EXPRESS_API_URL` (default `https://api.mgood.my.id/api/`), serta `VITE_UPLOAD_URL` untuk gambar (default `https://mgood.my.id/uploads`).
 
 
 Pengaturan aplikasi juga terpisah di folder data aplikasi: `npm run dev` (debug) memakai `settings.development.json`, sedangkan installer `npm run dist` (release) tetap memakai `settings.json`. Pengaturan produksi lama tetap tersedia; development mulai dengan pengaturan default. Build dengan opsi `--debug` juga memakai pengaturan development.
@@ -50,15 +50,15 @@ Pengaturan aplikasi juga terpisah di folder data aplikasi: `npm run dev` (debug)
 
 Setelah perubahan masuk ke branch utama GitHub:
 
-1. Isi repository variable `VITE_SERVER_URL` melalui **Settings > Secrets and variables > Actions > Variables** dengan URL produksi. Jika sudah diisi untuk Linux, tidak perlu dibuat lagi.
+1. Isi repository variable `VITE_EXPRESS_API_URL` melalui **Settings > Secrets and variables > Actions > Variables** dengan URL produksi. Jika sudah diisi untuk Linux, tidak perlu dibuat lagi.
 2. Buka **Actions > Build Windows EXE > Run workflow**.
 3. Setelah selesai, unduh artifact **MgoDesktop-windows-x64** dan ekstrak installer `*-setup.exe`.
 
-Workflow memakai runner Windows dan konfigurasi NSIS MGO yang sama dengan build lokal. Hasilnya berupa artifact; untuk distribusi/update, unggah installer ke release lalu sesuaikan `download_url` dan versi pada `MgoAll/admin/controllers/version.json`.
+Workflow memakai runner Windows dan konfigurasi NSIS MGO yang sama dengan build lokal. Hasilnya berupa artifact; untuk distribusi/update, unggah installer ke release lalu sesuaikan `download_url` dan versi pada `MgoApi/src/controllers/version.json`.
 
 ## Build Android di GitHub
 
-1. Gunakan repository variable `VITE_SERVER_URL` yang sama dengan build Windows/Linux, berisi URL API produksi HTTPS.
+1. Gunakan repository variable `VITE_EXPRESS_API_URL` yang sama dengan build Windows/Linux, berisi URL API produksi HTTPS.
 2. Di **Settings > Secrets and variables > Actions > Secrets**, isi:
    - `ANDROID_KEY_BASE64`: isi file keystore rilis dalam Base64.
    - `ANDROID_KEY_ALIAS`: alias kunci di keystore.
@@ -88,9 +88,9 @@ npm run dist:deb
 
 Siapkan `.env.production` seperti petunjuk konfigurasi server di atas. Paket tersedia di `src-tauri/target/release/bundle/deb/`; pasang dengan `sudo apt install ./MgoDesktop_2.1.5_amd64.deb` (sesuaikan nama file hasil build). Persyaratan lengkap mengikuti [panduan Tauri Linux](https://v2.tauri.app/start/prerequisites/).
 
-Dari Windows, gunakan GitHub **Actions > Build Linux DEB > Run workflow**. Isi repository variable `VITE_SERVER_URL` sekali dengan URL produksi. Unduh paket dari artifact `MgoDesktop-linux-amd64`; workflow ini tidak memublikasikan release.
+Dari Windows, gunakan GitHub **Actions > Build Linux DEB > Run workflow**. Isi repository variable `VITE_EXPRESS_API_URL` sekali dengan URL produksi. Unduh paket dari artifact `MgoDesktop-linux-amd64`; workflow ini tidak memublikasikan release.
 
-Untuk update, unggah `.deb` hasil build ke release, lalu isi `version_linux`, `min_required_version_linux`, dan `download_url_linux` di `MgoAll/admin/controllers/version.json`. Contoh nama aset: `MgoDesktop_2.1.5_amd64.deb`. Biarkan kolom Linux `null` sebelum paket tersedia. Tautan Windows dan Android tetap memakai kolom yang sudah ada.
+Untuk update, unggah `.deb` hasil build ke release, lalu isi `version_linux`, `min_required_version_linux`, dan `download_url_linux` di `MgoApi/src/controllers/version.json`. Contoh nama aset: `MgoDesktop_2.1.5_amd64.deb`. Biarkan kolom Linux `null` sebelum paket tersedia. Tautan Windows dan Android tetap memakai kolom yang sudah ada.
 
 Saat update, MGO mengunduh `.deb`, meminta sandi administrator melalui polkit, lalu menunggu pemasangan selesai. Jika dibatalkan atau gagal, aplikasi tetap terbuka untuk mencoba lagi. Setelah berhasil, buka kembali MGO.
 

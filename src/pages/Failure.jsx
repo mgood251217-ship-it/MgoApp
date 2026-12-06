@@ -212,7 +212,6 @@ export default function Failure() {
             payload.append("waktu", submittedItemForm.waktu || 0);
             payload.append("size", submittedItemForm.size || submittedItemForm.ukuranJersey || submittedItemForm.paketSize || "");
 
-            if (failureData.failure_id) payload.append("failure_id", failureData.failure_id);
             
             payload.append("date", failureData.date);
             payload.append("nomorator", failureData.nomorator);
@@ -227,9 +226,7 @@ export default function Failure() {
             });
             payload.append("failure_cause_other", failureData.failure_cause_other);
 
-            const endpointAction = failureData.failure_id ? "update_failure" : "create_failure";
-
-            const res = await api.post("", payload, { params: { action: endpointAction } });
+            const res = await api.post("", payload, { params: { action: "create_failure" } });
             
             if (res.data && res.data.success === false) {
                 setAlertConfig({ show: true, type: "error", message: res.data.message || "Gagal menyimpan data." });

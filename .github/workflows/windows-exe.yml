@@ -2,14 +2,6 @@ name: Build Windows EXE
 
 on:
   workflow_dispatch:
-    inputs:
-      api_backend:
-        description: Backend API (express untuk pengujian migrasi)
-        type: choice
-        default: php
-        options:
-          - php
-          - express
 
 permissions:
   contents: read
@@ -19,15 +11,14 @@ jobs:
     runs-on: windows-2022
     timeout-minutes: 45
     env:
-      VITE_SERVER_URL: ${{ vars.VITE_SERVER_URL }}
-      VITE_API_BACKEND: ${{ inputs.api_backend || 'php' }}
+      VITE_UPLOAD_URL: ${{ vars.VITE_UPLOAD_URL || 'https://mgood.my.id/uploads' }}
       VITE_EXPRESS_API_URL: ${{ vars.VITE_EXPRESS_API_URL || 'https://api.mgood.my.id/api/' }}
     steps:
       - uses: actions/checkout@v7
       - name: Periksa alamat server produksi
         run: |
-          if ([string]::IsNullOrWhiteSpace($env:VITE_SERVER_URL)) {
-            throw "Isi repository variable VITE_SERVER_URL dengan alamat API produksi terlebih dahulu."
+          if ([string]::IsNullOrWhiteSpace($env:VITE_EXPRESS_API_URL)) {
+            throw "Isi repository variable VITE_EXPRESS_API_URL dengan alamat API produksi terlebih dahulu."
           }
       - uses: actions/setup-node@v7
         with:

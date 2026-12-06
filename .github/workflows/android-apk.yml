@@ -2,14 +2,6 @@ name: Build Android APK
 
 on:
   workflow_dispatch:
-    inputs:
-      api_backend:
-        description: Backend API (express untuk pengujian migrasi)
-        type: choice
-        default: php
-        options:
-          - php
-          - express
 
 permissions:
   contents: read
@@ -19,8 +11,7 @@ jobs:
     runs-on: ubuntu-22.04
     timeout-minutes: 60
     env:
-      VITE_SERVER_URL: ${{ vars.VITE_SERVER_URL }}
-      VITE_API_BACKEND: ${{ inputs.api_backend || 'php' }}
+      VITE_UPLOAD_URL: ${{ vars.VITE_UPLOAD_URL || 'https://mgood.my.id/uploads' }}
       VITE_EXPRESS_API_URL: ${{ vars.VITE_EXPRESS_API_URL || 'https://api.mgood.my.id/api/' }}
     steps:
       - uses: actions/checkout@v7
@@ -31,9 +22,9 @@ jobs:
           ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          for name in VITE_SERVER_URL ANDROID_KEY_BASE64 ANDROID_KEY_ALIAS ANDROID_STORE_PASSWORD ANDROID_KEY_PASSWORD; do
+          for name in VITE_EXPRESS_API_URL ANDROID_KEY_BASE64 ANDROID_KEY_ALIAS ANDROID_STORE_PASSWORD ANDROID_KEY_PASSWORD; do
             if [ -z "${!name}" ]; then
-              echo "::error::Isi repository variable VITE_SERVER_URL dan empat secret Android sesuai README. Konfigurasi kosong: $name"
+              echo "::error::Isi repository variable VITE_EXPRESS_API_URL dan empat secret Android sesuai README. Konfigurasi kosong: $name"
               exit 1
             fi
           done
