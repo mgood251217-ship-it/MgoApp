@@ -120,7 +120,9 @@ function LoginInternal({ executeRecaptcha, requiresRecaptcha = true }) {
                 localStorage.removeItem("mgo_remember_password");
             }
 
-            if (!await authStore.checkSession()) {
+            if (response.data?.token && response.data?.user && response.data?.store) {
+                authStore.setSession(response.data);
+            } else if (!await authStore.checkSession()) {
                 setError("Sesi login belum tersimpan. Coba login kembali.");
             }
         } catch (err) {

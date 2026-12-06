@@ -49,7 +49,9 @@ export default function Boot({ onComplete }) {
                 HOSTING_CHALLENGE: "Akses MGO diblokir verifikasi keamanan hosting. Hubungi administrator hosting, lalu klik Coba Lagi.",
                 SERVER_RESPONSE_INVALID: "Server mengirim respons yang tidak sesuai. Periksa alamat server atau pengaturan hosting, lalu klik Coba Lagi."
             };
-            setError(messages[err.code] || "Terjadi kesalahan saat memulai aplikasi.");
+            setError(err.code === "SERVER_CONNECTION_FAILED"
+                ? err.message
+                : messages[err.code] || "Terjadi kesalahan saat memulai aplikasi.");
         }
     }, [onComplete]);
 

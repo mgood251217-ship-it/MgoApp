@@ -54,6 +54,7 @@ export const authStore = {
         const response = await api.post("/?action=login", data);
         if (revision !== sessionRevision) return currentUser;
         if (!response.data?.success) throw new Error(response.data?.message || "Login gagal.");
+        if (response.data.data?.token && response.data.data?.user && response.data.data?.store) return authStore.setSession(response.data.data);
         return authStore.refreshSession();
     },
 

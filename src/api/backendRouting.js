@@ -1,5 +1,7 @@
-// Hanya action yang telah dimigrasikan. Auth, notifikasi dan updater tetap memakai PHP.
+// Hanya action yang telah dimigrasikan. Notifikasi dan updater masih memakai PHP.
 const expressActions = new Set([
+    // Auth
+    "login", "desktop_login", "session", "logout", "test_connection",
     // User
     "users", "update_user", "get_initial",
     // Store
