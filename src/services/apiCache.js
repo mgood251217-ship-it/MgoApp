@@ -1,3 +1,4 @@
+import { subscribeOrderChanges } from "./orderEvents";
 import api, { PRODUCT_UNIT_SCHEMA } from "../api/axios";
 import { notificationVersion, notificationVersionIsRecent } from "./notificationEvents";
 import { getTodayDate, getSessionIdentity } from "./helpers";
@@ -978,7 +979,7 @@ export const getLocalPaymentsForBackup = (date = getTodayDate()) => {
     return payments.sort((a, b) => a.date.localeCompare(b.date) || Number(a.payment_id) - Number(b.payment_id));
 };
 
-export const getCachedOrders = withCacheScope(async (cache, startDate, endDate, search, onUpdate) => {
+export const getCachedOrders = withCacheScope(async (cache, startDate, endDate, search, onUpdate, options = {}) => {
     const { setStorage, getSharedResponse, getServerDataset, getCleanedDailyMap } = cache;
     const session = readCacheSession();
     const productionSection = session?.user?.role === 'PRODUKSI'
@@ -1011,12 +1012,13 @@ export const getCachedOrders = withCacheScope(async (cache, startDate, endDate, 
         return cachedItem?.data;
     };
 
-    if (cachedItem) {
+    if (cachedItem && !options.waitForFresh) {
         fetchLatest().catch(() => null);
         return cachedItem.data;
     }
 
-    return (await fetchLatest()) || {};
+    const latest = await fetchLatest();
+    return latest ?? cachedItem?.data ?? (options.waitForFresh ? null : {});
 });
 export const getCachedOrderDetail = withCacheScope(async (cache, orderId, onUpdate) => {
     const { setStorage, getSharedResponse, getServerDataset, getCleanedDailyMap } = cache;
@@ -1583,3 +1585,21 @@ export const updateNotificationReadCache = (summary, id, throughId) => {
     setStorage("notifications_fetched", result._fetchedAt);
     return result;
 };
+
+// Berjalan juga ketika tab Orders tersembunyi, agar pembukaan berikutnya tidak
+// memakai daftar/detail sebelum transaksi lokal atau sinyal realtime terakhir.
+subscribeOrderChanges(() => {
+    invalidateRequests(['get_orders', 'order_detail']);
+    for (const key of ['orders', 'orderDetail']) {
+        const map = getStorage(key, {});
+        let changed = false;
+        for (const [id, entry] of Object.entries(map)) {
+            if (!entry?.data || typeof entry !== 'object') continue;
+            map[id] = { ...entry, updatedAt: -1 };
+            changed = true;
+        }
+        if (changed) setStorage(key, map);
+    }
+});
+
+export const refreshOrdersDataset = () => invalidateRequests([]);

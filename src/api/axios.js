@@ -1,4 +1,5 @@
 import axios from "axios";
+import { observeOrderResponse } from "../services/orderEvents";
 import { notificationScope, observeNotificationResponse } from "../services/notificationEvents";
 import config from "../services/config";
 import { isDesktop } from "../services/platform";
@@ -35,6 +36,7 @@ api.interceptors.request.use((requestConfig) => {
 });
 
 api.interceptors.response.use(response => {
+	observeOrderResponse(response);
 	observeNotificationResponse(response);
 	return response;
 });
