@@ -22,7 +22,7 @@ Salin blok development/production pada `.env.example` ke `.env.development` dan 
 
 Tidak perlu mengganti `src/services/config.js` setiap berpindah mode. Untuk URL development khusus komputer Anda, buat `.env.development.local` berisi `VITE_SERVER_URL=http://alamat-server/admin`. File `*.local` sudah diabaikan Git. Restart proses dev setelah mengubah env.
 
-Untuk menguji migrasi, isi `VITE_API_BACKEND=express`. Development memakai `http://localhost:5000/api/` (jalankan `npm start` di MgoApi); production memakai `https://api.mgood.my.id/api/`. Endpoint yang sudah dimigrasikan memakai Express; login/sesi, notifikasi, updater dan action lain tetap memakai PHP. Kedua backend perlu database, kunci cookie dan folder upload/cache yang sama selama pengujian.
+Untuk menguji migrasi, isi `VITE_API_BACKEND=express`. Development memakai `http://localhost:5000/api/` (jalankan `npm start` di MgoApi); production memakai `https://api.mgood.my.id/api/`. Endpoint yang sudah dimigrasikan memakai Express; notifikasi, updater dan action lain yang belum dimigrasikan tetap memakai PHP. Kedua backend perlu database, kunci cookie dan folder upload/cache yang sama selama pengujian. Untuk Auth Express, jalankan `MgoApi/migrations/auth.sql`, pasang `JWT_SECRET` dan `ENCRYPTION_KEY`, serta upload `MgoAll/admin/functions/DesktopLoginTicket.php` agar Kelola dari Center dapat memakai tiket database sekali pakai. Login aplikasi lama ke PHP tetap tersedia.
 
 Sebelum mencoba installer desktop, upload perubahan CORS `MgoApi/src/config/env.js` dan restart proses Express di server. Origin Tauri (`http://tauri.localhost`, `https://tauri.localhost`, `tauri://localhost`) sudah ditambahkan pada konfigurasi Express.
 
