@@ -1,4 +1,5 @@
 import api from '../api/axios';
+import { notifyOrderChanges } from './orderEvents';
 import { notificationScope } from './notificationEvents';
 
 // Satu koneksi untuk lonceng aplikasi; ditutup saat logout atau cabang berubah.
@@ -44,21 +45,25 @@ export function startNotificationRealtime({ scope, storeId, onChange }) {
             }
         });
         client.connection.on('failed', change => debug('Koneksi Ably gagal:', change.reason?.code));
-        client.connection.on('connected', () => { if (valid()) onChange(); });
+        client.connection.on('connected', () => { if (valid()) { onChange(); notifyOrderChanges(scope, storeId); } });
         const channel = client.channels.get(channelName);
-        channel.on('attached', () => { if (valid()) onChange(); });
+        channel.on('attached', () => { if (valid()) { onChange(); notifyOrderChanges(scope, storeId); } });
         client.connect();
-        channel.subscribe('changed', message => {
+        const onMessage = (message, event) => {
             const data = message.data;
             if (!valid() || String(data?.store_id) !== String(storeId) || !Number.isSafeInteger(data.version)) return;
-            // PHP dan Express dapat memiliki penanda cache berbeda; versi kecil bukan event lama.
+            // Versi antar backend tidak harus berurutan; deduplikasi memakai ID pesan.
             if (message.id) {
                 if (received.has(message.id)) return;
                 received.add(message.id);
                 if (received.size > 100) received.delete(received.values().next().value);
             }
-            onChange();
-        }).catch(error => {
+            if (event === 'orders_changed') notifyOrderChanges(scope, storeId);
+            else onChange();
+        };
+        Promise.all(['changed', 'orders_changed'].map(event =>
+            channel.subscribe(event, message => onMessage(message, event))
+        ))        .catch(error => {
             debug('Langganan notifikasi Ably gagal:', error.code);
             if (!valid() || channel.state === 'failed' || client.connection.state === 'failed') stop();
         });

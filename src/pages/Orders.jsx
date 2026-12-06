@@ -17,13 +17,19 @@ import PaymentModal from "../components/PaymentModal/PaymentModal";
 import OrderDetailModal from "../components/OrderDetailModal/OrderDetailModal";
 import PrintStruk from "../components/PrintStruk/PrintStruk";
 import PrintPdf from "../components/PrintPdf/PrintPdf";
-import { getCachedInitials, getCachedOrders, getCachedOrderDetail, clearOrdersCache } from "../services/apiCache";
+import { getCachedInitials, getCachedOrders, getCachedOrderDetail, clearOrdersCache, refreshOrdersDataset } from "../services/apiCache";
 import { useSession } from "../services/session";
+import { notificationScope } from "../services/notificationEvents";
+import { watchOrderRefresh } from "../services/orderEvents";
+import { useIsActiveTab } from "../context/CurrentTabContext";
 import { isDesktop } from "../services/platform";
 
 export default function Orders() {
     const navigate = useNavigate();
     const session = useSession();
+    const active = useIsActiveTab();
+    const scope = notificationScope(session);
+    const loadSequence = useRef(0);
     const role = session?.user?.role ?? "";
     const initial = session?.user?.initial ?? "";
     const isPrivileged = role == "ADMIN" || role == "MANAGER";
@@ -34,7 +40,6 @@ export default function Orders() {
     const [ordersOffline, setOrdersOffline] = useState([]);
     const [operators, setOperators] = useState([]);
     
-    const initialLoadRef = useRef(false);
     const debounceTimerRef = useRef(null);
     const addOrderSubmittingRef = useRef(false);
     const isNameFocusedRef = useRef(false);
@@ -87,18 +92,17 @@ export default function Orders() {
         }));
     }, []);
 
-    const applyOrdersData = (res) => {
-        setOrdersOnline(formatTableData(res?.online ?? []));
-        setOrdersOffline(formatTableData(res?.offline ?? []));
-    };
-
     const loadData = useCallback(async () => {
+        const sequence = ++loadSequence.current;
+        const apply = data => {
+            if (sequence !== loadSequence.current) return;
+            setOrdersOnline(formatTableData(data?.online ?? []));
+            setOrdersOffline(formatTableData(data?.offline ?? []));
+        };
         try {
-            const res = await getCachedOrders(startDate, endDate, search, (fresh) => {
-                applyOrdersData(fresh);
-            });
-            applyOrdersData(res);
-        } catch (err) {}
+            const res = await getCachedOrders(startDate, endDate, search, apply, { waitForFresh: true });
+            if (res) apply(res);
+        } catch { /* Tetap tampilkan data terakhir saat offline. */ }
     }, [search, startDate, endDate, formatTableData]);
 
     const handleRefresh = useCallback(async () => {
@@ -129,17 +133,18 @@ export default function Orders() {
     }, []);
 
     useEffect(() => {
-        if (initialLoadRef.current) return;
-        const timeoutId = window.setTimeout(() => {
-            loadData();
-            getOperators();
-            initialLoadRef.current = true;
-        }, 0);
+        if (!active) return;
+        const stop = watchOrderRefresh({ scope, refresh: async () => {
+            refreshOrdersDataset();
+            await loadData();
+        } });
+        return () => { stop(); loadSequence.current++; };
+    }, [active, scope, loadData]);
 
-        return () => {
-            window.clearTimeout(timeoutId);
-        };
-    }, [loadData, getOperators]);
+    useEffect(() => {
+        const timer = setTimeout(getOperators, 0);
+        return () => clearTimeout(timer);
+    }, [getOperators]);
 
     const updateDropdownPosition = useCallback(() => {
         if (nameInputWrapperRef.current) {

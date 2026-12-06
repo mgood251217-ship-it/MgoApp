@@ -4,6 +4,7 @@ import Sidebar from "../components/Sidebar/Sidebar";
 import Navbar from "../components/Navbar/Navbar";
 import Footer from "../components/Footer/Footer";
 import { TabsProvider, useTabs } from "../context/TabsContext";
+import { CurrentTabContext } from "../context/CurrentTabContext";
 
 const Store = lazy(() => import("../pages/Store"));
 const Orders = lazy(() => import("../pages/Orders"));
@@ -104,15 +105,17 @@ function TabPanels() {
                     className="app"
                     style={{ display: tab.id === activeTabId ? "block" : "none" }}
                 >
-                    <MemoryRouter initialEntries={[tab.path]}>
-                        <TabRouteSync tabId={tab.id} />
-                        <Sidebar />
-                        <div className="main">
-                            <div className="content">
-                                <TabMainRoutes />
+                    <CurrentTabContext.Provider value={tab.id}>
+                        <MemoryRouter initialEntries={[tab.path]}>
+                            <TabRouteSync tabId={tab.id} />
+                            <Sidebar />
+                            <div className="main">
+                                <div className="content">
+                                    <TabMainRoutes />
+                                </div>
                             </div>
-                        </div>
-                    </MemoryRouter>
+                        </MemoryRouter>
+                    </CurrentTabContext.Provider>
                 </div>
             ))}
         </div>
