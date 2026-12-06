@@ -15,12 +15,19 @@
 
 ## Konfigurasi Server
 
-Salin `.env.example` menjadi `.env.development` dan `.env.production`, lalu sesuaikan `VITE_SERVER_URL` mengikuti contoh di dalamnya. Kedua file tersebut tidak ikut Git; hanya `.env.example` yang disertakan.
+Salin blok development/production pada `.env.example` ke `.env.development` dan `.env.production`. `VITE_SERVER_URL` tetap menunjuk PHP lama; `VITE_EXPRESS_API_URL` menunjuk Express. Kedua file tersebut tidak ikut Git; hanya `.env.example` yang disertakan.
 
 - `npm run dev` / `npm run dev:vite`: memakai `.env.development` (localhost).
 - `npm run build` / `npm run dist`: memakai `.env.production` (server produksi).
 
 Tidak perlu mengganti `src/services/config.js` setiap berpindah mode. Untuk URL development khusus komputer Anda, buat `.env.development.local` berisi `VITE_SERVER_URL=http://alamat-server/admin`. File `*.local` sudah diabaikan Git. Restart proses dev setelah mengubah env.
+
+Untuk menguji migrasi, isi `VITE_API_BACKEND=express`. Development memakai `http://localhost:5000/api/` (jalankan `npm start` di MgoApi); production memakai `https://api.mgood.my.id/api/`. Endpoint yang sudah dimigrasikan memakai Express; login/sesi, notifikasi, updater dan action lain tetap memakai PHP. Kedua backend perlu database, kunci cookie dan folder upload/cache yang sama selama pengujian.
+
+Sebelum mencoba installer desktop, upload perubahan CORS `MgoApi/src/config/env.js` dan restart proses Express di server. Origin Tauri (`http://tauri.localhost`, `https://tauri.localhost`, `tauri://localhost`) sudah ditambahkan pada konfigurasi Express.
+
+Untuk kembali seluruhnya ke PHP, gunakan `VITE_API_BACKEND=php` lalu restart dev atau build ulang. Tidak ada pengiriman ulang transaksi otomatis ke server lain. Build GitHub menyediakan pilihan `api_backend`: default `php`, pilih `express` untuk installer pengujian. URL Express dapat diganti melalui repository variable `VITE_EXPRESS_API_URL`.
+
 
 Pengaturan aplikasi juga terpisah di folder data aplikasi: `npm run dev` (debug) memakai `settings.development.json`, sedangkan installer `npm run dist` (release) tetap memakai `settings.json`. Pengaturan produksi lama tetap tersedia; development mulai dengan pengaturan default. Build dengan opsi `--debug` juga memakai pengaturan development.
 
