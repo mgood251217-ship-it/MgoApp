@@ -1,5 +1,4 @@
 import axios from "axios";
-import { resolveApiBase } from "./backendRouting";
 import { notificationScope, observeNotificationResponse } from "../services/notificationEvents";
 import config from "../services/config";
 import { isDesktop } from "../services/platform";
@@ -17,7 +16,6 @@ const api = axios.create({
 });
 
 api.interceptors.request.use((requestConfig) => {
-	requestConfig.baseURL = resolveApiBase(requestConfig, config);
 	requestConfig._mgoNotificationScope = notificationScope();
 	const raw = localStorage.getItem("mgo_session");
 

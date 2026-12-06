@@ -28,8 +28,6 @@ export default function Keuangan() {
     const [showIncModal, setShowIncModal] = useState(false);
     const [selectedImage, setSelectedImage] = useState(null);
     
-    const [editExpData, setEditExpData] = useState(null);
-    const [editIncData, setEditIncData] = useState(null);
     
     const [expForm, setExpForm] = useState({ information: "", nominal: "", picture: null, expenditure_category_id: "" });
     const [expenditureCategories, setExpenditureCategories] = useState([{ value: "0", label: "Lainnya" }]);
@@ -147,20 +145,12 @@ export default function Keuangan() {
         formData.append("nominal", expForm.nominal);
         formData.append("date", startDate);
 
-        let action = "create_expenditure";
-        if (editExpData) {
-            action = "update_expenditure";
-            formData.append("expenditure_id", editExpData.expenditure_id);
-        } else {
-            if (expForm.picture) {
-                formData.append("picture", expForm.picture);
-            }
-        }
+        if (expForm.picture) formData.append("picture", expForm.picture);
 
         try {
-            const res = await api.post("", formData, { params: { action } });
+            const res = await api.post("", formData, { params: { action: "create_expenditure" } });
             if (res.data?.success) {
-                showAlert(res.data?.message || `Pengeluaran berhasil ${editExpData ? 'diperbarui' : 'ditambahkan'}.`, "success");
+                showAlert(res.data?.message || "Pengeluaran berhasil ditambahkan.", "success");
                 setShowExpModal(false);
                 fetchFinance();
             } else {
@@ -179,16 +169,11 @@ export default function Keuangan() {
         formData.append("nominal", incForm.nominal);
         formData.append("date", startDate);
 
-        let action = "create_income";
-        if (editIncData) {
-            action = "update_income";
-            formData.append("income_id", editIncData.income_id);
-        }
 
         try {
-            const res = await api.post("", formData, { params: { action } });
+            const res = await api.post("", formData, { params: { action: "create_income" } });
             if (res.data?.success) {
-                showAlert(res.data?.message || `Pemasukan berhasil ${editIncData ? 'diperbarui' : 'ditambahkan'}.`, "success");
+                showAlert(res.data?.message || "Pemasukan berhasil ditambahkan.", "success");
                 setShowIncModal(false);
                 fetchFinance();
             } else {
@@ -369,7 +354,6 @@ export default function Keuangan() {
                             <h3 style={{ margin: 0, fontSize: "16px", color: "var(--text)", fontWeight: "600" }}>Data Pengeluaran</h3>
                             <Button 
                                 onClick={() => {
-                                    setEditExpData(null);
                                     setExpForm({ information: "", nominal: "", picture: null, expenditure_category_id: "" });
                                     setShowExpModal(true);
                                     fetchExpenditureCategories();
@@ -394,7 +378,6 @@ export default function Keuangan() {
                             <h3 style={{ margin: 0, fontSize: "16px", color: "var(--text)", fontWeight: "600" }}>Data Pemasukan Tambahan</h3>
                             <Button 
                                 onClick={() => {
-                                    setEditIncData(null);
                                     setIncForm({ information: "", nominal: "" });
                                     setShowIncModal(true);
                                 }}
@@ -440,7 +423,7 @@ export default function Keuangan() {
             <Modal 
                 open={showExpModal} 
                 onClose={() => setShowExpModal(false)} 
-                title={editExpData ? "Edit Pengeluaran" : "Tambah Pengeluaran"}
+                title="Tambah Pengeluaran"
             >
                 <form onSubmit={handleSaveExpenditure} style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
                     <Select
@@ -474,7 +457,6 @@ export default function Keuangan() {
                         onChange={(e) => setExpForm({...expForm, nominal: e.target.value})} 
                         required
                     />
-                    {!editExpData && (
                         <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
                             <label style={{ fontSize: "13px", fontWeight: "600", color: "var(--text)" }}>Bukti Pengeluaran</label>
                             <input 
@@ -490,7 +472,6 @@ export default function Keuangan() {
                                 required
                             />
                         </div>
-                    )}
                     <div style={{ display: "flex", justifyContent: "flex-end", gap: "12px", marginTop: "8px" }}>
                         <button type="button" onClick={() => setShowExpModal(false)} style={{ padding: "8px 16px", borderRadius: "var(--radius)", border: "1px solid var(--border)", background: "transparent", cursor: "pointer" }}>Batal</button>
                         <button type="submit" style={{ padding: "8px 16px", borderRadius: "var(--radius)", border: "none", background: "var(--primary)", color: "#fff", cursor: "pointer", fontWeight: "600" }}>Simpan</button>
@@ -501,7 +482,7 @@ export default function Keuangan() {
             <Modal 
                 open={showIncModal} 
                 onClose={() => setShowIncModal(false)} 
-                title={editIncData ? "Edit Pemasukan" : "Tambah Pemasukan"}
+                title="Tambah Pemasukan"
             >
                 <form onSubmit={handleSaveIncome} style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
                     <Input 
