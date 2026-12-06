@@ -1,4 +1,4 @@
-// Hanya action yang telah dimigrasikan. Updater masih memakai PHP.
+// Hanya action yang telah dimigrasikan; mode php tetap memakai API lama.
 const expressActions = new Set([
     // Auth
     "login", "desktop_login", "session", "logout", "test_connection",
@@ -9,7 +9,7 @@ const expressActions = new Set([
     // Store
     "store_logo", "store", "machines", "create_machine", "update_machine", "delete_machine", "store_names",
     // Setting
-    "theme",
+    "theme", "app_version",
     // Product
     "search_order_products", "product_finishing_prices", "product_laser_conversions", "product_variants", "product_bundles", "products", "products_by_category", "create_product", "update_product", "delete_product", "update_stock_product", "pagination_products", "finishings", "finishing_by_category", "create_finishing", "update_finishing", "delete_finishing", "update_stock_finishing", "categories",
     // Order
