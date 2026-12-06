@@ -25,6 +25,11 @@ jobs:
           node-version: 24
           cache: npm
       - uses: dtolnay/rust-toolchain@stable
+      - name: Pulihkan cache kompilasi Rust
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+          key: windows-x64
       - run: npm ci
       - name: Build installer Windows
         run: npm run dist -- --bundles nsis

@@ -39,6 +39,11 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-linux-android,armv7-linux-androideabi
+      - name: Pulihkan cache kompilasi Rust
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+          key: android-arm64-armv7
       - uses: android-actions/setup-android@v4
         with:
           packages: 'platform-tools platforms;android-36 build-tools;36.0.0 ndk;27.2.12479018'
@@ -50,6 +55,8 @@ jobs:
           npm run tauri -- android init --ci --skip-targets-install
           cp src-tauri/android/MainActivity.kt src-tauri/gen/android/app/src/main/java/id/mgo/desktop/MainActivity.kt
           cp -R src-tauri/icons/android/. src-tauri/gen/android/app/src/main/res/
+      - name: Pulihkan cache Gradle
+        uses: gradle/actions/setup-gradle@v5
       - name: Build APK Android
         run: npm run dist:android
       - name: Tandatangani dan periksa APK

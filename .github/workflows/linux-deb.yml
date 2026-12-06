@@ -26,6 +26,11 @@ jobs:
           node-version: 24
           cache: npm
       - uses: dtolnay/rust-toolchain@stable
+      - name: Pulihkan cache kompilasi Rust
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+          key: linux-amd64
       - name: Pasang dependensi Linux
         run: |
           sudo apt-get update
