@@ -2,6 +2,8 @@ import api from "../api/axios";
 import config from "./config";
 import { isMobile, isLinux } from "./platform";
 
+const validVersion = value => typeof value === 'string' && /^\d+(?:\.\d+){0,3}$/.test(value);
+
 function compareVersions(a, b) {
     const pa = String(a).split(".").map(Number);
     const pb = String(b).split(".").map(Number);
@@ -20,24 +22,30 @@ export async function checkUpdate() {
     try {
         const { data } = await api.get("", { params: { action: "app_version" } });
 
-        if (!data?.success || !data?.data?.version) {
+        if (!data?.success || !data?.data) {
             return { hasUpdate: false, latestVersion: config.version };
         }
 
         const info = data.data;
-        // Rilis Linux dapat diterbitkan terpisah dari Windows; jangan mengirim installer EXE ke Linux.
-        const downloadUrl = isLinux ? info.download_url_linux : isMobile
-            ? (info.download_url_mobile || info.download_url) : info.download_url;
-        if (isLinux && !downloadUrl) return { hasUpdate: false, latestVersion: config.version };
-        const latestVersion = isLinux ? (info.version_linux || info.version) : info.version;
-        const minRequiredVersion = isLinux
-            ? (info.min_required_version_linux || latestVersion)
-            : (info.min_required_version || latestVersion);
-        const notes = isLinux ? (info.release_notes_linux || info.release_notes) : info.release_notes;
+        const suffix = isLinux ? '_linux' : isMobile ? '_mobile' : '';
+        const downloadUrl = info[`download_url${suffix}`];
+        const latestVersion = info[`version${suffix}`] || info.version;
+        const minRequiredVersion = info[`min_required_version${suffix}`]
+            || (isLinux ? latestVersion : info.min_required_version) || latestVersion;
+        if (!validVersion(latestVersion) || !validVersion(minRequiredVersion) || typeof downloadUrl !== 'string') {
+            return { hasUpdate: false, latestVersion: config.version };
+        }
+        const url = new URL(downloadUrl);
+        const extension = isLinux ? '.deb' : isMobile ? '.apk' : '.exe';
+        if (!['https:', 'http:'].includes(url.protocol) || !url.pathname.toLowerCase().endsWith(extension)) {
+            return { hasUpdate: false, latestVersion: config.version };
+        }
+        const notes = info[`release_notes${suffix}`] || info.release_notes;
         const releaseNotes = Array.isArray(notes) ? notes : [];
 
         const hasUpdate = compareVersions(config.version, latestVersion) < 0;
-        const forceUpdate = compareVersions(config.version, minRequiredVersion) < 0;
+        const forceUpdate = hasUpdate && ((info[`force_update${suffix}`] ?? info.force_update) === true
+            || compareVersions(config.version, minRequiredVersion) < 0);
 
         return { hasUpdate, latestVersion, downloadUrl, forceUpdate, minRequiredVersion, releaseNotes };
     } catch {

@@ -78,7 +78,7 @@ jobs:
           tools="$ANDROID_HOME/build-tools/36.0.0"
           version="$(node -p "require('./package.json').version")"
           mkdir -p "$RUNNER_TEMP/mgo-android-apk"
-          output="$RUNNER_TEMP/mgo-android-apk/MgoDesktop_${version}_android.apk"
+          output="$RUNNER_TEMP/mgo-android-apk/MgoDesktop_${version}.apk"
           "$tools/zipalign" -P 16 -f 4 "${apks[0]}" "$RUNNER_TEMP/mgo-android-aligned.apk"
           "$tools/apksigner" sign \
             --ks "$RUNNER_TEMP/mgo-android-release.jks" \
