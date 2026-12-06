@@ -41,7 +41,7 @@ export function observeNotificationResponse(response) {
         observed.checkedAt = Date.now();
     }
     // Respons notifikasi sendiri tidak boleh memulai permintaan berikutnya.
-    if (["notifications", "read_notification"].includes(action)) return;
+    if (["notifications", "read_notification", "notification_realtime"].includes(action)) return;
     if (!changed && observed.emittedAt > 0 && Date.now() - observed.emittedAt < 10000) return;
     observed.emittedAt = Date.now();
     for (const listener of listeners) {
