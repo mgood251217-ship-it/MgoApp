@@ -19,6 +19,7 @@
     "dist:android": "tauri android build --apk --target aarch64 armv7 --ci"
   },
   "dependencies": {
+    "@ably/pubsub-device": "^3.3.0",
     "@tauri-apps/api": "2.11.1",
     "@tauri-apps/plugin-deep-link": "2.4.10",
     "@tauri-apps/plugin-dialog": "^2.7.3",

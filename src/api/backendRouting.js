@@ -3,7 +3,7 @@ const expressActions = new Set([
     // Auth
     "login", "desktop_login", "session", "logout", "test_connection",
     // Notification
-    "notifications", "read_notification",
+    "notifications", "read_notification", "notification_realtime",
     // User
     "users", "update_user", "get_initial",
     // Store

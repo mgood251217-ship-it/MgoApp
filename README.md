@@ -24,6 +24,17 @@ Tidak perlu mengganti `src/services/config.js` setiap berpindah mode. Untuk URL 
 
 Untuk menguji migrasi, isi `VITE_API_BACKEND=express`. Development memakai `http://localhost:5000/api/` (jalankan `npm start` di MgoApi); production memakai `https://api.mgood.my.id/api/`. Endpoint yang sudah dimigrasikan memakai Express; notifikasi juga memakai Express; updater dan action lain yang belum dimigrasikan tetap memakai PHP. Kedua backend perlu database, kunci cookie dan folder upload/cache yang sama selama pengujian. Untuk Auth Express, jalankan `MgoApi/migrations/auth.sql`, pasang `JWT_SECRET` dan `ENCRYPTION_KEY`, serta upload `MgoAll/admin/functions/DesktopLoginTicket.php` agar Kelola dari Center dapat memakai tiket database sekali pakai. Login aplikasi lama ke PHP tetap tersedia.
 
+Notifikasi realtime memakai Ably jika server telah dikonfigurasi. Buat aplikasi Ably dan key dengan izin Publish/Subscribe untuk resource `mgo:notifications:*`, kemudian tambahkan konfigurasi berikut pada environment Express serta konfigurasi PHP/Center (jangan menimpa konfigurasi lain):
+
+```dotenv
+ABLY_API_KEY=
+ABLY_CHANNEL_PREFIX=mgo:notifications
+```
+
+Isi key hanya pada server, bukan variabel `VITE_` atau GitHub. Samakan key dan prefix PHP/Express. Untuk lokal, prefix dapat memakai `mgo:notifications:dev` agar terpisah dari production. Pada PHP XAMPP yang belum memiliki konfigurasi CA, tambahkan `ABLY_CA_BUNDLE=C:/xampp/apache/bin/curl-ca-bundle.crt`; hosting umumnya tidak memerlukannya. Upload perubahan PHP termasuk `admin/functions/AblyNotifications.php`, jalankan `npm ci` di Express, restart server, lalu build ulang MgoApp. Tidak ada SQL tambahan.
+
+MgoApp memakai SDK @ably/pubsub-device v3 yang mendukung akun MAU, dengan satu koneksi Ably dan token subscribe untuk cabang sesi; key server tidak dikirim ke aplikasi. Notifikasi tetap disimpan di database. Event hanya membawa cabang/versi cache setelah transaksi dan cache selesai, lalu aplikasi mengambil daftar terbaru. Jika Ably terputus atau key belum diisi, pengecekan lewat aktivitas/tab tetap berjalan. Setelah koneksi pulih, aplikasi mengambil pembaruan yang terlewat.
+
 Sebelum mencoba installer desktop, upload perubahan CORS `MgoApi/src/config/env.js` dan restart proses Express di server. Origin Tauri (`http://tauri.localhost`, `https://tauri.localhost`, `tauri://localhost`) sudah ditambahkan pada konfigurasi Express.
 
 Untuk kembali seluruhnya ke PHP, gunakan `VITE_API_BACKEND=php` lalu restart dev atau build ulang. Tidak ada pengiriman ulang transaksi otomatis ke server lain. Build GitHub menyediakan pilihan `api_backend`: default `php`, pilih `express` untuk installer pengujian. URL Express dapat diganti melalui repository variable `VITE_EXPRESS_API_URL`.

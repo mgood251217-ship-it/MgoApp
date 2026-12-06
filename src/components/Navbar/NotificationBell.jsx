@@ -8,6 +8,7 @@ import { getCachedNotifications, updateNotificationReadCache } from "../../servi
 import { useTabs } from "../../context/TabsContext";
 import Modal from "../Modal/Modal";
 import Button from "../Button/Button";
+import { startNotificationRealtime } from "../../services/notificationRealtime";
 
 
 const notificationDateFormat = new Intl.DateTimeFormat("id-ID", {
@@ -106,14 +107,19 @@ export default function NotificationBell() {
 
     useEffect(() => {
         let active = true;
-        const refresh = async (probe = false) => {
-            if (document.hidden) return;
+        let realtimeTimer;
+        const refresh = async (probe = false, force = false) => {
+            if (document.hidden && !force) return;
             try {
-                const result = await getCachedNotifications(false, probe);
+                const result = await getCachedNotifications(force, probe);
                 if (active && result) setSnapshot(previous => previous?.scope === scope && previous.data._fetchedAt === result._fetchedAt && previous.data._version === result._version ? previous : { scope, data: result });
             } catch { /* Pembukaan lonceng menyediakan pesan kesalahan dan coba lagi. */ }
         };
         refresh(true);
+        const stopRealtime = startNotificationRealtime({ scope, storeId, onChange: () => {
+            clearTimeout(realtimeTimer);
+            realtimeTimer = setTimeout(() => refresh(false, true), 250);
+        } });
         const unsubscribe = subscribeNotificationActivity(event => {
             if (event.scope === scope) refresh(event.probe);
         });
@@ -123,11 +129,20 @@ export default function NotificationBell() {
         document.addEventListener("visibilitychange", onActivate);
         return () => {
             active = false;
+            clearTimeout(realtimeTimer);
+            stopRealtime();
             unsubscribe();
             window.removeEventListener("focus", onActivate);
             window.removeEventListener("online", onActivate);
             document.removeEventListener("visibilitychange", onActivate);
         };
+    }, [scope, storeId]);
+
+    useEffect(() => {
+        // Pindah tab tetap mengecek cache tanpa membuka koneksi Ably baru.
+        if (!document.hidden) getCachedNotifications(false, true).then(result => {
+            if (result && scope === notificationScope()) setSnapshot({ scope, data: result });
+        }).catch(() => {});
     }, [scope, activeTabId]);
 
     const refresh = async (more = false) => {
