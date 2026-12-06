@@ -2,6 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { save } from "@tauri-apps/plugin-dialog";
 import { writeFile } from "@tauri-apps/plugin-fs";
+import { NOTIFICATION_SETTINGS_EVENT } from '../services/notificationPreferences';
 
 export const tauriApi = {
     version: () => "1.0.8",
@@ -32,7 +33,11 @@ export const tauriApi = {
     },
 
     getSettings: () => invoke("get_settings"),
-    saveSettings: (newSettings) => invoke("save_settings", { newSettings }),
+    saveSettings: async (newSettings) => {
+        const result = await invoke("save_settings", { newSettings });
+        if (result?.success) window.dispatchEvent(new CustomEvent(NOTIFICATION_SETTINGS_EVENT, { detail: result.data }));
+        return result;
+    },
     restartApp: () => invoke("restart_app"),
 
     savePdfData: (args) => invoke("save_pdf_data", { args }),

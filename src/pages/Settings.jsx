@@ -13,6 +13,7 @@ import { useSession } from "../services/session";
 import { canBackupOrders, getOrderBackupState, getPaymentBackupState, subscribeOrderBackup } from "../services/orderBackup";
 import { tauriApi } from "../lib/tauriApi";
 import { isWindows } from "../services/platform";
+import { notificationPreferences } from '../services/notificationPreferences';
 
 const PATH_FIELDS = [
     { key: "path_indoor", label: "Path Indoor" },
@@ -548,7 +549,7 @@ export default function Settings() {
         setLoading(true);
         try {
             const data = await window.electron.getSettings();
-            setSettings(data || {});
+            setSettings({ ...(data || {}), ...notificationPreferences(data || {}) });
         } catch (err) {
             setAlertConfig({ show: true, type: "error", message: "Gagal memuat pengaturan." });
         } finally {
@@ -678,7 +679,7 @@ export default function Settings() {
         reader.onload = (event) => {
             try {
                 const importedSettings = JSON.parse(event.target.result);
-                setSettings(importedSettings);
+                setSettings({ ...importedSettings, ...notificationPreferences(importedSettings) });
                 setAlertConfig({ show: true, type: "success", message: "Pengaturan berhasil diimpor. Jangan lupa klik 'Simpan Pengaturan'." });
             } catch (err) {
                 setAlertConfig({ show: true, type: "error", message: "File konfigurasi tidak valid." });
@@ -702,7 +703,7 @@ export default function Settings() {
             if (saved && window.electron && window.electron.getSettings) {
                 const data = await window.electron.getSettings();
                 if (data) {
-                    setSettings(data);
+                    setSettings({ ...data, ...notificationPreferences(data) });
                 }
             }
         } finally {
@@ -937,6 +938,21 @@ export default function Settings() {
                 </div>
             ) : (
                 <Form id="formSettings" onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "32px", maxWidth: "1600px" }}>
+                    <section style={{ background: 'var(--bg-content)', padding: 24, borderRadius: 'var(--radius)', border: '1px solid var(--border)' }}>
+                        <h3 style={{ marginTop: 0, color: 'var(--text)' }}>Notifikasi</h3>
+                        {[
+                            ['notifications_enabled', 'Tampilkan notifikasi popup'],
+                            ['notifications_persistent', 'Tetap tampil sampai tombol Tutup ditekan']
+                        ].map(([key, label]) => (
+                            <label key={key} style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12, color: 'var(--text)', cursor: 'pointer' }}>
+                                <input type="checkbox" checked={settings[key] !== false}
+                                    disabled={key === 'notifications_persistent' && settings.notifications_enabled === false}
+                                    onChange={event => handleInputChange(key, event.target.checked)} style={{ width: 18, height: 18 }} />
+                                {label}
+                            </label>
+                        ))}
+                        <small style={{ color: 'var(--text-muted)' }}>Berlaku untuk popup MGO dan notifikasi Windows. Daftar pada lonceng tetap tersedia.</small>
+                    </section>
                     
                     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: "32px", alignItems: "start" }}>
                         

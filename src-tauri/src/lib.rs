@@ -80,6 +80,7 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            commands::notifications::show_persistent_notification,
             misc::pilih_file_order,
             misc::pilih_folder,
             misc::buka_link_eksternal,
