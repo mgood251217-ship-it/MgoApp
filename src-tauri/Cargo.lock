@@ -2189,7 +2189,7 @@ dependencies = [
 
 [[package]]
 name = "mgo-desktop"
-version = "2.1.5"
+version = "2.1.6"
 dependencies = [
  "base64 0.22.1",
  "chrono",

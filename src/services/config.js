@@ -4,7 +4,7 @@ const apiUrl = (import.meta.env.VITE_EXPRESS_API_URL?.trim()
 
 const config = {
     appName: 'MGO Desktop',
-    version: '2.1.5',
+    version: '2.1.6',
     apiUrl,
     uploadUrl: (import.meta.env.VITE_UPLOAD_URL?.trim() || 'https://mgood.my.id/uploads').replace(/\/+$/, ''),
     timeout: 30000,
