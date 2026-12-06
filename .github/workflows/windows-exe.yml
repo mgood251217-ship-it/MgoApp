@@ -2,6 +2,14 @@ name: Build Windows EXE
 
 on:
   workflow_dispatch:
+    inputs:
+      api_backend:
+        description: Backend API (express untuk pengujian migrasi)
+        type: choice
+        default: php
+        options:
+          - php
+          - express
 
 permissions:
   contents: read
@@ -12,6 +20,8 @@ jobs:
     timeout-minutes: 45
     env:
       VITE_SERVER_URL: ${{ vars.VITE_SERVER_URL }}
+      VITE_API_BACKEND: ${{ inputs.api_backend || 'php' }}
+      VITE_EXPRESS_API_URL: ${{ vars.VITE_EXPRESS_API_URL || 'https://api.mgood.my.id/api/' }}
     steps:
       - uses: actions/checkout@v7
       - name: Periksa alamat server produksi
