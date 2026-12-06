@@ -14,6 +14,7 @@
     "shell:default",
     "core:webview:allow-print",
     "fs:allow-write-file",
-    "os:default"
+    "os:default",
+    "notification:default"
   ]
 }
