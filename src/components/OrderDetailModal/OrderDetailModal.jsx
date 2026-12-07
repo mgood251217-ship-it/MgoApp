@@ -2,6 +2,7 @@ import { isWindows } from "../../services/platform";
 import { useEffect, useMemo, useState, useCallback } from "react";
 import api from "../../api/axios";
 import Modal from "../Modal/Modal";
+import OrderFiles from "../OrderFiles/OrderFiles";
 import Table from "../Table/Table";
 import Button from "../Button/Button";
 import Icon from "../Icon/Icon";
@@ -303,6 +304,7 @@ export default function OrderDetailModal({ open, onClose, viewOrderDetails, view
                     >
                         Proses Order
                     </Button>
+                    <OrderFiles orderId={viewOrderData?.order?.order_id} />
                 </div>
 
                 <div style={{ marginBottom: 16 }}>

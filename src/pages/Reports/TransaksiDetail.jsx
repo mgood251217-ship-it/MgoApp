@@ -10,6 +10,7 @@ import Button from "../../components/Button/Button";
 import Input from "../../components/Input/Input";
 import Tag from "../../components/Tag/Tag";
 import Modal from "../../components/Modal/Modal";
+import OrderFiles from "../../components/OrderFiles/OrderFiles";
 import PaymentModal from "../../components/PaymentModal/PaymentModal";
 import PrintStruk from "../../components/PrintStruk/PrintStruk";
 import { formatTime, formatRupiah, getTodayDate, formatKeInternasional } from "../../services/helpers";
@@ -413,6 +414,7 @@ export default function TransaksiDetail() {
                                         </div>
                                     </div>
 
+                                    <OrderFiles orderId={order.order_id} />
                                     {isDesktop && (
                                         <Button
                                             size="sm"

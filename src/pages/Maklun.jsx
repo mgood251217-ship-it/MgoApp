@@ -6,6 +6,7 @@ import DateFilter from "../components/DateFilter/DateFilter";
 import Table from "../components/Table/Table";
 import Button from "../components/Button/Button";
 import Modal from "../components/Modal/Modal";
+import OrderFiles from "../components/OrderFiles/OrderFiles";
 import Form from "../components/Form/Form";
 import Input from "../components/Input/Input";
 import { formatRupiah, formatTime, getTodayDate } from "../services/helpers";
@@ -159,6 +160,18 @@ export default function Maklun() {
         processColumn
     ], []);
 
+    const updateFileSummary = (orderId,count,pending,allowed) => {
+        const update=rows=>rows.map(row=>String(row.order_id)===String(orderId) ? {...row,maklun_file_count:count,maklun_pending_file_count:allowed?pending:0} : row);
+        setMaklunMasuk(update);setMaklunKeluar(update);
+    };
+    const groups = rows => Object.values(rows.reduce((all,row)=>{
+        (all[row.order_id] ||= {order_id:row.order_id,rows:[]}).rows.push(row);return all;
+    },{}));
+    const renderOrders=(rows,columns,prefix)=>groups(rows).map(group=><section key={group.order_id} style={{marginBottom:20,border:"1px solid var(--border)",borderRadius:8,padding:12}}>
+        <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:8,marginBottom:12}}><strong>Nota {group.rows[0].nomorator || `#${group.order_id}`}<small style={{display:"block",fontWeight:400,color:"var(--text-muted)"}}>{group.rows[0].customer_name || ""}</small></strong><OrderFiles orderId={group.order_id} initialCount={group.rows[0].maklun_file_count ?? null} initialPendingCount={group.rows[0].maklun_pending_file_count || 0} canUploadHint={group.rows[0].maklun_can_upload} onFilesChanged={updateFileSummary}/></div>
+        <Table id={`${prefix}-${group.order_id}`} columns={columns} rows={group.rows} rowKey="order_item_id" rowDataKey="order_item_id" size="sm" showNumber />
+    </section>);
+
     return (
         <div style={{ 
             display: "flex", 
@@ -211,8 +224,8 @@ export default function Maklun() {
             <div style={{ display: "flex", flexDirection: "column", gap: "16px", width: "100%", minWidth: 0 }}>
                 <div role="tablist" aria-label="Jenis maklun" style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
                     {[
-                        { id: "masuk", label: "Maklun Masuk", count: maklunMasuk.length },
-                        { id: "keluar", label: "Maklun Keluar", count: maklunKeluar.length }
+                        { id: "masuk", label: "Maklun Masuk", count: new Set(maklunMasuk.map(row=>row.order_id)).size },
+                        { id: "keluar", label: "Maklun Keluar", count: new Set(maklunKeluar.map(row=>row.order_id)).size }
                     ].map(tab => (
                         <button
                             key={tab.id}
@@ -237,26 +250,10 @@ export default function Maklun() {
                     ))}
                 </div>
                 <div id="maklun-panel-masuk" role="tabpanel" aria-labelledby="maklun-tab-masuk" hidden={activeTab !== "masuk"} style={{ width: "100%", minWidth: 0 }}>
-                    <Table
-                        id="table-maklun-masuk"
-                        columns={kolomMaklunMasuk}
-                        rows={maklunMasuk}
-                        rowKey="order_item_id"
-                        rowDataKey="order_item_id"
-                        size="sm"
-                        showNumber={true}
-                    />
+                    {renderOrders(maklunMasuk,kolomMaklunMasuk,"maklun-masuk")}
                 </div>
                 <div id="maklun-panel-keluar" role="tabpanel" aria-labelledby="maklun-tab-keluar" hidden={activeTab !== "keluar"} style={{ width: "100%", minWidth: 0 }}>
-                    <Table
-                        id="table-maklun-keluar"
-                        columns={kolomMaklunKeluar}
-                        rows={maklunKeluar}
-                        rowKey="order_item_id"
-                        rowDataKey="order_item_id"
-                        size="sm"
-                        showNumber={true}
-                    />
+                    {renderOrders(maklunKeluar,kolomMaklunKeluar,"maklun-keluar")}
                 </div>
             </div>
         </div>
