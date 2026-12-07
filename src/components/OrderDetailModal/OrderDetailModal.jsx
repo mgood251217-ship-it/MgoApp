@@ -304,7 +304,7 @@ export default function OrderDetailModal({ open, onClose, viewOrderDetails, view
                     >
                         Proses Order
                     </Button>
-                    <OrderFiles orderId={viewOrderData?.order?.order_id} />
+                    {(viewOrderData?.items || []).some(item => Number(item.maklun) > 0) && <OrderFiles orderId={viewOrderData?.order?.order_id} />}
                 </div>
 
                 <div style={{ marginBottom: 16 }}>

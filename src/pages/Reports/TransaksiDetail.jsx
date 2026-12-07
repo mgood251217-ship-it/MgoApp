@@ -414,7 +414,7 @@ export default function TransaksiDetail() {
                                         </div>
                                     </div>
 
-                                    <OrderFiles orderId={order.order_id} />
+                                    {rawItems.some(item => Number(item.maklun) > 0) && <OrderFiles orderId={order.order_id} />}
                                     {isDesktop && (
                                         <Button
                                             size="sm"
