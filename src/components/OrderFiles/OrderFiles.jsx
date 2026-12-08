@@ -3,17 +3,33 @@ import { saveAs } from "file-saver";
 import api from "../../api/axios";
 import Modal from "../Modal/Modal";
 import Button from "../Button/Button";
+import Icon from "../Icon/Icon";
 import { uploadChunks } from "./uploadChunks";
+import "./OrderFiles.css";
+
+const MAX_FILE_SIZE = 500 * 1024 * 1024;
+const sizeFormatter = new Intl.NumberFormat("id-ID", { maximumFractionDigits: 1 });
+function formatSize(bytes) {
+    const size = Number(bytes);
+    if (size < 1024) return `${sizeFormatter.format(size)} B`;
+    if (size < 1024 * 1024) return `${sizeFormatter.format(size / 1024)} KB`;
+    return `${sizeFormatter.format(size / (1024 * 1024))} MB`;
+}
 
 export default function OrderFiles({orderId, initialCount, initialPendingCount = 0, canUploadHint, onFilesChanged}) {
     const [open,setOpen]=useState(false),[files,setFiles]=useState([]),[canUpload,setCanUpload]=useState(false);
-    const [busy,setBusy]=useState(false),[progress,setProgress]=useState(0),[error,setError]=useState("");
+    const [operation, setOperation] = useState(null);
+    const [progress, setProgress] = useState(null);
+    const [error, setError] = useState("");
+    const [dragging, setDragging] = useState(false);
     const [deleteTarget,setDeleteTarget]=useState(null);
     const [selectedFile,setSelectedFile]=useState(null);
     const [loading,setLoading]=useState(false);
     const [fileCount,setFileCount]=useState(initialCount ?? null);
     const [pendingCount,setPendingCount]=useState(initialPendingCount);
     const fileInput=useRef(null);
+    const busy = operation !== null;
+    const uploading = operation === "upload";
     const activeOrder=useRef(orderId);
     activeOrder.current=orderId;
     const changeCallback=useRef(onFilesChanged);
@@ -42,11 +58,36 @@ export default function OrderFiles({orderId, initialCount, initialPendingCount =
         load().catch(e=>{if(active)setError(e.response?.data?.message||e.message);}).finally(()=>{if(active)setLoading(false);});
         return ()=>{active=false;};
     },[open,orderId]);
-    const upload=async()=>{
+    const selectFile = file => {
+        if (!file) return;
+        if (file.size < 1 || file.size > MAX_FILE_SIZE) {
+            setSelectedFile(null);
+            setError("Ukuran file harus lebih dari 0 dan maksimal 500 MB.");
+            if (fileInput.current) fileInput.current.value = "";
+            return;
+        }
+        setSelectedFile(file);
+        setError("");
+    };
+
+    const handleDrop = event => {
+        event.preventDefault();
+        setDragging(false);
+        if (busy || loading) return;
+        if (event.dataTransfer.files.length > 1) {
+            setError("Pilih satu file per unggahan.");
+            return;
+        }
+        if (fileInput.current) fileInput.current.value = "";
+        selectFile(event.dataTransfer.files[0]);
+    };
+
+    const upload = async () => {
         const file=selectedFile;
         if(!file || busy)return;
-        if(file.size<1 || file.size>500*1024*1024){setError("Ukuran file harus lebih dari 0 dan maksimal 500 MB.");return;}
-        setBusy(true);setProgress(0);setError("");
+        setOperation("upload");
+        setProgress(null);
+        setError("");
         try {
             const name = file.name.trim();
             const pending = files.find(row => (
@@ -62,44 +103,115 @@ export default function OrderFiles({orderId, initialCount, initialPendingCount =
                 const status = await request("maklun_file_progress", { id: data.id }, { timeout: 30000 });
                 return status.offset;
             };
-            await uploadChunks(data.upload_url, file, pending ? await readOffset() : 0, readOffset, setProgress);
+            const offset = pending ? await readOffset() : 0;
+            setProgress(Math.min(99, Math.round(offset / file.size * 100)));
+            await uploadChunks(data.upload_url, file, offset, readOffset, value => setProgress(Math.min(99, value)));
+            setProgress(100);
             await request("maklun_file_complete", { id: data.id }, { timeout: 30000 });
             setSelectedFile(null);
             if (fileInput.current) fileInput.current.value = "";
             await load();
         } catch(e){setError(e.response?.data?.message||e.message);await load().catch(()=>{});}
-        finally{setBusy(false);}
+        finally{setOperation(null);}
     };
-    const download=async(row)=>{setBusy(true);setError("");try{
+    const download=async(row)=>{setOperation("download");setError("");try{
         const response=await api.get("",{params:{action:"maklun_file_download",order_id:orderId,id:row.id},responseType:"blob",timeout:120000});
         if(response.data.type.includes("application/json")){const data=JSON.parse(await response.data.text());throw new Error(data.message);}
         saveAs(response.data,row.name);
-    }catch(e){setError(e.message||"Unduhan gagal.");}finally{setBusy(false);}};
-    const remove=async(row)=>{setDeleteTarget(null);setBusy(true);setError("");try{await request("maklun_file_delete",{id:row.id});await load();}catch(e){setError(e.response?.data?.message||e.message);}finally{setBusy(false);}};
+    }catch(e){setError(e.message||"Unduhan gagal.");}finally{setOperation(null);}};
+    const remove=async(row)=>{setDeleteTarget(null);setOperation("delete");setError("");try{await request("maklun_file_delete",{id:row.id});await load();}catch(e){setError(e.response?.data?.message||e.message);}finally{setOperation(null);}};
     return <>
-        <div style={{display:"inline-flex",alignItems:"center",gap:8,flexWrap:"wrap"}}>
-            <Button size="sm" variant={fileCount>0 ? "primary" : "secondary"} disabled={!orderId} onClick={()=>setOpen(true)}>{fileCount===null ? "File Maklun" : `File Maklun (${fileCount})`}</Button>
-            {fileCount===0 && <small style={{color:"var(--text-muted)"}}>Belum ada file</small>}
-            {pendingCount>0 && <small style={{color:"var(--warning)"}}>{pendingCount} unggahan belum selesai</small>}
+        <div className="order-files-trigger">
+            <Button size="sm" variant={fileCount > 0 ? "primary" : "secondary"} icon={<Icon name="folder" size={14} />}
+                disabled={!orderId} onClick={() => setOpen(true)}>
+                {fileCount === null ? "File Maklun" : `File Maklun (${fileCount})`}
+            </Button>
+            {pendingCount > 0 && <small className="order-files-pending">{pendingCount} unggahan belum selesai</small>}
         </div>
-        <Modal open={open} onClose={()=>{if(!busy)setOpen(false);}} title={`File Maklun - Order #${orderId}`} size="lg">
-            {error && <p role="alert" style={{color:"var(--danger)"}}>{error}</p>}
-            {loading && <p>Memuat lampiran...</p>}
-            {canUpload && <div style={{marginBottom:16,padding:12,border:"1px solid var(--border)",borderRadius:8}}>
-                <label style={{display:"block",marginBottom:8}}>Pilih file (maks. 500 MB)
-                    <input ref={fileInput} type="file" disabled={busy || loading} onChange={event=>{setSelectedFile(event.target.files?.[0] || null);setError("");}} style={{display:"block",marginTop:8,maxWidth:"100%"}} />
-                </label>
-                <Button size="sm" variant="primary" loading={busy} disabled={!selectedFile || loading} onClick={upload}>Upload File</Button>
-                <small style={{display:"block",marginTop:8,color:"var(--text-muted)"}}>File baru dikirim setelah tombol Upload File ditekan.</small>
-            </div>}
-            {!loading && !canUpload && <p style={{color:"var(--text-muted)",fontSize:12}}>Upload dan hapus file dilakukan oleh cabang asal.</p>}
-            {busy && <p>Memproses... {progress>0 ? `${progress}%` : ""}</p>}
-            {!loading && !files.length && !error && <p>Belum ada file.</p>}
-            {files.map(row=><div key={row.id} style={{display:"flex",alignItems:"center",gap:8,padding:"10px 0",borderBottom:"1px solid var(--border)",flexWrap:"wrap"}}>
-                <span style={{flex:1,overflowWrap:"anywhere"}}>{row.name}<small style={{display:"block",color:"var(--text-muted)"}}>{(Number(row.size)/1024/1024).toFixed(1)} MB | {row.ready ? "Siap diunduh" : "Belum selesai - pilih file yang sama untuk melanjutkan"}</small></span>
-                {!!row.ready && <Button size="sm" disabled={busy} onClick={()=>download(row)}>Unduh</Button>}
-                {canUpload && (deleteTarget===row.id ? <><Button size="sm" variant="danger" disabled={busy} onClick={()=>remove(row)}>Ya, hapus</Button><Button size="sm" variant="secondary" disabled={busy} onClick={()=>setDeleteTarget(null)}>Batal</Button></> : <Button size="sm" variant="danger" disabled={busy} onClick={()=>setDeleteTarget(row.id)}>Hapus</Button>)}
-            </div>)}
+        <Modal open={open} onClose={() => { if (!busy) setOpen(false); }} title={`File Maklun - Order #${orderId}`} size="lg">
+            <div className="order-files-panel">
+                {error && <p className="order-files-error" role="alert"><Icon name="warning" />{error}</p>}
+                {canUpload && <div className="order-files-upload">
+                    <div className="order-files-dropzone" data-dragging={dragging}
+                        onDragOver={event => {
+                            if (!event.dataTransfer.types.includes("Files")) return;
+                            event.preventDefault();
+                            event.dataTransfer.dropEffect = busy || loading ? "none" : "copy";
+                            setDragging(!busy && !loading);
+                        }}
+                        onDragLeave={event => {
+                            if (!event.currentTarget.contains(event.relatedTarget)) setDragging(false);
+                        }}
+                        onDrop={handleDrop}>
+                        <div className="order-files-file-info">
+                            <span className="order-files-icon order-files-icon-upload" aria-hidden="true"><Icon name="cloud_upload" size={26} /></span>
+                            <div>
+                                <strong>Tarik file Maklun ke sini</strong>
+                                <small>Maksimal 500 MB per file</small>
+                            </div>
+                        </div>
+                        <input ref={fileInput} hidden type="file" disabled={busy || loading} onChange={event => selectFile(event.target.files[0])} />
+                        <Button size="lg" variant="secondary" icon={<Icon name="folder" size={16} />}
+                            disabled={busy || loading} onClick={() => fileInput.current?.click()}>
+                            {selectedFile ? "Ganti File" : "Pilih File"}
+                        </Button>
+                    </div>
+                    <div className="order-files-upload-actions">
+                        {selectedFile && <div className="order-files-file-info" role="status">
+                            <span className="order-files-icon" aria-hidden="true"><Icon name="file" /></span>
+                            <div>
+                                <strong>{selectedFile.name}</strong>
+                                <small>{formatSize(selectedFile.size)}</small>
+                            </div>
+                        </div>}
+                        <Button size="lg" icon={<Icon name="upload" size={16} />}
+                            disabled={!selectedFile || busy || loading} onClick={upload}>
+                            Upload File
+                        </Button>
+                    </div>
+                    {uploading && <div className="order-files-progress">
+                        <div className="order-files-progress-label">
+                            <span role="status">{progress === null ? "Menyiapkan unggahan…" : progress < 100 ? "Mengunggah file…" : "Memverifikasi file…"}</span>
+                            <strong>{progress ?? 0}%</strong>
+                        </div>
+                        <div className="order-files-progress-track" role="progressbar" aria-label="Progres upload file"
+                            aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress ?? undefined}>
+                            <div className="order-files-progress-fill" data-preparing={progress === null}
+                                style={progress === null ? undefined : { width: `${progress}%` }} />
+                        </div>
+                    </div>}
+                </div>}
+                {loading && <p className="order-files-message" role="status">Memuat lampiran…</p>}
+                {!loading && !canUpload && <p className="order-files-message"><Icon name="info" size={16} />Upload dan hapus file dilakukan oleh cabang asal.</p>}
+                {operation === "download" && <p className="order-files-message" role="status">Mengunduh lampiran…</p>}
+                {operation === "delete" && <p className="order-files-message" role="status">Menghapus lampiran…</p>}
+                {!loading && !files.length && !error && <p className="order-files-empty"><Icon name="folder" />Belum ada lampiran.</p>}
+                {files.length > 0 && <ul className="order-files-list" aria-label="Lampiran Maklun">
+                    {files.map(row => {
+                        const ready = Number(row.ready) === 1;
+                        return <li key={row.id} className="order-files-row">
+                            <div className="order-files-file-info">
+                                <span className="order-files-icon" aria-hidden="true"><Icon name="file" /></span>
+                                <div>
+                                    <strong>{row.name}</strong>
+                                    <small>{formatSize(row.size)} · {ready ? "Siap diunduh" : "Belum selesai · pilih file yang sama"}</small>
+                                </div>
+                            </div>
+                            <div className="order-files-row-actions">
+                                {ready && <Button size="md" variant="secondary" icon={<Icon name="download" size={15} />}
+                                    disabled={busy} onClick={() => download(row)}>Unduh</Button>}
+                                {canUpload && (deleteTarget === row.id ? <>
+                                    <Button size="md" variant="danger" icon={<Icon name="check" size={15} />}
+                                        disabled={busy} onClick={() => remove(row)}>Ya, hapus</Button>
+                                    <Button size="md" variant="secondary" icon={<Icon name="close" size={15} />}
+                                        disabled={busy} onClick={() => setDeleteTarget(null)}>Batal</Button>
+                                </> : <Button size="md" variant="danger" icon={<Icon name="delete" size={15} />}
+                                    disabled={busy} onClick={() => setDeleteTarget(row.id)}>Hapus</Button>)}
+                            </div>
+                        </li>;
+                    })}
+                </ul>}
+            </div>
         </Modal>
     </>;
 }
