@@ -3,19 +3,7 @@ import { saveAs } from "file-saver";
 import api from "../../api/axios";
 import Modal from "../Modal/Modal";
 import Button from "../Button/Button";
-
-async function uploadChunks(url, file, progress, offset) {
-    while (offset < file.size) {
-        const end = Math.min(offset + 8*1024*1024, file.size);
-        let response;
-        try {
-            response = await fetch(url, {method:"PUT",headers:{"Content-Range":`bytes ${offset}-${end-1}/${file.size}`},body:file.slice(offset,end)});
-        } catch { throw new Error("Koneksi terputus. Pilih file yang sama untuk melanjutkan unggahan."); }
-        if (!response.ok && response.status !== 308) throw new Error("Upload Drive gagal. Pilih file yang sama untuk melanjutkan.");
-        offset = response.ok ? file.size : end;
-        progress(Math.round(offset/file.size*100));
-    }
-}
+import { uploadChunks } from "./uploadChunks";
 
 export default function OrderFiles({orderId, initialCount, initialPendingCount = 0, canUploadHint, onFilesChanged}) {
     const [open,setOpen]=useState(false),[files,setFiles]=useState([]),[canUpload,setCanUpload]=useState(false);
@@ -31,8 +19,10 @@ export default function OrderFiles({orderId, initialCount, initialPendingCount =
     const changeCallback=useRef(onFilesChanged);
     changeCallback.current=onFilesChanged;
     useEffect(()=>{setFileCount(initialCount ?? null);setPendingCount(initialPendingCount);if(canUploadHint!==undefined)setCanUpload(canUploadHint===true);},[orderId,initialCount,initialPendingCount,canUploadHint]);
-    const request = async (action, body) => {
-        const response=body ? await api.post("", {order_id:orderId,...body}, {params:{action}}) : await api.get("",{params:{action,order_id:orderId}});
+    const request = async (action, body, options) => {
+        const response = body
+            ? await api.post("", { order_id: orderId, ...body }, { ...options, params: { action } })
+            : await api.get("", { params: { action, order_id: orderId } });
         if(!response.data?.success) throw new Error(response.data?.message || "Permintaan file gagal.");
         return response.data.data;
     };
@@ -58,11 +48,25 @@ export default function OrderFiles({orderId, initialCount, initialPendingCount =
         if(file.size<1 || file.size>500*1024*1024){setError("Ukuran file harus lebih dari 0 dan maksimal 500 MB.");return;}
         setBusy(true);setProgress(0);setError("");
         try {
-            const pending=files.find(row=>!row.ready && row.name===file.name && Number(row.size)===file.size);
-            const data=await request("maklun_file_start",{name:file.name,size:file.size,mime_type:file.type||"application/octet-stream",upload_id:pending?.id});
-            const status=await request("maklun_file_progress",{id:data.id});
-            await uploadChunks(data.upload_url,file,setProgress,status.offset);
-            await request("maklun_file_complete",{id:data.id});setSelectedFile(null);if(fileInput.current)fileInput.current.value="";await load();
+            const name = file.name.trim();
+            const pending = files.find(row => (
+                Number(row.ready) !== 1 && row.name === name && Number(row.size) === file.size
+            ));
+            const data = await request("maklun_file_start", {
+                name,
+                size: file.size,
+                mime_type: file.type || "application/octet-stream",
+                upload_id: pending?.id,
+            }, { timeout: 120000 });
+            const readOffset = async () => {
+                const status = await request("maklun_file_progress", { id: data.id }, { timeout: 30000 });
+                return status.offset;
+            };
+            await uploadChunks(data.upload_url, file, pending ? await readOffset() : 0, readOffset, setProgress);
+            await request("maklun_file_complete", { id: data.id }, { timeout: 30000 });
+            setSelectedFile(null);
+            if (fileInput.current) fileInput.current.value = "";
+            await load();
         } catch(e){setError(e.response?.data?.message||e.message);await load().catch(()=>{});}
         finally{setBusy(false);}
     };
