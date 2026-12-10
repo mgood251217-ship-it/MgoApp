@@ -237,3 +237,25 @@
         animation: none;
     }
 }
+
+.order-files-beta {
+    display: inline-block;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1.4;
+    color: var(--text);
+    background: color-mix(in srgb, var(--warning) 24%, var(--bg-content));
+    border: 1px solid color-mix(in srgb, var(--warning) 50%, var(--border));
+}
+
+.order-files-beta-notice {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0;
+    font-size: 12px;
+    color: var(--text-secondary);
+}

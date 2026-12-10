@@ -125,11 +125,13 @@ export default function OrderFiles({orderId, initialCount, initialPendingCount =
             <Button size="sm" variant={fileCount > 0 ? "primary" : "secondary"} icon={<Icon name="folder" size={14} />}
                 disabled={!orderId} onClick={() => setOpen(true)}>
                 {fileCount === null ? "File Maklun" : `File Maklun (${fileCount})`}
+                <small className="order-files-beta">Beta</small>
             </Button>
             {pendingCount > 0 && <small className="order-files-pending">{pendingCount} unggahan belum selesai</small>}
         </div>
-        <Modal open={open} onClose={() => { if (!busy) setOpen(false); }} title={`File Maklun - Order #${orderId}`} size="lg">
+        <Modal open={open} onClose={() => { if (!busy) setOpen(false); }} title={`File Maklun (Beta) - Order #${orderId}`} size="lg">
             <div className="order-files-panel">
+                <p className="order-files-beta-notice"><span className="order-files-beta">Beta</span> Fitur ini masih dalam tahap percobaan publik.</p>
                 {error && <p className="order-files-error" role="alert"><Icon name="warning" />{error}</p>}
                 {canUpload && <div className="order-files-upload">
                     <div className="order-files-dropzone" data-dragging={dragging}
