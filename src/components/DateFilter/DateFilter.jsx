@@ -38,6 +38,11 @@ export default function DateFilter({
         }
     };
 
+    const handleDateChange = (e, onDateChange) => {
+        onDateChange(e.target.value);
+        e.currentTarget.blur();
+    };
+
     return (
         <div style={{
             display: "flex",
@@ -73,9 +78,10 @@ export default function DateFilter({
                     Tanggal Mulai
                 </label>
                 <Input
+                    key={startDate}
                     type="date"
-                    value={startDate}
-                    onChange={(e) => onStartDateChange(e.target.value)}
+                    defaultValue={startDate}
+                    onChange={(e) => handleDateChange(e, onStartDateChange)}
                     margin="0"
                 />
             </div>
@@ -85,9 +91,10 @@ export default function DateFilter({
                     Tanggal Akhir
                 </label>
                 <Input
+                    key={endDate}
                     type="date"
-                    value={endDate}
-                    onChange={(e) => onEndDateChange(e.target.value)}
+                    defaultValue={endDate}
+                    onChange={(e) => handleDateChange(e, onEndDateChange)}
                     margin="0"
                 />
             </div>
