@@ -143,6 +143,7 @@ export default function GlobalStocks() {
 
     const handleMonthChange = (event) => {
         const month = event.target.value;
+        event.currentTarget.blur();
         if (!getDaysInMonth(month) || month === monthFilter) return;
         ++stockRequest.current;
         handleCloseHistory();
@@ -385,7 +386,7 @@ export default function GlobalStocks() {
             <div style={{ display: "flex", gap: "16px", alignItems: "flex-end" }}>
                 <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
                     <label style={{ fontSize: "14px", fontWeight: "600", color: "var(--text)" }}>Bulan & Tahun</label>
-                    <input type="month" required min="1000-01" max="9999-12" value={monthFilter} onChange={handleMonthChange} style={{ padding: "10px 16px", borderRadius: "var(--radius)", border: "1px solid var(--border)", backgroundColor: "var(--bg-content)", color: "var(--text)", outline: "none", fontSize: "14px" }} />
+                    <input key={monthFilter} type="month" required min="1000-01" max="9999-12" defaultValue={monthFilter} onChange={handleMonthChange} style={{ padding: "10px 16px", borderRadius: "var(--radius)", border: "1px solid var(--border)", backgroundColor: "var(--bg-content)", color: "var(--text)", outline: "none", fontSize: "14px" }} />
                 </div>
                 {loading && <span style={{ color: "var(--text-muted)", fontSize: "14px", marginBottom: "10px" }}><Icon name="sync" /> Memuat data...</span>}
             </div>
