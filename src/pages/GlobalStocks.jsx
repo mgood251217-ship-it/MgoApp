@@ -8,6 +8,7 @@ import Select from "../components/Select/Select";
 import Button from "../components/Button/Button";
 import Alert from "../components/Alert/Alert";
 import Table from "../components/Table/Table";
+import CalendarPicker from "../components/CalendarPicker/CalendarPicker";
 import "./GlobalStocks.css";
 import { useSession } from "../services/session";
 import { formatRupiah, rapihkanAngka, getTodayDate, getDaysInMonth, getGlobalStockVariant, getGlobalStockUnit, getGlobalStockLabel } from "../services/helpers";
@@ -141,9 +142,7 @@ export default function GlobalStocks() {
         } finally { if (request === historyRequest.current) setHistoryLoading(false); }
     };
 
-    const handleMonthChange = (event) => {
-        const month = event.target.value;
-        event.currentTarget.blur();
+    const handleMonthChange = (month) => {
         if (!getDaysInMonth(month) || month === monthFilter) return;
         ++stockRequest.current;
         handleCloseHistory();
@@ -384,10 +383,14 @@ export default function GlobalStocks() {
             )}
 
             <div style={{ display: "flex", gap: "16px", alignItems: "flex-end" }}>
-                <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-                    <label style={{ fontSize: "14px", fontWeight: "600", color: "var(--text)" }}>Bulan & Tahun</label>
-                    <input key={monthFilter} type="month" required min="1000-01" max="9999-12" defaultValue={monthFilter} onChange={handleMonthChange} style={{ padding: "10px 16px", borderRadius: "var(--radius)", border: "1px solid var(--border)", backgroundColor: "var(--bg-content)", color: "var(--text)", outline: "none", fontSize: "14px" }} />
-                </div>
+                <CalendarPicker
+                    label="Bulan & Tahun"
+                    name="month"
+                    type="month"
+                    value={monthFilter}
+                    onChange={handleMonthChange}
+                    required
+                />
                 {loading && <span style={{ color: "var(--text-muted)", fontSize: "14px", marginBottom: "10px" }}><Icon name="sync" /> Memuat data...</span>}
             </div>
 
@@ -492,13 +495,12 @@ export default function GlobalStocks() {
 
                         <div style={{ display: "flex", gap: "12px" }}>
                             <div style={{ flex: 1 }}>
-                                <Input
-                                    labelPosition="top"
+                                <CalendarPicker
                                     name="date"
                                     type="date"
                                     label="Tanggal Kirim"
                                     value={sendForm.date}
-                                    onChange={(e) => setSendForm({ ...sendForm, date: e.target.value })}
+                                    onChange={(date) => setSendForm({ ...sendForm, date })}
                                     required
                                 />
                             </div>
