@@ -61,6 +61,14 @@ pub fn run() {
         .setup(|app| {
             let handle = app.handle();
 
+            #[cfg(target_os = "linux")]
+            {
+                use tauri_plugin_deep_link::DeepLinkExt;
+                if let Err(error) = handle.deep_link().register_all() {
+                    eprintln!("Gagal register deep link Linux: {}", error);
+                }
+            }
+
             #[cfg(windows)]
             if let Err(e) = icon_folder::ensure_icons_installed(handle) {
                 eprintln!("Gagal setup icons: {}", e);
