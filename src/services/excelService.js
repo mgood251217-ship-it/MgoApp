@@ -1644,19 +1644,6 @@ export const exportFailureExcel = async ({ failures, startDate, endDate }) => {
     if (!failures || failures.length === 0) return;
 
     const tanggal = startDate && endDate ? `Periode ${startDate} s.d. ${endDate}` : "Periode -";
-
-    const workbook = await createWorkbook();
-    const sheet = workbook.addWorksheet("Laporan Kegagalan");
-
-    let currentRow = generateExcelHeader(sheet, "N", "LAPORAN KEGAGALAN PRODUKSI", tanggal);
-
-    sheet.mergeCells(`A${currentRow}:N${currentRow}`);
-    const titleTab = sheet.getCell(`A${currentRow}`);
-    titleTab.value = "DATA KEGAGALAN (REJECT)";
-    titleTab.font = { bold: true, size: 12, color: { argb: "FFFF0000" } };
-    titleTab.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFE599" } };
-    currentRow++;
-
     const headerCols = [
         "No",
         "Tanggal",
@@ -1673,6 +1660,64 @@ export const exportFailureExcel = async ({ failures, startDate, endDate }) => {
         "Beban",
         "Keterangan"
     ];
+    const columnWidths = [
+        { key: "col1", width: 5 },
+        { key: "col2", width: 15 },
+        { key: "col3", width: 12 },
+        { key: "col4", width: 22 },
+        { key: "col5", width: 18 },
+        { key: "col6", width: 20 },
+        { key: "col7", width: 25 },
+        { key: "col8", width: 12 },
+        { key: "col9", width: 8 },
+        { key: "col10", width: 22 },
+        { key: "col11", width: 45 },
+        { key: "col12", width: 15 },
+        { key: "col13", width: 15 },
+        { key: "col14", width: 30 }
+    ];
+
+    const addFailureRow = (targetSheet, row, index) => {
+        const detailGagalClean = (row.detail_gagal || "-").replace(/<br\s*[/]?>/gi, "\n");
+        const excelRow = targetSheet.addRow([
+            index + 1,
+            row.formatted_date || "-",
+            row.nomorator || "-",
+            row.customer_name || "-",
+            row.operator_name || "-",
+            row.nama_mesin || "-",
+            row.variant?.label ? `${row.judul || "-"}\n${row.variant.label}` : row.judul || "-",
+            row.size || "-",
+            Number(row.quantity) || 0,
+            row.finishing_names_str || "-",
+            detailGagalClean,
+            Number(row.total_loss) || 0,
+            row.loss_burden || "-",
+            row.info || "-"
+        ]);
+
+        styleTableRow(excelRow, { wrapText: true });
+        excelRow.getCell(4).alignment = { vertical: "middle", horizontal: "left", wrapText: true };
+        excelRow.getCell(7).alignment = { vertical: "middle", horizontal: "left", wrapText: true };
+        excelRow.getCell(11).alignment = { vertical: "middle", horizontal: "left", wrapText: true };
+        excelRow.getCell(14).alignment = { vertical: "middle", horizontal: "left", wrapText: true };
+        excelRow.getCell(9).numFmt = "#,##0";
+        formatMoneyCell(excelRow.getCell(12));
+        excelRow.getCell(12).font = { color: { argb: "FFFF0000" } };
+        return excelRow;
+    };
+
+    const workbook = await createWorkbook();
+    const sheet = workbook.addWorksheet("Laporan Kegagalan");
+
+    let currentRow = generateExcelHeader(sheet, "N", "LAPORAN KEGAGALAN PRODUKSI", tanggal);
+
+    sheet.mergeCells(`A${currentRow}:N${currentRow}`);
+    const titleTab = sheet.getCell(`A${currentRow}`);
+    titleTab.value = "DATA KEGAGALAN (REJECT)";
+    titleTab.font = { bold: true, size: 12, color: { argb: "FFFF0000" } };
+    titleTab.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFE599" } };
+    currentRow++;
 
     const headerRow = sheet.addRow(headerCols);
     headerRow.font = { bold: true };
@@ -1685,36 +1730,7 @@ export const exportFailureExcel = async ({ failures, startDate, endDate }) => {
         const kerugian = Number(row.total_loss) || 0;
         totalLoss += kerugian;
 
-        const detailGagalClean = (row.detail_gagal || "-").replace(/<br\s*[/]?>/gi, "\n");
-
-        const excelRow = sheet.addRow([
-            index + 1,
-            row.formatted_date || "-",
-            row.nomorator || "-",
-            row.customer_name || "-",
-            row.operator_name || "-",
-            row.nama_mesin || "-",
-            row.variant?.label ? `${row.judul || "-"}\n${row.variant.label}` : row.judul || "-",
-            row.size || "-",
-            Number(row.quantity) || 0,
-            row.finishing_names_str || "-",
-            detailGagalClean,
-            kerugian,
-            row.loss_burden || "-",
-            row.info || "-"
-        ]);
-
-        styleTableRow(excelRow, { wrapText: true });
-
-        excelRow.getCell(4).alignment = { vertical: "middle", horizontal: "left", wrapText: true };
-        excelRow.getCell(7).alignment = { vertical: "middle", horizontal: "left", wrapText: true };
-        excelRow.getCell(11).alignment = { vertical: "middle", horizontal: "left", wrapText: true };
-        excelRow.getCell(14).alignment = { vertical: "middle", horizontal: "left", wrapText: true };
-
-        excelRow.getCell(9).numFmt = "#,##0";
-        formatMoneyCell(excelRow.getCell(12));
-        excelRow.getCell(12).font = { color: { argb: "FFFF0000" } };
-
+        addFailureRow(sheet, row, index);
         currentRow++;
     });
 
@@ -1734,22 +1750,153 @@ export const exportFailureExcel = async ({ failures, startDate, endDate }) => {
     sheet.getCell(`M${currentRow}`).border = { top: { style: "thin" }, bottom: { style: "thin" }, right: { style: "thin" } };
     sheet.getCell(`N${currentRow}`).border = { top: { style: "thin" }, bottom: { style: "thin" }, right: { style: "thin" } };
 
-    sheet.columns = [
-        { key: "col1", width: 5 },
-        { key: "col2", width: 15 },
-        { key: "col3", width: 12 },
-        { key: "col4", width: 22 },
-        { key: "col5", width: 18 },
-        { key: "col6", width: 20 },
-        { key: "col7", width: 25 },
-        { key: "col8", width: 12 },
-        { key: "col9", width: 8 },
-        { key: "col10", width: 22 },
-        { key: "col11", width: 45 },
-        { key: "col12", width: 15 },
-        { key: "col13", width: 15 },
-        { key: "col14", width: 30 }
-    ];
+    sheet.columns = columnWidths;
+
+    const usedSheetNames = new Set([sheet.name]);
+    const getUniqueSheetName = (operatorName) => {
+        const baseName = String(operatorName || "Tanpa Operator")
+            .replace(/[/\\?*[\]:]/g, " ")
+            .replace(/\s+/g, " ")
+            .trim()
+            .substring(0, 31)
+            .trim() || "Operator";
+        let candidate = baseName;
+        let suffix = 2;
+
+        while (usedSheetNames.has(candidate)) {
+            const suffixText = ` (${suffix})`;
+            candidate = `${baseName.substring(0, 31 - suffixText.length)}${suffixText}`;
+            suffix++;
+        }
+
+        usedSheetNames.add(candidate);
+        return candidate;
+    };
+
+    const operatorGroups = new Map();
+    failures.forEach((row) => {
+        const operatorName = String(row.operator_name || "").trim() || "Tanpa Operator";
+        if (!operatorGroups.has(operatorName)) operatorGroups.set(operatorName, []);
+        operatorGroups.get(operatorName).push(row);
+    });
+
+    Array.from(operatorGroups.entries())
+        .sort(([operatorA], [operatorB]) => operatorA.localeCompare(operatorB, "id"))
+        .forEach(([operatorName, operatorFailures]) => {
+            const operatorSheet = workbook.addWorksheet(getUniqueSheetName(operatorName));
+            let currentOperatorRow = generateExcelHeader(
+                operatorSheet,
+                "N",
+                `LAPORAN KEGAGALAN - ${operatorName.toUpperCase()}`,
+                tanggal
+            );
+
+            operatorSheet.mergeCells(`A${currentOperatorRow}:N${currentOperatorRow}`);
+            const operatorTitle = operatorSheet.getCell(`A${currentOperatorRow}`);
+            operatorTitle.value = "RINCIAN KERUGIAN PER BEBAN";
+            operatorTitle.font = { bold: true, size: 12, color: { argb: "FFFF0000" } };
+            operatorTitle.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFE599" } };
+            currentOperatorRow++;
+
+            const burdenGroups = {
+                KANTOR: [],
+                OPERATOR: [],
+                LAINNYA: []
+            };
+            operatorFailures.forEach((row) => {
+                const burden = String(row.loss_burden || "").trim().toUpperCase();
+                if (burden === "KANTOR" || burden === "OPERATOR") burdenGroups[burden].push(row);
+                else burdenGroups.LAINNYA.push(row);
+            });
+
+            const burdenSections = [
+                ["KANTOR", "FF1565C0"],
+                ["OPERATOR", "FFF59E0B"]
+            ];
+            if (burdenGroups.LAINNYA.length > 0) burdenSections.push(["LAINNYA", "FF808080"]);
+
+            let operatorTotalLoss = 0;
+            burdenSections.forEach(([burden, color]) => {
+                operatorSheet.mergeCells(`A${currentOperatorRow}:N${currentOperatorRow}`);
+                const burdenTitle = operatorSheet.getCell(`A${currentOperatorRow}`);
+                burdenTitle.value = `BEBAN ${burden}`;
+                burdenTitle.font = { bold: true, size: 11, color: { argb: color } };
+                burdenTitle.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF2F2F2" } };
+                burdenTitle.alignment = { horizontal: "center", vertical: "middle" };
+                currentOperatorRow++;
+
+                const burdenHeader = operatorSheet.addRow(headerCols);
+                burdenHeader.font = { bold: true };
+                styleTableRow(burdenHeader, { header: true });
+                currentOperatorRow++;
+
+                let burdenTotalLoss = 0;
+                const rows = burdenGroups[burden];
+                if (rows.length === 0) {
+                    operatorSheet.mergeCells(`A${currentOperatorRow}:N${currentOperatorRow}`);
+                    const emptyCell = operatorSheet.getCell(`A${currentOperatorRow}`);
+                    emptyCell.value = `Tidak ada data dengan beban ${burden.toLowerCase()}.`;
+                    emptyCell.alignment = { horizontal: "center", vertical: "middle" };
+                    setCellBorder(emptyCell);
+                    currentOperatorRow++;
+                } else {
+                    rows.forEach((row, index) => {
+                        burdenTotalLoss += Number(row.total_loss) || 0;
+                        addFailureRow(operatorSheet, row, index);
+                        currentOperatorRow++;
+                    });
+                }
+
+                operatorTotalLoss += burdenTotalLoss;
+                operatorSheet.mergeCells(`A${currentOperatorRow}:K${currentOperatorRow}`);
+                const burdenLabel = operatorSheet.getCell(`A${currentOperatorRow}`);
+                burdenLabel.value = `Total Kerugian Beban ${burden}`;
+                burdenLabel.alignment = { horizontal: "right", vertical: "middle" };
+                burdenLabel.font = { bold: true };
+                setCellBorder(burdenLabel);
+
+                const burdenValue = operatorSheet.getCell(`L${currentOperatorRow}`);
+                burdenValue.value = burdenTotalLoss;
+                formatMoneyCell(burdenValue);
+                burdenValue.font = { bold: true, color: { argb: "FFFF0000" } };
+                setCellBorder(burdenValue);
+                operatorSheet.getCell(`M${currentOperatorRow}`).border = {
+                    top: { style: "thin" },
+                    bottom: { style: "thin" },
+                    right: { style: "thin" }
+                };
+                operatorSheet.getCell(`N${currentOperatorRow}`).border = {
+                    top: { style: "thin" },
+                    bottom: { style: "thin" },
+                    right: { style: "thin" }
+                };
+                currentOperatorRow += 2;
+            });
+
+            operatorSheet.mergeCells(`A${currentOperatorRow}:K${currentOperatorRow}`);
+            const operatorTotalLabel = operatorSheet.getCell(`A${currentOperatorRow}`);
+            operatorTotalLabel.value = "Total Kerugian Operator";
+            operatorTotalLabel.alignment = { horizontal: "right", vertical: "middle" };
+            operatorTotalLabel.font = { bold: true };
+            setCellBorder(operatorTotalLabel);
+
+            const operatorTotalValue = operatorSheet.getCell(`L${currentOperatorRow}`);
+            operatorTotalValue.value = operatorTotalLoss;
+            formatMoneyCell(operatorTotalValue);
+            operatorTotalValue.font = { bold: true, color: { argb: "FFFF0000" } };
+            setCellBorder(operatorTotalValue);
+            operatorSheet.getCell(`M${currentOperatorRow}`).border = {
+                top: { style: "thin" },
+                bottom: { style: "thin" },
+                right: { style: "thin" }
+            };
+            operatorSheet.getCell(`N${currentOperatorRow}`).border = {
+                top: { style: "thin" },
+                bottom: { style: "thin" },
+                right: { style: "thin" }
+            };
+            operatorSheet.columns = columnWidths;
+        });
 
     const fileName = `Laporan_Kegagalan_Produksi_${startDate}_sd_${endDate}.xlsx`;
     await saveWorkbook(workbook, fileName);
