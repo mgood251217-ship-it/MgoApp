@@ -3,9 +3,13 @@ import { formatRupiah, formatTime, titleCase } from "../../services/helpers";
 import config from "../../services/config";
 import "../PrintPdf/PrintPdf.css";
 
-const usesOutdoorMinimum = (item) => (item.category || "").toUpperCase() === "OUTDOOR"
-    && item.product_id && !Number(item.product_finishing_price_id)
-    && !item.variant && !Number(item.product_variant_id) && !item.tier_pricing && !item.promotion;
+const usesOutdoorMinimum = (item) => {
+    const productName = (item.judul || item.product_name || "").trim().toUpperCase();
+    return productName !== "ONEWAY"
+        && (item.category || "").toUpperCase() === "OUTDOOR"
+        && item.product_id && !Number(item.product_finishing_price_id)
+        && !item.variant && !Number(item.product_variant_id) && !item.tier_pricing && !item.promotion;
+};
 
 export default function ReceiptContent({ data, store, paymentData, id = "pdf-content" }) {
     if (!data || !store || !paymentData) return null;
