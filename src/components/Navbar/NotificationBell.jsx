@@ -33,6 +33,7 @@ const formatNotificationTime = value => {
 const notificationStyles = {
     MAKLUN_IN: { icon: FiPackage, tone: "primary" },
     MAKLUN_PROCESS: { icon: FiRefreshCw, tone: "primary" },
+    STOCK_TRANSFER_IN: { icon: FiPackage, tone: "success" },
     ORDER_DELETE: { icon: FiTrash2, tone: "danger" },
     PAYMENT_UPDATE: { icon: FiCreditCard, tone: "primary" },
     PAYMENT_DELETE: { icon: FiCreditCard, tone: "danger" },
@@ -222,6 +223,8 @@ export default function NotificationBell() {
         if (isMaklun(item) && item.active) {
             const params = new URLSearchParams({ start_date: item.order_date, end_date: item.order_date, tab: item.code === "MAKLUN_PROCESS" ? "keluar" : "masuk" });
             openTab(`/maklun?${params}`, "Maklun");
+        } else if (item.code === "STOCK_TRANSFER_IN") {
+            openTab("/global-stocks", "Stok Opname");
         }
     };
 
