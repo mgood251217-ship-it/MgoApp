@@ -921,9 +921,9 @@ export const exportStatistikKaryawanExcel = async ({ karyawanData, topPerformers
             topPerformers.receiver?.receiver > 0 ? `${topPerformers.receiver.receiver} Konsumen` : "-"
         ],
         [
-            "Setting Terbanyak",
+            "Durasi Setting Terbanyak",
             topPerformers.setting?.setting > 0 ? topPerformers.setting.name : "-",
-            topPerformers.setting?.setting > 0 ? `${topPerformers.setting.setting} Kali` : "-"
+            topPerformers.setting?.setting > 0 ? `${topPerformers.setting.setting} Menit` : "-"
         ],
         [
             "Pengambilan Barang",
@@ -955,7 +955,7 @@ export const exportStatistikKaryawanExcel = async ({ karyawanData, topPerformers
 
     currentRow++;
 
-    const columns = ["No", "Nama Karyawan", "Penerima Konsumen", "Setting", "Pengambilan Barang", "Total Omset"];
+    const columns = ["No", "Nama Karyawan", "Penerima Konsumen", "Menit Setting", "Pengambilan Barang", "Total Omset"];
     const headerRow = sheet.addRow(columns);
     headerRow.font = { bold: true };
     styleTableRow(headerRow, { header: true });

@@ -118,7 +118,7 @@ export default function StatistikKaryawan() {
         { 
             key: "setting", 
             title: "Setting",
-            render: (row) => <span>{row.setting} Kali</span>
+            render: (row) => <span>{row.setting.toLocaleString("id-ID")} Menit</span>
         },
         { 
             key: "pickup", 
@@ -171,10 +171,10 @@ export default function StatistikKaryawan() {
                     unit="Konsumen"
                 />
                 <CardTrophy 
-                    title="Setting Terbanyak" 
+                    title="Durasi Setting Terbanyak" 
                     person={topPerformers.setting?.setting > 0 ? topPerformers.setting.name : null} 
                     value={topPerformers.setting?.setting > 0 ? topPerformers.setting.setting : null} 
-                    unit="Kali"
+                    unit="Menit"
                 />
                 <CardTrophy 
                     title="Pengambilan Barang" 
