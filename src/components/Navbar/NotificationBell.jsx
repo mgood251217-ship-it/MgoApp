@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { FiBell, FiPackage, FiRefreshCw, FiCreditCard, FiTrash2, FiUserPlus, FiUsers, FiHome, FiPlusCircle, FiCheck, FiCheckCircle, FiArrowUpRight, FiX } from "react-icons/fi";
+import { FiBell, FiPackage, FiRefreshCw, FiFileText, FiCreditCard, FiTrash2, FiUserPlus, FiUsers, FiHome, FiPlusCircle, FiCheck, FiCheckCircle, FiArrowUpRight, FiX } from "react-icons/fi";
 import api from "../../api/axios";
 import { useSession } from "../../services/session";
 import { notificationScope, subscribeNotificationActivity } from "../../services/notificationEvents";
@@ -33,6 +33,7 @@ const formatNotificationTime = value => {
 const notificationStyles = {
     MAKLUN_IN: { icon: FiPackage, tone: "primary" },
     MAKLUN_PROCESS: { icon: FiRefreshCw, tone: "primary" },
+    MAKLUN_FILE: { icon: FiFileText, tone: "primary" },
     STOCK_TRANSFER_IN: { icon: FiPackage, tone: "success" },
     ORDER_DELETE: { icon: FiTrash2, tone: "danger" },
     PAYMENT_UPDATE: { icon: FiCreditCard, tone: "primary" },
@@ -43,7 +44,7 @@ const notificationStyles = {
     PRODUCT_CREATE: { icon: FiPlusCircle, tone: "success" }
 };
 
-const isMaklun = item => ["MAKLUN_IN", "MAKLUN_PROCESS"].includes(item.code);
+const isMaklun = item => ["MAKLUN_IN", "MAKLUN_PROCESS", "MAKLUN_FILE"].includes(item.code);
 
 function NotificationToast({ item, onClose, onOpen, persistent }) {
     const [hovered, setHovered] = useState(false);
