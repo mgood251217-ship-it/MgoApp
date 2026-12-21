@@ -286,6 +286,7 @@ export default function Failure() {
         { key: "judul", title: "Judul", render: (row) => <><span style={{ fontWeight: "600" }}>{row.judul}</span>{row.variant && <small style={{ display: "block", fontSize: "12px", color: "var(--text-muted)" }}>{row.variant.label}</small>}</> },
         { key: "size", title: "Ukuran", render: (row) => row.size || "-" },
         { key: "quantity", title: "Qty" },
+        { key: "failed_price", title: "Harga Gagal", render: (row) => formatRupiah(Number(row.failed_price) || 0) },
         { key: "finishing_names_str", title: "Finishing", render: (row) => row.finishing_names_str || "-" },
         { 
             key: "detail_gagal", 

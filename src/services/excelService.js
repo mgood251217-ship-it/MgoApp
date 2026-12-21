@@ -1654,6 +1654,7 @@ export const exportFailureExcel = async ({ failures, startDate, endDate }) => {
         "Judul",
         "Ukuran",
         "Qty",
+        "Harga Gagal",
         "Finishing",
         "Detail Gagal",
         "Kerugian",
@@ -1670,11 +1671,12 @@ export const exportFailureExcel = async ({ failures, startDate, endDate }) => {
         { key: "col7", width: 25 },
         { key: "col8", width: 12 },
         { key: "col9", width: 8 },
-        { key: "col10", width: 22 },
-        { key: "col11", width: 45 },
-        { key: "col12", width: 15 },
+        { key: "col10", width: 16 },
+        { key: "col11", width: 22 },
+        { key: "col12", width: 45 },
         { key: "col13", width: 15 },
-        { key: "col14", width: 30 }
+        { key: "col14", width: 15 },
+        { key: "col15", width: 30 }
     ];
 
     const addFailureRow = (targetSheet, row, index) => {
@@ -1689,6 +1691,7 @@ export const exportFailureExcel = async ({ failures, startDate, endDate }) => {
             row.variant?.label ? `${row.judul || "-"}\n${row.variant.label}` : row.judul || "-",
             row.size || "-",
             Number(row.quantity) || 0,
+            Number(row.failed_price) || 0,
             row.finishing_names_str || "-",
             detailGagalClean,
             Number(row.total_loss) || 0,
@@ -1699,20 +1702,21 @@ export const exportFailureExcel = async ({ failures, startDate, endDate }) => {
         styleTableRow(excelRow, { wrapText: true });
         excelRow.getCell(4).alignment = { vertical: "middle", horizontal: "left", wrapText: true };
         excelRow.getCell(7).alignment = { vertical: "middle", horizontal: "left", wrapText: true };
-        excelRow.getCell(11).alignment = { vertical: "middle", horizontal: "left", wrapText: true };
-        excelRow.getCell(14).alignment = { vertical: "middle", horizontal: "left", wrapText: true };
+        excelRow.getCell(12).alignment = { vertical: "middle", horizontal: "left", wrapText: true };
+        excelRow.getCell(15).alignment = { vertical: "middle", horizontal: "left", wrapText: true };
         excelRow.getCell(9).numFmt = "#,##0";
-        formatMoneyCell(excelRow.getCell(12));
-        excelRow.getCell(12).font = { color: { argb: "FFFF0000" } };
+        formatMoneyCell(excelRow.getCell(10));
+        formatMoneyCell(excelRow.getCell(13));
+        excelRow.getCell(13).font = { color: { argb: "FFFF0000" } };
         return excelRow;
     };
 
     const workbook = await createWorkbook();
     const sheet = workbook.addWorksheet("Laporan Kegagalan");
 
-    let currentRow = generateExcelHeader(sheet, "N", "LAPORAN KEGAGALAN PRODUKSI", tanggal);
+    let currentRow = generateExcelHeader(sheet, "O", "LAPORAN KEGAGALAN PRODUKSI", tanggal);
 
-    sheet.mergeCells(`A${currentRow}:N${currentRow}`);
+    sheet.mergeCells(`A${currentRow}:O${currentRow}`);
     const titleTab = sheet.getCell(`A${currentRow}`);
     titleTab.value = "DATA KEGAGALAN (REJECT)";
     titleTab.font = { bold: true, size: 12, color: { argb: "FFFF0000" } };
