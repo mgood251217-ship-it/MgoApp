@@ -517,7 +517,7 @@ export default function Orders() {
             <DateFilter 
                 search={search}
                 onSearchChange={setSearch}
-                searchPlaceholder="Cari pesanan..."
+                searchPlaceholder="Cari nota, customer, produk, atau varian..."
                 startDate={startDate}
                 endDate={endDate}
                 onStartDateChange={setStartDate}
