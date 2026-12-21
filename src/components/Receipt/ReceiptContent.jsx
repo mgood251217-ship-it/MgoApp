@@ -11,6 +11,20 @@ const usesOutdoorMinimum = (item) => {
         && !item.variant && !Number(item.product_variant_id) && !item.tier_pricing && !item.promotion;
 };
 
+const receiptSize = (item) => {
+    const size = String(item.size_value ?? item.size ?? "").trim();
+    const unit = String(item.unit_type || "").trim().toLowerCase();
+    const dimensions = size.match(/^([\d.]+)\s*[x×X]\s*([\d.]+)$/);
+    if (dimensions && ["m", "m2", "cm", "cm2"].includes(unit)) {
+        const label = unit.startsWith("cm") ? "cm" : "m";
+        return `${dimensions[1]}x${dimensions[2]} ${label}`;
+    }
+    const scalar = size.match(/^([\d.]+)(?:\s*(kg|menit|m|cm))?$/i);
+    if (scalar && ["kg", "menit", "m", "cm"].includes(unit))
+        return `${scalar[1]} ${unit}`;
+    return size;
+};
+
 export default function ReceiptContent({ data, store, paymentData, id = "pdf-content" }) {
     if (!data || !store || !paymentData) return null;
 
@@ -59,7 +73,8 @@ export default function ReceiptContent({ data, store, paymentData, id = "pdf-con
     items.forEach((item) => {
         if (usesOutdoorMinimum(item)) {
             const pid = `${item.product_id}:${item.variant?.id || 0}`;
-            const match = item.size?.match(/^([\d.]+)[xX]([\d.]+)$/);
+            const rawSize = String(item.size_value ?? item.size ?? "");
+            const match = rawSize.match(/^([\d.]+)[xX]([\d.]+)(?:\s*(?:m|cm))?$/i);
             const luas = match ? (parseFloat(match[1]) * parseFloat(match[2])) : 0;
             const pad = Math.max((item.variant?.price ?? item.price ?? 0) - (item.diskon || 0), 0);
             if (!outdoor[pid]) outdoor[pid] = { luas: 0, min_pad: pad };
@@ -142,7 +157,7 @@ export default function ReceiptContent({ data, store, paymentData, id = "pdf-con
                             <React.Fragment key={idx}>
                                 <tr style={{ borderTop: "0.5px solid #000" }}>
                                     <td width="45%">{item.judul || item.product_name || "-"}{item.variant && <div>Varian: {item.variant.label}</div>}{item.laser_material_name && <div>Bahan: {item.laser_material_name}</div>}</td>
-                                    <td width="20%">{item.size}</td>
+                                    <td width="20%">{receiptSize(item)}</td>
                                     <td width="35%" className="text-end">{hidePrice ? "" : formatRupiah(harga)}</td>
                                 </tr>
                                 <tr style={{ borderBottom: "0.5px solid #000" }}>
