@@ -167,52 +167,59 @@
 
 .global-stocks-table .global-stock-sticky-no,
 .global-stocks-table thead .global-stock-sticky-no {
-    width: 24px !important;
-    min-width: 24px;
+    width: 34px !important;
+    min-width: 34px;
 }
 
 .global-stocks-table .global-stock-sticky-item,
 .global-stocks-table thead .global-stock-sticky-item {
-    left: 24px;
-    width: 100px !important;
-    min-width: 100px;
+    left: 34px;
+    width: 150px !important;
+    min-width: 150px;
 }
 
-.global-stocks-table .global-stock-variant,
-.global-stocks-table .global-stock-unit {
-    width: 36px;
-    min-width: 0;
+.global-stocks-table .global-stock-variant {
+    width: 80px !important;
+    min-width: 80px;
     overflow-wrap: anywhere;
 }
 
-.global-stocks-table thead th:nth-child(5),
-.global-stocks-table thead th:nth-last-child(1) {
-    width: 42px !important;
+.global-stocks-table .global-stock-unit {
+    width: 55px !important;
+    min-width: 55px;
+    overflow-wrap: anywhere;
 }
 
-.global-stocks-table thead th:nth-child(6) {
-    width: 36px !important;
+.global-stocks-table thead th:nth-child(5) {
+    width: 95px !important;
+    min-width: 95px;
+}
+
+.global-stocks-table thead th:nth-child(6),
+.global-stocks-table thead th:nth-last-child(1) {
+    width: 55px !important;
+    min-width: 55px;
 }
 
 .global-stocks-table thead th:nth-child(7),
 .global-stocks-table .global-stock-kind-header,
 .global-stocks-table .global-stock-kind {
-    width: 20px !important;
-    min-width: 20px;
-    padding-left: 2px;
-    padding-right: 2px;
-    font-size: 9px;
+    width: 32px !important;
+    min-width: 32px;
+    padding-left: 3px;
+    padding-right: 3px;
+    font-size: 10px;
 }
 
 .global-stocks-table .global-stock-date-header,
 .global-stocks-table .global-stock-day-cell {
-    width: auto;
-    min-width: 0;
+    width: 24px !important;
+    min-width: 24px;
 }
 
 .global-stocks-table .global-stock-value {
     padding-left: 0;
     padding-right: 0;
-    font-size: 9px;
+    font-size: 10px;
     white-space: nowrap;
 }
