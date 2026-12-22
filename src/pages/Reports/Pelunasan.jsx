@@ -52,6 +52,7 @@ export default function Pelunasan() {
             applyPelunasanData(res);
         } catch (error) {
             console.error(error);
+            showAlert(error.response?.data?.message || error.message || "Gagal memuat pelunasan.");
         } finally {
             setLoading(false);
         }

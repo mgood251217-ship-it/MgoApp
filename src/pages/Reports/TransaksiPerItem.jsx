@@ -31,6 +31,7 @@ export default function TransaksiPerItem() {
             setTransaksiItemData(res?.transaksi_item || {});
         } catch (error) {
             console.error(error);
+            showAlert(error.response?.data?.message || error.message || "Gagal memuat transaksi per item.");
         } finally {
             setLoading(false);
         }

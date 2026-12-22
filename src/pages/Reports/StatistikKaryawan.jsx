@@ -77,6 +77,7 @@ export default function StatistikKaryawan() {
             applyStatistikData(res);
         } catch (error) {
             console.error(error);
+            showAlert(error.response?.data?.message || error.message || "Gagal memuat statistik karyawan.");
         } finally {
             setLoading(false);
         }

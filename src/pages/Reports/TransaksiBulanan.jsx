@@ -51,6 +51,7 @@ export default function TransaksiBulanan() {
             applyBulananData(res);
         } catch (error) {
             console.error(error);
+            showAlert(error.response?.data?.message || error.message || "Gagal memuat transaksi bulanan.");
         } finally {
             setLoading(false);
         }

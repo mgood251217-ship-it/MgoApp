@@ -62,6 +62,11 @@ export default function Failure() {
             setFailures(res);
         } catch (error) {
             console.error(error);
+            setAlertConfig({
+                show: true,
+                type: "error",
+                message: error.response?.data?.message || error.message || "Gagal memuat data kegagalan.",
+            });
         } finally {
             setLoading(false);
         }

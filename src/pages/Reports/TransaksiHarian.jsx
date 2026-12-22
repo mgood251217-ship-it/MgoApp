@@ -49,6 +49,7 @@ export default function TransaksiHarian() {
             applyHarianData(res);
         } catch (error) {
             console.error(error);
+            showAlert(error.response?.data?.message || error.message || "Gagal memuat transaksi harian.");
         } finally {
             setLoading(false);
         }

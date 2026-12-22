@@ -8,6 +8,11 @@ const requestVersions = new Map();
 let cacheGeneration = 0;
 let notificationFetch = null;
 
+const cacheFallback = (error) => {
+    if (error?.response?.data?.success === false) throw error;
+    return null;
+};
+
 const readCacheSession = () => {
     try { return JSON.parse(localStorage.getItem("mgo_session") || "null"); }
     catch { return null; }
@@ -448,7 +453,7 @@ export const getCachedFailures = withCacheScope(async (cache, startDate, endDate
                 if (onUpdate) onUpdate(result);
                 return result;
             } catch (err) {
-                return null;
+                return cacheFallback(err);
             }
         }
         return cachedItem?.data;
@@ -1087,7 +1092,7 @@ export const getCachedTransactionsCapture = withCacheScope(async (cache, startDa
                 if (onUpdate) onUpdate(result);
                 return result;
             } catch (err) {
-                return null;
+                return cacheFallback(err);
             }
         }
         return cachedItem?.data;
@@ -1124,7 +1129,7 @@ export const getCachedTransactionsDetail = withCacheScope(async (cache, startDat
                 if (onUpdate) onUpdate(result);
                 return result;
             } catch (err) {
-                return null;
+                return cacheFallback(err);
             }
         }
         return cachedItem?.data;
@@ -1161,7 +1166,7 @@ export const getCachedAllOrderDetail = withCacheScope(async (cache, startDate, e
                 if (onUpdate) onUpdate(result);
                 return result;
             } catch (err) {
-                return null;
+                return cacheFallback(err);
             }
         }
         return cachedItem?.data;
@@ -1262,7 +1267,7 @@ export const getCachedProductUsed = withCacheScope(async (cache, startDate, endD
                 if (onUpdate) onUpdate(result);
                 return result;
             } catch (err) {
-                return null;
+                return cacheFallback(err);
             }
         }
         return cachedItem?.data;
@@ -1297,7 +1302,7 @@ export const getCachedOmsetItem = withCacheScope(async (cache, startDate, endDat
                 if (onUpdate) onUpdate(result);
                 return result;
             } catch (err) {
-                return null;
+                return cacheFallback(err);
             }
         }
         return cachedItem?.data;
@@ -1334,7 +1339,7 @@ export const getCachedStatistics = withCacheScope(async (cache, startDate, endDa
                 if (onUpdate) onUpdate(result);
                 return result;
             } catch (err) {
-                return null;
+                return cacheFallback(err);
             }
         }
         return cachedItem?.data;

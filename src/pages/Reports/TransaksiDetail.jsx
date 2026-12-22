@@ -67,6 +67,7 @@ export default function TransaksiDetail() {
             applyTransactionsData(res, { resetSelection: true });
         } catch (error) {
             console.error(error);
+            showAlert(error.response?.data?.message || error.message || "Gagal memuat transaksi.");
         } finally {
             setLoading(false);
         }

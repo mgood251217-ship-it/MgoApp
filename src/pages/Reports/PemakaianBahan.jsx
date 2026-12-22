@@ -29,6 +29,7 @@ export default function PemakaianBahan() {
             }
         } catch (error) {
             console.error(error);
+            showAlert(error.response?.data?.message || error.message || "Gagal memuat pemakaian bahan.");
         } finally {
             setLoading(false);
         }

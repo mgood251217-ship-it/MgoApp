@@ -32,6 +32,11 @@ export default function TransaksiPerKonsumen() {
             setTransaksiKonsumenData(res?.transaksi_konsumen || {});
         } catch (error) {
             console.error(error);
+            setAlertConfig({
+                show: true,
+                type: "error",
+                message: error.response?.data?.message || error.message || "Gagal memuat transaksi per konsumen.",
+            });
         } finally {
             setLoading(false);
         }

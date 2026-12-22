@@ -34,6 +34,7 @@ export default function OmsetPerItem() {
             applyOmsetItemData(res);
         } catch (error) {
             console.error(error);
+            showAlert(error.response?.data?.message || error.message || "Gagal memuat omzet per item.");
         } finally {
             setLoading(false);
         }
