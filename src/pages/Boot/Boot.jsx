@@ -44,10 +44,14 @@ export default function Boot({ onComplete }) {
             onComplete(false);
         } catch (err) {
             if (runId !== bootRun.current) return;
-            console.error(err);
+            if (import.meta.env.DEV) console.error(err);
             const messages = {
-                HOSTING_CHALLENGE: "Akses MGO diblokir verifikasi keamanan hosting. Hubungi administrator hosting, lalu klik Coba Lagi.",
-                SERVER_RESPONSE_INVALID: "Server mengirim respons yang tidak sesuai. Periksa alamat server atau pengaturan hosting, lalu klik Coba Lagi."
+                HOSTING_CHALLENGE: import.meta.env.DEV
+                    ? "Akses MGO diblokir verifikasi keamanan hosting. Hubungi administrator hosting, lalu klik Coba Lagi."
+                    : "Server sedang memverifikasi akses. Coba lagi sebentar lagi.",
+                SERVER_RESPONSE_INVALID: import.meta.env.DEV
+                    ? "Server mengirim respons yang tidak sesuai. Periksa alamat server atau pengaturan hosting, lalu klik Coba Lagi."
+                    : "Server belum dapat dihubungi. Coba lagi sebentar lagi."
             };
             setError(err.code === "SERVER_CONNECTION_FAILED"
                 ? err.message

@@ -16,7 +16,7 @@ async function initApp() {
     if (window.electron && window.electron.getSettings) {
       const settings = await window.electron.getSettings();
       applyTheme(settings || {});
-    } else {
+    } else if (import.meta.env.DEV) {
       console.warn("API Electron belum tersedia saat inisialisasi.");
     }
   } catch (error) {

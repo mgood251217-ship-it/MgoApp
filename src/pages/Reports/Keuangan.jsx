@@ -46,10 +46,10 @@ export default function Keuangan() {
         setLoading(true);
         try {
             const res = await getCachedFinance(startDate, endDate, (fresh) => {
-                console.log(fresh);
+                if (import.meta.env.DEV) console.log(fresh);
                 applyFinanceData(fresh);
             });
-            console.log(res);
+            if (import.meta.env.DEV) console.log(res);
             applyFinanceData(res);
         } catch (error) {
             console.error(error);

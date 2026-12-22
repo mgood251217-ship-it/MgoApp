@@ -16,7 +16,9 @@ api.interceptors.request.use(
 api.interceptors.response.use(
 	(response) => response,
 	(error) => {
-		console.log("API ERROR:", error?.response?.data || error.message);
+		if (import.meta.env.DEV) {
+			console.log("API ERROR:", error?.response?.data || error.message);
+		}
 		return Promise.reject(error);
 	}
 );
