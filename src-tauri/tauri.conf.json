@@ -28,7 +28,8 @@
   },
   "plugins": {
     "deep-link": {
-      "desktop": { "schemes": ["mgodesktop"] }
+      "desktop": { "schemes": ["mgodesktop"] },
+      "mobile": [{ "scheme": ["mgodesktop"], "appLink": false }]
     }
   },
   "bundle": {

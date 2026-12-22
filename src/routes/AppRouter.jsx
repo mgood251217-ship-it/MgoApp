@@ -18,12 +18,12 @@ export default function AppRouter() {
     const session = useSession();
     const authenticated = Boolean(session);
     const [bootComplete, setBootComplete] = useState(false);
-    const [openingStore, setOpeningStore] = useState(isDesktop && isTauri());
+    const [openingStore, setOpeningStore] = useState(isTauri());
     const [sessionVersion, setSessionVersion] = useState(0);
     const handleBootComplete = useCallback(() => setBootComplete(true), []);
 
     useEffect(() => {
-        if (!isDesktop || !isTauri() || !bootComplete) return;
+        if (!isTauri() || !bootComplete) return;
         let active = true;
         let unlisten;
         let queue = Promise.resolve();
