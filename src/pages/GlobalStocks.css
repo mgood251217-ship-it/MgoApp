@@ -223,3 +223,14 @@
     font-size: 10px;
     white-space: nowrap;
 }
+
+@media (max-width: 768px) {
+    .global-stocks-table-scroll {
+        overflow-x: auto;
+    }
+
+    .global-stocks-table {
+        width: max-content;
+        min-width: 1200px;
+    }
+}
