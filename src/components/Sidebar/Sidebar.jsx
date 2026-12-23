@@ -1,5 +1,6 @@
 import "./Sidebar.css";
 import { MdOutlineSettings } from "react-icons/md";
+import { MdOutlinePrecisionManufacturing } from "react-icons/md";
 import { RiStore2Line } from "react-icons/ri";
 import { LuPackage } from "react-icons/lu";
 import { FiShoppingBag, FiFileText, FiBookOpen } from "react-icons/fi";
@@ -13,6 +14,7 @@ import { useTabs } from "../../context/TabsContext";
 
 const menus = [
     { title: "Store", path: "/store", icon: <RiStore2Line />, restrict: true },
+    { title: "Machines", path: "/machines", icon: <MdOutlinePrecisionManufacturing />, restrict: true },
     { title: "Orders", path: "/orders", icon: <LuPackage /> },
     { title: "Products", path: "/products", icon: <FiShoppingBag /> },
     { title: "Stok Opname", path: "/global-stocks", icon: <FaBoxes /> },

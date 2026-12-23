@@ -7,6 +7,7 @@ import { TabsProvider, useTabs } from "../context/TabsContext";
 import { CurrentTabContext } from "../context/CurrentTabContext";
 
 const Store = lazy(() => import("../pages/Store"));
+const Machines = lazy(() => import("../pages/Machines"));
 const Orders = lazy(() => import("../pages/Orders"));
 const Order = lazy(() => import("../pages/Order"));
 const Products = lazy(() => import("../pages/Products"));
@@ -32,6 +33,7 @@ const StatistikKaryawan = lazy(() => import("../pages/Reports/StatistikKaryawan"
 
 const TITLE_BY_PATH = {
     "/store": "Store",
+    "/machines": "Machines",
     "/orders": "Orders",
     "/products": "Products",
     "/global-stocks": "G Stocks",
@@ -66,6 +68,7 @@ function TabMainRoutes() {
         <Suspense fallback={<div role="status" style={{ padding: 16 }}>Memuat halaman...</div>}>
         <Routes>
             <Route path="/store" element={<Store />} />
+            <Route path="/machines" element={<Machines />} />
             <Route path="/orders" element={<Orders />} />
             <Route path="/order/:order_id" element={<Order />} />
             <Route path="/products" element={<Products />} />

@@ -8,8 +8,8 @@ import Input from "../components/Input/Input";
 import Select from "../components/Select/Select";
 import Modal from "../components/Modal/Modal";
 import {
-    getCachedUsers, getCachedMachines, getCachedLocations, getCachedOrdersAnalysis,
-    clearUsersCache, clearMachinesCache, clearLocationsCache
+    getCachedUsers, getCachedLocations, getCachedOrdersAnalysis,
+    clearUsersCache, clearLocationsCache
 } from '../services/apiCache';
 import { Line, Bar } from 'react-chartjs-2';
 import { 
@@ -55,7 +55,6 @@ const productionSections = ['OUTDOOR', 'INDOOR', 'DTF', 'SUBLIM', 'ENGRAVE'];
 export default function Store() {
     const { showAlert, alertElement } = usePageAlert();
     const [users, setUsers] = useState([]);
-    const [machines, setMachines] = useState([]);
     const [locations, setLocations] = useState([]);
     const [stats, setStats] = useState({ chart_30: {}, chart_365: {}, summary: {} });
 
@@ -76,17 +75,6 @@ export default function Store() {
     };
     const [userFormData, setUserFormData] = useState(initialUserFormState);
 
-    const [isMachineModalOpen, setIsMachineModalOpen] = useState(false);
-    const [isMachineEditMode, setIsMachineEditMode] = useState(false);
-    const [loadingMachineForm, setLoadingMachineForm] = useState(false);
-
-    const initialMachineFormState = {
-        machine_id: "",
-        name: "",
-        type: ""
-    };
-    const [machineFormData, setMachineFormData] = useState(initialMachineFormState);
-
     const [isLocationModalOpen, setIsLocationModalOpen] = useState(false);
     const [pendingLocation, setPendingLocation] = useState(null);
     const [loadingLocationForm, setLoadingLocationForm] = useState(false);
@@ -101,15 +89,13 @@ export default function Store() {
 
     const loadData = useCallback(async () => {
         try {
-            const [resUsers, resMachines, resLocations, resStats] = await Promise.all([
+            const [resUsers, resLocations, resStats] = await Promise.all([
                 getCachedUsers((fresh) => setUsers(fresh)),
-                getCachedMachines((fresh) => setMachines(fresh)),
                 getCachedLocations((fresh) => setLocations(fresh)),
                 getCachedOrdersAnalysis((fresh) => setStats(fresh))
             ]);
 
             setUsers(resUsers);
-            setMachines(resMachines);
             setLocations(resLocations);
             setStats(resStats);
         } catch (error) {
@@ -195,89 +181,6 @@ export default function Store() {
             setLoadingUserForm(false);
         }
     };
-
-    const handleMachineInputChange = (e) => {
-        const { name, value } = e.target;
-        setMachineFormData(prev => ({ ...prev, [name]: value }));
-    };
-
-    const openAddMachineModal = () => {
-        setMachineFormData(initialMachineFormState);
-        setIsMachineEditMode(false);
-        setIsMachineModalOpen(true);
-    };
-
-    const openEditMachineModal = (row) => {
-        setMachineFormData({
-            machine_id: row.machine_id,
-            name: row.name,
-            type: row.type
-        });
-        setIsMachineEditMode(true);
-        setIsMachineModalOpen(true);
-    };
-
-    const handleSubmitMachine = async (e) => {
-        e.preventDefault();
-        setLoadingMachineForm(true);
-
-        try {
-            const payload = new FormData();
-            
-            if (isMachineEditMode) {
-                payload.append("machine_id", machineFormData.machine_id);
-            }
-            
-            payload.append("name", machineFormData.name);
-            payload.append("type", machineFormData.type);
-
-            const actionType = isMachineEditMode ? "update_machine" : "create_machine";
-
-            const res = await api.post("", payload, {
-                params: { action: actionType },
-                headers: { "Content-Type": "multipart/form-data" }
-            });
-
-            if (res.data?.success) {
-                showAlert(res.data?.message || `Mesin berhasil ${isMachineEditMode ? 'diperbarui' : 'ditambahkan'}.`, "success");
-            } else {
-                showAlert(res.data?.message || `Gagal ${isMachineEditMode ? 'mengedit' : 'menambah'} mesin.`, "error");
-            }
-
-            setIsMachineModalOpen(false);
-            setMachineFormData(initialMachineFormState);
-            await clearMachinesCache();
-            loadData();
-        } catch (error) {
-            showAlert(`Gagal ${isMachineEditMode ? 'mengedit' : 'menambah'} mesin.`, "error");
-        } finally {
-            setLoadingMachineForm(false);
-        }
-    };
-
-    const handleDeleteMachine = useCallback(async (machineId) => {
-        if (!window.confirm("Apakah Anda yakin ingin menghapus mesin ini?")) return;
-
-        try {
-            const payload = new FormData();
-            payload.append("machine_id", machineId);
-
-            const res = await api.post("", payload, {
-                params: { action: "delete_machine" }
-            });
-
-            if (res.data?.success) {
-                showAlert(res.data?.message || "Mesin berhasil dihapus.", "success");
-            } else {
-                showAlert(res.data?.message || "Gagal menghapus mesin.", "error");
-            }
-
-            await clearMachinesCache();
-            loadData();
-        } catch (error) {
-            showAlert("Gagal menghapus mesin.", "error");
-        }
-    }, [loadData]);
 
     const handleMapClick = (lat, lng) => {
         setPendingLocation({ lat, lng });
@@ -375,39 +278,6 @@ export default function Store() {
         { key: "initial", title: "Initial" }
     ], []);
 
-    const machineColumns = useMemo(() => [
-        { key: "name", title: "Nama Mesin" },
-        { key: "type", title: "Tipe" }
-    ], []);
-
-    const userActions = useCallback((row) => (
-        <div style={{ display: "flex", gap: "4px" }}>
-            <Button
-                size="sm"
-                variant="warning"
-                icon={<Icon name="edit" />}
-                onClick={() => openEditUserModal(row)}
-            />
-        </div>
-    ), []);
-
-    const machineActions = useCallback((row) => (
-        <div style={{ display: "flex", gap: "4px" }}>
-            <Button 
-                size="sm" 
-                variant="warning" 
-                icon={<Icon name="edit" />} 
-                onClick={() => openEditMachineModal(row)} 
-            />
-            <Button 
-                size="sm" 
-                variant="danger" 
-                icon={<Icon name="delete" />} 
-                onClick={() => handleDeleteMachine(row.machine_id)} 
-            />
-        </div>
-    ), [handleDeleteMachine]);
-
     const mapCenter = locations.length > 0 
         ? [parseFloat(locations[0].latitude), parseFloat(locations[0].longitude)]
         : [-6.9175, 107.6191];
@@ -418,17 +288,6 @@ export default function Store() {
             <Header 
                 title="Store Dashboard" 
                 subtitle="Ringkasan data toko dan statistik." 
-                actions={
-                    <div style={{ display: "flex", gap: "12px", flexWrap: "wrap" }}>
-                        <Button 
-                            variant="success" 
-                            icon={<Icon name="add" />} 
-                            onClick={openAddMachineModal}
-                        >
-                            Tambah Mesin
-                        </Button>
-                    </div>
-                }
             />
 
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '16px', marginBottom: '24px' }}>
@@ -461,7 +320,7 @@ export default function Store() {
                 </div>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(350px, 1fr))', gap: '24px', marginBottom: '24px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 420px), 1fr))', alignItems: 'stretch', gap: '24px', marginBottom: '24px' }}>
                 <div style={{ overflow: 'hidden' }}>
                     <Table 
                         id="tableUsers"
@@ -474,50 +333,38 @@ export default function Store() {
                         actions={userActions}
                     />
                 </div>
-                <div style={{ overflow: 'hidden' }}>
-                    <Table 
-                        id="tableMachines"
-                        title="Data Mesin"
-                        columns={machineColumns} 
-                        rows={machines} 
-                        size="sm"
-                        rowKey="machine_id"
-                        rowDataKey="machine_id"
-                        actions={machineActions}
-                    />
-                </div>
-            </div>
 
-            <div style={{ background: 'var(--background)', padding: '16px', borderRadius: 'var(--radius)', border: '1px solid var(--border)', width: '100%', marginBottom: '24px' }}>
-                <h4 style={{ marginTop: 0, marginBottom: '8px' }}>Lokasi Cabang</h4>
-                <p style={{ margin: '0 0 16px 0', fontSize: '13px', color: 'var(--text-muted)' }}>Klik di mana saja pada peta untuk menambahkan titik lokasi baru.</p>
-                <div style={{ height: '400px', borderRadius: 'var(--radius)', overflow: 'hidden', border: '1px solid var(--border)' }}>
-                    <MapContainer 
-                        center={mapCenter} 
-                        zoom={13} 
-                        style={{ height: '100%', width: '100%' }}
-                    >
-                        <TileLayer
-                            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-                            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-                        />
-                        
-                        {locations.map((loc, idx) => (
-                            <Marker 
-                                key={loc.id || idx} 
-                                position={[parseFloat(loc.latitude), parseFloat(loc.longitude)]}
-                                icon={customIcon}
-                            >
-                                <Popup>
-                                    <strong>{loc.name || `Lokasi ${idx + 1}`}</strong><br/>
-                                    Lat: {loc.latitude}<br/>
-                                    Lng: {loc.longitude}
-                                </Popup>
-                            </Marker>
-                        ))}
-                        
-                        <MapClickHandler onMapClick={handleMapClick} />
-                    </MapContainer>
+                <div style={{ background: 'var(--background)', padding: '16px', borderRadius: 'var(--radius)', border: '1px solid var(--border)', minWidth: 0 }}>
+                    <h4 style={{ marginTop: 0, marginBottom: '8px' }}>Lokasi Cabang</h4>
+                    <p style={{ margin: '0 0 16px 0', fontSize: '13px', color: 'var(--text-muted)' }}>Klik di mana saja pada peta untuk menambahkan titik lokasi baru.</p>
+                    <div style={{ height: '400px', borderRadius: 'var(--radius)', overflow: 'hidden', border: '1px solid var(--border)' }}>
+                        <MapContainer
+                            center={mapCenter}
+                            zoom={13}
+                            style={{ height: '100%', width: '100%' }}
+                        >
+                            <TileLayer
+                                url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+                                attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+                            />
+
+                            {locations.map((loc, idx) => (
+                                <Marker
+                                    key={loc.id || idx}
+                                    position={[parseFloat(loc.latitude), parseFloat(loc.longitude)]}
+                                    icon={customIcon}
+                                >
+                                    <Popup>
+                                        <strong>{loc.name || `Lokasi ${idx + 1}`}</strong><br/>
+                                        Lat: {loc.latitude}<br/>
+                                        Lng: {loc.longitude}
+                                    </Popup>
+                                </Marker>
+                            ))}
+
+                            <MapClickHandler onMapClick={handleMapClick} />
+                        </MapContainer>
+                    </div>
                 </div>
             </div>
 
@@ -636,41 +483,6 @@ export default function Store() {
             </Modal>
             )}
 
-            {isMachineModalOpen && (
-            <Modal 
-                size='sm'
-                open={isMachineModalOpen}
-                title={isMachineEditMode ? "Edit Mesin" : "Tambah Mesin Baru"} 
-                onClose={() => setIsMachineModalOpen(false)}
-            >
-                <form onSubmit={handleSubmitMachine}>
-                    <Input 
-                        labelPosition="left"
-                        label="Nama Mesin" 
-                        name="name" 
-                        value={machineFormData.name} 
-                        onChange={handleMachineInputChange} 
-                        required 
-                    />
-                    <Input 
-                        labelPosition="left"
-                        label="Tipe Mesin" 
-                        name="type" 
-                        value={machineFormData.type} 
-                        onChange={handleMachineInputChange} 
-                        required 
-                    />
-                    <Button
-                        type="submit"
-                        variant="primary"
-                        size='full-lg'
-                        disabled={loadingMachineForm}
-                        icon={<Icon name="save" />}>
-                        {loadingMachineForm ? "Menyimpan..." : (isMachineEditMode ? "Simpan Perubahan" : "Simpan Mesin")}
-                    </Button>
-                </form>
-            </Modal>
-            )}
         </div>
     );
 }
