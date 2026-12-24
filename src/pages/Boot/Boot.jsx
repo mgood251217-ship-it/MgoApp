@@ -14,7 +14,15 @@ export default function Boot({ onComplete }) {
     const [installerPath, setInstallerPath] = useState(null);
     const [installing, setInstalling] = useState(false);
     const [updateError, setUpdateError] = useState("");
-    const [apiMode, setSelectedApiMode] = useState(getApiMode);
+    const [apiMode, setSelectedApiMode] = useState(() => {
+        const currentMode = getApiMode();
+        if (currentMode) return currentMode;
+        if (import.meta.env.PROD) {
+            setApiMode("server");
+            return "server";
+        }
+        return null;
+    });
 
     const bootRun = useRef(0);
     const runSteps = useCallback(async (startIndex) => {
@@ -157,7 +165,7 @@ export default function Boot({ onComplete }) {
             error={!!error}
             onRetry={initialize}
             apiMode={apiMode}
-            onApiModeChange={handleApiModeChange}
+            onApiModeChange={import.meta.env.DEV ? handleApiModeChange : undefined}
             waitingForApi={!apiMode}
         />
     );
