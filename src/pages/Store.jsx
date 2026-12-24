@@ -278,6 +278,17 @@ export default function Store() {
         { key: "initial", title: "Initial" }
     ], []);
 
+    const userActions = useCallback((row) => (
+        <div style={{ display: "flex", gap: "4px" }}>
+            <Button
+                size="sm"
+                variant="warning"
+                icon={<Icon name="edit" />}
+                onClick={() => openEditUserModal(row)}
+            />
+        </div>
+    ), []);
+
     const mapCenter = locations.length > 0 
         ? [parseFloat(locations[0].latitude), parseFloat(locations[0].longitude)]
         : [-6.9175, 107.6191];
