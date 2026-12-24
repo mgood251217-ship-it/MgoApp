@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import Header from "../components/Header/Header";
 import Card from "../components/Card/Card";
 import { formatRupiah } from "../services/helpers";
-import { getCachedReport } from "../services/apiCache";
+import { getCachedOrdersAnalysis, getCachedReport } from "../services/apiCache";
 import { useTabs } from "../context/TabsContext";
 
 export default function Report() {
@@ -15,15 +15,33 @@ export default function Report() {
         const fetchReport = async () => {
             try {
                 const res = await getCachedReport((fresh) => {
-                    setData(fresh || null);
+                    setData((current) => ({ ...(current || {}), ...(fresh || {}) }));
                 });
-                setData(res || null);
+                setData((current) => ({ ...(current || {}), ...(res || {}) }));
+            } catch (error) {
+                console.error(error);
+            }
+        };
+
+        const fetchTopCustomer = async () => {
+            try {
+                const applyCustomerSummary = (stats) => {
+                    setData((current) => ({
+                        ...(current || {}),
+                        topCustomerName: stats?.summary?.top_customer || "-",
+                        topCustomerValue: Number(stats?.summary?.top_total) || 0,
+                    }));
+                };
+
+                const stats = await getCachedOrdersAnalysis(applyCustomerSummary);
+                applyCustomerSummary(stats);
             } catch (error) {
                 console.error(error);
             }
         };
 
         fetchReport();
+        fetchTopCustomer();
     }, []);
 
     const colors = [
@@ -83,8 +101,8 @@ export default function Report() {
         },
         {
             title: "Transaksi Per Konsumen",
-            description1: `Top Konsumen:`,
-            description2: data?.topCustomerName || "-",
+            description1: `Top Konsumen: ${data?.topCustomerName || "-"}`,
+            description2: `Total Belanja: ${formatRupiah(data?.topCustomerValue || 0)}`,
             path: "/reports/transaksi-per-konsumen"
         },
         {
