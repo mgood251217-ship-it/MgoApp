@@ -345,10 +345,10 @@ export default function Store() {
                     />
                 </div>
 
-                <div style={{ background: 'var(--background)', padding: '16px', borderRadius: 'var(--radius)', border: '1px solid var(--border)', minWidth: 0 }}>
+                <div style={{ background: 'var(--background)', padding: '16px', borderRadius: 'var(--radius)', border: '1px solid var(--border)', minWidth: 0, display: 'flex', flexDirection: 'column' }}>
                     <h4 style={{ marginTop: 0, marginBottom: '8px' }}>Lokasi Cabang</h4>
                     <p style={{ margin: '0 0 16px 0', fontSize: '13px', color: 'var(--text-muted)' }}>Klik di mana saja pada peta untuk menambahkan titik lokasi baru.</p>
-                    <div style={{ height: '400px', borderRadius: 'var(--radius)', overflow: 'hidden', border: '1px solid var(--border)' }}>
+                    <div style={{ flex: '1 1 400px', minHeight: '400px', borderRadius: 'var(--radius)', overflow: 'hidden', border: '1px solid var(--border)' }}>
                         <MapContainer
                             center={mapCenter}
                             zoom={13}
