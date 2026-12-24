@@ -6,6 +6,12 @@ import { isDesktop } from "../services/platform";
 
 export const PRODUCT_UNIT_SCHEMA = 4;
 
+const API_ENDPOINTS = {
+	local: "http://localhost:5000/api/",
+	server: "https://api.mgood.my.id/api/",
+};
+let currentApiMode = null;
+
 const api = axios.create({
 	baseURL: config.apiUrl,
 	timeout: 10000,
@@ -15,6 +21,17 @@ const api = axios.create({
 		"X-Client-Type": isDesktop ? "desktop-app" : "mobile-app"
 	}
 });
+
+export function getApiMode() {
+	return currentApiMode;
+}
+
+export function setApiMode(mode) {
+	if (!API_ENDPOINTS[mode]) return false;
+	currentApiMode = mode;
+	api.defaults.baseURL = API_ENDPOINTS[mode];
+	return true;
+}
 
 api.interceptors.request.use((requestConfig) => {
 	requestConfig._mgoNotificationScope = notificationScope();

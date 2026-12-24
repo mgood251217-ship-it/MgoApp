@@ -1,11 +1,12 @@
 import { useEffect, useState, useCallback, useRef } from "react";
 import Splash from "../../components/Splash/Splash";
 import UpdatePrompt from "../../components/UpdatePrompt/UpdatePrompt";
+import { getApiMode, setApiMode } from "../../api/axios";
 import { isMobile } from "../../services/platform";
 import { bootSteps } from "./steps";
 
 export default function Boot({ onComplete }) {
-    const [message, setMessage] = useState("Initializing application...");
+    const [message, setMessage] = useState("Pilih API yang ingin digunakan.");
     const [error, setError] = useState(null);
     const [updateInfo, setUpdateInfo] = useState(null);
     const [downloading, setDownloading] = useState(false);
@@ -13,6 +14,7 @@ export default function Boot({ onComplete }) {
     const [installerPath, setInstallerPath] = useState(null);
     const [installing, setInstalling] = useState(false);
     const [updateError, setUpdateError] = useState("");
+    const [apiMode, setSelectedApiMode] = useState(getApiMode);
 
     const bootRun = useRef(0);
     const runSteps = useCallback(async (startIndex) => {
@@ -65,10 +67,17 @@ export default function Boot({ onComplete }) {
         return runSteps(0);
     }, [runSteps]);
 
+    const handleApiModeChange = useCallback((event) => {
+        const nextMode = event.target.value;
+        if (nextMode === apiMode || !setApiMode(nextMode)) return;
+        setSelectedApiMode(nextMode);
+    }, [apiMode]);
+
     useEffect(() => {
-        initialize();
+        if (apiMode) initialize();
+        else setMessage("Pilih API yang ingin digunakan.");
         return () => { bootRun.current++; };
-    }, [initialize]);
+    }, [apiMode, initialize]);
 
     const handleContinueOld = () => {
         if (updateInfo?.forceUpdate) return;
@@ -147,6 +156,9 @@ export default function Boot({ onComplete }) {
             message={error ?? message}
             error={!!error}
             onRetry={initialize}
+            apiMode={apiMode}
+            onApiModeChange={handleApiModeChange}
+            waitingForApi={!apiMode}
         />
     );
 }

@@ -1,7 +1,7 @@
 import api from "./axios";
 
-let cachedConnectionResult = null;
-let cachedConnectionPromise = null;
+const connectionResults = new Map();
+const connectionPromises = new Map();
 
 function getHostingChallengeError(data) {
 	if (typeof data !== "string") return null;
@@ -14,16 +14,12 @@ function getHostingChallengeError(data) {
 }
 
 export async function testConnection() {
-	if (cachedConnectionResult) {
-		return cachedConnectionResult;
-	}
+	const baseURL = api.defaults.baseURL;
+	if (connectionResults.has(baseURL)) return connectionResults.get(baseURL);
+	if (connectionPromises.has(baseURL)) return connectionPromises.get(baseURL);
 
-	if (cachedConnectionPromise) {
-		return cachedConnectionPromise;
-	}
-
-	cachedConnectionPromise = api
-		.get("", { params: { action: "test_connection" } })
+	const request = api
+		.get("", { baseURL, params: { action: "test_connection" } })
 		.then(({ data }) => {
 			const challenge = getHostingChallengeError(data);
 			if (challenge) throw challenge;
@@ -32,7 +28,7 @@ export async function testConnection() {
 				error.code = data && typeof data === "object" && data.success === false ? "SERVER_UNAVAILABLE" : "SERVER_RESPONSE_INVALID";
 				throw error;
 			}
-			cachedConnectionResult = data;
+			connectionResults.set(baseURL, data);
 			return data;
 		})
 		.catch((error) => {
@@ -40,9 +36,8 @@ export async function testConnection() {
 			if (challenge) throw challenge;
 			throw error;
 		})
-		.finally(() => {
-			cachedConnectionPromise = null;
-		});
+		.finally(() => connectionPromises.delete(baseURL));
 
-	return cachedConnectionPromise;
+	connectionPromises.set(baseURL, request);
+	return request;
 }

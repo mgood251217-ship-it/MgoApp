@@ -32,6 +32,11 @@
     color: var(--text-secondary);
 }
 
+.splash-api-selector {
+    width: 100%;
+    margin-top: 16px;
+}
+
 .splash-loading {
     width: 100%;
     height: 6px;

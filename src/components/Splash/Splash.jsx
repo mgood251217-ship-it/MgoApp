@@ -1,8 +1,16 @@
 import "./Splash.css";
 import logo from "/logo.png";
 import config from "../../services/config";
+import Select from "../Select/Select";
 
-export default function Splash({ message = "Initializing application...", error = false, onRetry }) {
+export default function Splash({
+    message = "Initializing application...",
+    error = false,
+    onRetry,
+    apiMode,
+    onApiModeChange,
+    waitingForApi = false,
+}) {
     const version = config?.version || '1.0.0';
     return (
         <div className="splash">
@@ -21,7 +29,24 @@ export default function Splash({ message = "Initializing application...", error 
                     {message}
                 </p>
 
-                {error ? (
+                {onApiModeChange && (
+                    <div className="splash-api-selector">
+                        <Select
+                            label="API yang digunakan"
+                            name="api_mode"
+                            value={apiMode}
+                            onChange={onApiModeChange}
+                            options={[
+                                { value: "local", label: "API lokal (localhost:5000)" },
+                                { value: "server", label: "API server (api.mgood.my.id)" },
+                            ]}
+                            placeholder="Pilih API..."
+                            margin="0"
+                        />
+                    </div>
+                )}
+
+                {waitingForApi ? null : error ? (
                     <button className="splash-retry-button" onClick={onRetry}>
                         Coba Lagi
                     </button>
