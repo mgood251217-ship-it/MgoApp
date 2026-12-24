@@ -51,6 +51,7 @@ export default function Machines() {
     const [troubleModalOpen, setTroubleModalOpen] = useState(false);
     const [troubleForm, setTroubleForm] = useState(createTroubleForm);
     const [photos, setPhotos] = useState([]);
+    const [selectedPhoto, setSelectedPhoto] = useState("");
     const storeName = authStore.getUser()?.store?.name || "Toko";
 
     const loadData = useCallback(async () => {
@@ -251,11 +252,25 @@ export default function Machines() {
         {
             key: "photos",
             title: "Foto",
-            render: (row) => (row.photos || []).map((photo, index) => (
-                <a key={photo.photo_id} href={photo.url} target="_blank" rel="noreferrer" style={{ marginRight: 8 }}>
-                    Foto {index + 1}
-                </a>
-            )),
+            render: (row) => (
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                    {(row.photos || []).map((photo, index) => (
+                        <button
+                            key={photo.photo_id}
+                            type="button"
+                            onClick={() => setSelectedPhoto(photo.url)}
+                            aria-label={`Buka foto trouble ${index + 1}`}
+                            style={{ padding: 0, border: 0, background: "none", cursor: "pointer" }}
+                        >
+                            <img
+                                src={photo.url}
+                                alt={`Foto trouble ${index + 1}`}
+                                style={{ width: 48, height: 48, objectFit: "cover", borderRadius: 6 }}
+                            />
+                        </button>
+                    ))}
+                </div>
+            ),
         },
     ], []);
 
@@ -443,9 +458,19 @@ export default function Machines() {
                             <strong>Foto tersimpan</strong>
                             <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 8 }}>
                                 {activeTrouble.photos.map((photo, index) => (
-                                    <a key={photo.photo_id} href={photo.url} target="_blank" rel="noreferrer">
-                                        Foto {index + 1}
-                                    </a>
+                                    <button
+                                        key={photo.photo_id}
+                                        type="button"
+                                        onClick={() => setSelectedPhoto(photo.url)}
+                                        aria-label={`Buka foto tersimpan ${index + 1}`}
+                                        style={{ padding: 0, border: 0, background: "none", cursor: "pointer" }}
+                                    >
+                                        <img
+                                            src={photo.url}
+                                            alt={`Foto tersimpan ${index + 1}`}
+                                            style={{ width: 64, height: 64, objectFit: "cover", borderRadius: 6 }}
+                                        />
+                                    </button>
                                 ))}
                             </div>
                         </div>
@@ -465,6 +490,21 @@ export default function Machines() {
                         Simpan Riwayat Trouble
                     </Button>
                 </Form>
+            </Modal>
+
+            <Modal
+                size="lg"
+                open={Boolean(selectedPhoto)}
+                title="Foto Trouble Mesin"
+                onClose={() => setSelectedPhoto("")}
+            >
+                <div style={{ display: "flex", justifyContent: "center", alignItems: "center", padding: 16 }}>
+                    <img
+                        src={selectedPhoto}
+                        alt="Foto trouble mesin"
+                        style={{ maxWidth: "100%", maxHeight: "70vh", objectFit: "contain", borderRadius: "var(--radius)" }}
+                    />
+                </div>
             </Modal>
         </div>
     );
