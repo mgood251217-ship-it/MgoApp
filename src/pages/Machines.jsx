@@ -297,9 +297,6 @@ export default function Machines() {
                     rowDataKey="machine_id"
                     actions={(machine) => (
                         <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-                            <Button size="sm" variant="info" onClick={() => openTroubleForm(machine)}>
-                                Riwayat Trouble
-                            </Button>
                             <Button
                                 size="sm"
                                 variant="warning"
@@ -425,7 +422,10 @@ export default function Machines() {
                         type="date"
                         name="repair_date"
                         value={troubleForm.repair_date}
-                        onChange={updateTroubleField}
+                        onChange={(event) => {
+                            updateTroubleField(event);
+                            event.currentTarget.blur();
+                        }}
                         disabled={saving}
                     />
                     <Textarea
