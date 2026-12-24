@@ -52,6 +52,8 @@ export default function Machines() {
     const [troubleForm, setTroubleForm] = useState(createTroubleForm);
     const [photos, setPhotos] = useState([]);
     const [selectedPhoto, setSelectedPhoto] = useState("");
+    const [hoveredPhotoId, setHoveredPhotoId] = useState(null);
+    const [deletingPhotoId, setDeletingPhotoId] = useState(null);
     const storeName = authStore.getUser()?.store?.name || "Toko";
 
     const loadData = useCallback(async () => {
@@ -228,6 +230,82 @@ export default function Machines() {
         }
     };
 
+    const deleteTroublePhoto = async (troubleId, photo) => {
+        if (!window.confirm("Hapus foto trouble ini?")) return;
+
+        const body = new FormData();
+        body.append("trouble_id", troubleId);
+        body.append("photo_id", photo.photo_id);
+        setDeletingPhotoId(photo.photo_id);
+
+        try {
+            const response = await api.post("", body, {
+                params: { action: "delete_machine_trouble_photo" },
+            });
+            if (!response.data?.success) {
+                throw new Error(response.data?.message || "Gagal menghapus foto trouble.");
+            }
+
+            if (selectedPhoto === photo.url) setSelectedPhoto("");
+            await loadData();
+            showAlert(response.data.message || "Foto trouble berhasil dihapus.", "success");
+        } catch (error) {
+            showAlert(getErrorMessage(error, "Gagal menghapus foto trouble."), "error");
+        } finally {
+            setDeletingPhotoId(null);
+        }
+    };
+
+    const renderPhotoThumbnail = (photo, index, size = 48, troubleId = photo.trouble_id) => (
+        <div
+            key={photo.photo_id}
+            style={{ position: "relative", width: size, height: size, flex: "0 0 auto" }}
+            onMouseEnter={() => setHoveredPhotoId(photo.photo_id)}
+            onMouseLeave={() => setHoveredPhotoId(null)}
+        >
+            <button
+                type="button"
+                onClick={() => setSelectedPhoto(photo.url)}
+                aria-label={`Buka foto trouble ${index + 1}`}
+                style={{ width: "100%", height: "100%", padding: 0, border: 0, background: "none", cursor: "pointer" }}
+            >
+                <img
+                    src={photo.url}
+                    alt={`Foto trouble ${index + 1}`}
+                    style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: 6 }}
+                />
+            </button>
+            {hoveredPhotoId === photo.photo_id && (
+                <button
+                    type="button"
+                    title="Hapus foto"
+                    aria-label={`Hapus foto trouble ${index + 1}`}
+                    disabled={deletingPhotoId === photo.photo_id}
+                    onClick={(event) => {
+                        event.stopPropagation();
+                        deleteTroublePhoto(troubleId, photo);
+                    }}
+                    style={{
+                        position: "absolute",
+                        top: -6,
+                        right: -6,
+                        width: 22,
+                        height: 22,
+                        padding: 0,
+                        border: "2px solid var(--background)",
+                        borderRadius: "50%",
+                        background: "var(--danger)",
+                        color: "white",
+                        cursor: "pointer",
+                        lineHeight: 1,
+                    }}
+                >
+                    ×
+                </button>
+            )}
+        </div>
+    );
+
     const machineColumns = useMemo(() => [
         { key: "name", title: "Nama Mesin" },
         { key: "type", title: "Tipe" },
@@ -254,25 +332,11 @@ export default function Machines() {
             title: "Foto",
             render: (row) => (
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-                    {(row.photos || []).map((photo, index) => (
-                        <button
-                            key={photo.photo_id}
-                            type="button"
-                            onClick={() => setSelectedPhoto(photo.url)}
-                            aria-label={`Buka foto trouble ${index + 1}`}
-                            style={{ padding: 0, border: 0, background: "none", cursor: "pointer" }}
-                        >
-                            <img
-                                src={photo.url}
-                                alt={`Foto trouble ${index + 1}`}
-                                style={{ width: 48, height: 48, objectFit: "cover", borderRadius: 6 }}
-                            />
-                        </button>
-                    ))}
+                    {(row.photos || []).map((photo, index) => renderPhotoThumbnail(photo, index, 48, row.trouble_id))}
                 </div>
             ),
         },
-    ], []);
+    ], [renderPhotoThumbnail]);
 
     const activeTrouble = troubles.find(
         (trouble) => String(trouble.trouble_id) === String(troubleForm.trouble_id),
@@ -457,21 +521,9 @@ export default function Machines() {
                         <div>
                             <strong>Foto tersimpan</strong>
                             <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 8 }}>
-                                {activeTrouble.photos.map((photo, index) => (
-                                    <button
-                                        key={photo.photo_id}
-                                        type="button"
-                                        onClick={() => setSelectedPhoto(photo.url)}
-                                        aria-label={`Buka foto tersimpan ${index + 1}`}
-                                        style={{ padding: 0, border: 0, background: "none", cursor: "pointer" }}
-                                    >
-                                        <img
-                                            src={photo.url}
-                                            alt={`Foto tersimpan ${index + 1}`}
-                                            style={{ width: 64, height: 64, objectFit: "cover", borderRadius: 6 }}
-                                        />
-                                    </button>
-                                ))}
+                                {activeTrouble.photos.map((photo, index) =>
+                                    renderPhotoThumbnail(photo, index, 64, activeTrouble.trouble_id),
+                                )}
                             </div>
                         </div>
                     )}
