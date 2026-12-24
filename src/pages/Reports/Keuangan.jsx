@@ -6,6 +6,7 @@ import DateFilter from "../../components/DateFilter/DateFilter";
 import Table from "../../components/Table/Table";
 import Modal from "../../components/Modal/Modal";
 import ImagePreview from "../../components/ImagePreview/ImagePreview";
+import useConfirmDialog from "../../components/ConfirmDialog/ConfirmDialog";
 import Input from "../../components/Input/Input";
 import Select from "../../components/Select/Select";
 import Button from "../../components/Button/Button";
@@ -18,6 +19,7 @@ import usePageAlert from "../../hooks/usePageAlert";
 
 export default function Keuangan() {
     const { showAlert, alertElement } = usePageAlert();
+    const { confirm, confirmDialog } = useConfirmDialog();
     const [startDate, setStartDate] = useState(getTodayDate());
     const [endDate, setEndDate] = useState(getTodayDate());
     const [loading, setLoading] = useState(false);
@@ -87,7 +89,14 @@ export default function Keuangan() {
     };
 
     const handleSyncFinance = async () => {
-        if (!window.confirm("Sinkronisasi data keuangan akan menghitung ulang data pada periode ini. Lanjutkan?")) return;
+        const accepted = await confirm({
+            title: "Sinkronisasi Keuangan",
+            message: "Sinkronisasi data keuangan akan menghitung ulang data pada periode ini. Lanjutkan?",
+            confirmText: "Sinkronkan",
+            variant: "warning",
+            icon: "refresh",
+        });
+        if (!accepted) return;
         
         try {
             const payload = new FormData();
@@ -414,6 +423,7 @@ export default function Keuangan() {
                 title="Bukti Pengeluaran"
                 onClose={() => setSelectedImage(null)}
             />
+            {confirmDialog}
 
             <Modal 
                 open={showExpModal} 

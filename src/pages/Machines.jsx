@@ -6,6 +6,7 @@ import Header from "../components/Header/Header";
 import Icon from "../components/Icon/Icon";
 import ImagePreview from "../components/ImagePreview/ImagePreview";
 import ImageUpload from "../components/ImageUpload/ImageUpload";
+import useConfirmDialog from "../components/ConfirmDialog/ConfirmDialog";
 import Input from "../components/Input/Input";
 import Modal from "../components/Modal/Modal";
 import Select from "../components/Select/Select";
@@ -44,6 +45,7 @@ function getErrorMessage(error, fallback) {
 
 export default function Machines() {
     const { showAlert, alertElement } = usePageAlert();
+    const { confirm, confirmDialog } = useConfirmDialog();
     const [machines, setMachines] = useState([]);
     const [troubles, setTroubles] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -147,7 +149,8 @@ export default function Machines() {
     };
 
     const deleteMachine = async (machine) => {
-        if (!window.confirm(`Hapus mesin ${machine.name}?`)) return;
+        const accepted = await confirm({ message: `Hapus mesin ${machine.name}?`, confirmText: "Hapus" });
+        if (!accepted) return;
 
         const body = new FormData();
         body.append("machine_id", machine.machine_id);
@@ -234,7 +237,11 @@ export default function Machines() {
     };
 
     const deleteTrouble = async (trouble) => {
-        if (!window.confirm("Hapus riwayat trouble ini beserta semua fotonya?")) return;
+        const accepted = await confirm({
+            message: "Hapus riwayat trouble ini beserta semua fotonya?",
+            confirmText: "Hapus",
+        });
+        if (!accepted) return;
 
         const body = new FormData();
         body.append("trouble_id", trouble.trouble_id);
@@ -255,7 +262,8 @@ export default function Machines() {
     };
 
     const deleteTroublePhoto = async (troubleId, photo) => {
-        if (!window.confirm("Hapus foto trouble ini?")) return;
+        const accepted = await confirm({ message: "Hapus foto trouble ini?", confirmText: "Hapus" });
+        if (!accepted) return;
 
         const body = new FormData();
         body.append("trouble_id", troubleId);
@@ -588,6 +596,7 @@ export default function Machines() {
                 alt="Foto trouble mesin"
                 onClose={() => setSelectedPhoto("")}
             />
+            {confirmDialog}
         </div>
     );
 }

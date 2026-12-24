@@ -8,6 +8,7 @@ import ReportNav from "../../components/ReportNav/ReportNav";
 import Icon from "../../components/Icon/Icon";
 import Button from "../../components/Button/Button";
 import ImagePreview from "../../components/ImagePreview/ImagePreview";
+import useConfirmDialog from "../../components/ConfirmDialog/ConfirmDialog";
 import ImageUpload from "../../components/ImageUpload/ImageUpload";
 import Input from "../../components/Input/Input";
 import Tag from "../../components/Tag/Tag";
@@ -25,6 +26,7 @@ import { authStore } from "../../services/session";
 
 export default function TransaksiDetail() {
     const { showAlert, alertElement } = usePageAlert();
+    const { confirm, confirmDialog } = useConfirmDialog();
     const [searchParams] = useSearchParams();
     const [startDate, setStartDate] = useState(searchParams.get("start_date") || getTodayDate());
     const [endDate, setEndDate] = useState(searchParams.get("end_date") || getTodayDate());
@@ -140,9 +142,11 @@ export default function TransaksiDetail() {
     };
 
     const handleDeleteTf = async (transfer_id) => {
-        if (!window.confirm("Apakah Anda yakin ingin menghapus bukti transfer ini?")) {
-            return;
-        }
+        const accepted = await confirm({
+            message: "Apakah Anda yakin ingin menghapus bukti transfer ini?",
+            confirmText: "Hapus bukti",
+        });
+        if (!accepted) return;
 
         const formData = new FormData();
         formData.append("transfer_id", transfer_id);
@@ -898,6 +902,7 @@ export default function TransaksiDetail() {
                 src={selectedImage}
                 alt="Bukti Lengkap"
             />
+            {confirmDialog}
         </div>
     );
 }

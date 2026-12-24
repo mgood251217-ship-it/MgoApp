@@ -6,6 +6,7 @@ import OrderFiles from "../OrderFiles/OrderFiles";
 import Table from "../Table/Table";
 import Button from "../Button/Button";
 import Icon from "../Icon/Icon";
+import useConfirmDialog from "../ConfirmDialog/ConfirmDialog";
 import Select from "../Select/Select";
 import Form from "../Form/Form";
 import { formatRupiah, formatTime } from "../../services/helpers";
@@ -14,6 +15,7 @@ import useOrderFolderStatus from "../../hooks/useOrderFolderStatus";
 import { getCachedStoreNames, clearCacheOrderDetail } from "../../services/apiCache";
 
 export default function OrderDetailModal({ open, onClose, viewOrderDetails, viewOrderData, setAlertConfig, onRefresh, operatorOptions = [], onProcessed }) {
+    const { confirm, confirmDialog } = useConfirmDialog();
     const folder = useOrderFolderStatus(setAlertConfig);
     const [stores, setStores] = useState([]);
 
@@ -267,8 +269,11 @@ export default function OrderDetailModal({ open, onClose, viewOrderDetails, view
     };
 
     const handleDeleteFile = async (file, folderPath) => {
-        const ok = window.confirm(`Hapus file "${file.nama}"? Tindakan ini tidak bisa dibatalkan.`);
-        if (!ok) return;
+        const accepted = await confirm({
+            message: `Hapus file "${file.nama}"? Tindakan ini tidak bisa dibatalkan.`,
+            confirmText: "Hapus file",
+        });
+        if (!accepted) return;
 
         const fullPath = (file.path || `${folderPath}\\${file.relativePath || file.nama}`);
         setProcessingFile(fullPath);
@@ -689,6 +694,8 @@ export default function OrderDetailModal({ open, onClose, viewOrderDetails, view
                     </Button>
                 </Form>
             </Modal>
+
+            {confirmDialog}
 
         </>
     );

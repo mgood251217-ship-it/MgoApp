@@ -7,6 +7,7 @@ import Button from "../components/Button/Button";
 import Form from "../components/Form/Form";
 import Icon from "../components/Icon/Icon";
 import Alert from "../components/Alert/Alert";
+import useConfirmDialog from "../components/ConfirmDialog/ConfirmDialog";
 import { applyTheme } from "../services/theme";
 import { clearAllCache } from "../services/apiCache";
 import { useSession } from "../services/session";
@@ -504,6 +505,7 @@ const toHex = (str) => {
 };
 
 export default function Settings() {
+    const { confirm, confirmDialog } = useConfirmDialog();
     const session = useSession();
     const storeName = session?.store?.name || "NAMA TOKO";
     const [backups, setBackups] = useState(() => ({ order: getOrderBackupState(), payment: getPaymentBackupState() }));
@@ -635,11 +637,13 @@ export default function Settings() {
         }
     };
 
-    const handleClearCache = () => {
-        const yakin = window.confirm(
-            "Yakin ingin membersihkan semua cache?\n\nSemua data yang tersimpan sementara (produk, kategori, pengguna, mesin, statistik, dll) akan dihapus dan diambil ulang dari server saat dibutuhkan."
-        );
-        if (!yakin) return;
+    const handleClearCache = async () => {
+        const accepted = await confirm({
+            title: "Bersihkan Cache",
+            message: "Yakin ingin membersihkan semua cache?\n\nSemua data yang tersimpan sementara (produk, kategori, pengguna, mesin, statistik, dll) akan dihapus dan diambil ulang dari server saat dibutuhkan.",
+            confirmText: "Bersihkan Cache",
+        });
+        if (!accepted) return;
 
         const result = clearAllCache();
         if (result.success) {
@@ -1146,6 +1150,7 @@ export default function Settings() {
                     </div>
                 </Form>
             )}
+            {confirmDialog}
         </div>
     );
 }

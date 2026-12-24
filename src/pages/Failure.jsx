@@ -9,12 +9,14 @@ import Input from "../components/Input/Input";
 import Select from "../components/Select/Select";
 import Icon from "../components/Icon/Icon";
 import Alert from "../components/Alert/Alert";
+import useConfirmDialog from "../components/ConfirmDialog/ConfirmDialog";
 import { formatRupiah } from "../services/helpers";
 import { exportFailureExcel } from "../services/excelService"; 
 import OrderItemForm from "../components/OrderItemForm/OrderItemForm";
 import { getCachedUsers, getCachedMachines, getCachedFailures, clearFailuresCache } from "../services/apiCache";
 
 export default function Failure() {
+    const { confirm, confirmDialog } = useConfirmDialog();
     const today = new Date().toISOString().split("T")[0];
     const [startDate, setStartDate] = useState(today);
     const [endDate, setEndDate] = useState(today);
@@ -182,17 +184,21 @@ export default function Failure() {
     };
 
     const handleDelete = async (row) => {
-        if (window.confirm(`Yakin ingin menghapus data kegagalan ${row.judul}?`)) {
-            try {
-                const payload = new FormData();
-                payload.append("failure_id", row.failure_id);
-                await api.post("", payload, { params: { action: "delete_failure" } });
-                await clearFailuresCache();
-                fetchFailures();
-            } catch (err) {
-                console.error(err);
-                setAlertConfig({ show: true, type: "error", message: "Gagal menghapus data." });
-            }
+        const accepted = await confirm({
+            message: `Yakin ingin menghapus data kegagalan ${row.judul}?`,
+            confirmText: "Hapus",
+        });
+        if (!accepted) return;
+
+        try {
+            const payload = new FormData();
+            payload.append("failure_id", row.failure_id);
+            await api.post("", payload, { params: { action: "delete_failure" } });
+            await clearFailuresCache();
+            fetchFailures();
+        } catch (err) {
+            console.error(err);
+            setAlertConfig({ show: true, type: "error", message: "Gagal menghapus data." });
         }
     };
 
@@ -599,6 +605,7 @@ export default function Failure() {
                     </div>
                 </form>
             </Modal>
+            {confirmDialog}
         </div>
     );
 }
