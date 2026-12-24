@@ -7,6 +7,7 @@ import Table from "../../components/Table/Table";
 import ReportNav from "../../components/ReportNav/ReportNav";
 import Icon from "../../components/Icon/Icon";
 import Button from "../../components/Button/Button";
+import ImageUpload from "../../components/ImageUpload/ImageUpload";
 import Input from "../../components/Input/Input";
 import Tag from "../../components/Tag/Tag";
 import Modal from "../../components/Modal/Modal";
@@ -110,6 +111,10 @@ export default function TransaksiDetail() {
             showAlert("File harus berupa gambar.");
             return;
         }
+        if (file.size > 2 * 1024 * 1024) {
+            showAlert("Ukuran gambar maksimal 2 MB.");
+            return;
+        }
         
         const formData = new FormData();
         formData.append("picture", file);
@@ -185,14 +190,6 @@ export default function TransaksiDetail() {
     };
 
     const preventDefault = (e) => e.preventDefault();
-
-    const handleDrop = (e, order_id) => {
-        e.preventDefault();
-        const file = e.dataTransfer?.files?.[0];
-        if (file) {
-            handleUploadTf(order_id, file);
-        }
-    };
 
     const handleUpdateNote = async (e, order_id) => {
         e.preventDefault();
@@ -735,40 +732,50 @@ export default function TransaksiDetail() {
                                                 📋 Paste Foto (CTRL+V)
                                             </div>
                                             
-                                            <label 
-                                                onDragOver={preventDefault}
-                                                onDragEnter={preventDefault}
-                                                onDrop={(e) => handleDrop(e, order.order_id)}
-                                                style={{
-                                                    height: "76px",
-                                                    padding: "0 16px",
-                                                    borderRadius: "var(--radius)",
-                                                    border: "2px dashed var(--border)",
-                                                    display: "flex",
-                                                    alignItems: "center",
-                                                    justifyContent: "center",
-                                                    background: "var(--background)",
-                                                    color: "var(--text-muted)",
-                                                    fontSize: "12px",
-                                                    fontWeight: "600",
-                                                    cursor: "pointer",
-                                                    transition: "background 0.2s"
-                                                }}
-                                                onMouseOver={(e) => e.currentTarget.style.background = "var(--border)"}
-                                                onMouseOut={(e) => e.currentTarget.style.background = "var(--background)"}
-                                            >
-                                                <input 
-                                                    type="file" 
-                                                    accept="image/*" 
-                                                    style={{ display: "none" }} 
-                                                    onChange={(e) => {
-                                                        const file = e.target.files?.[0];
-                                                        if (file) handleUploadTf(order.order_id, file);
-                                                        e.target.value = null;
-                                                    }} 
-                                                    />
-                                                📁 Upload / Drop
-                                            </label>
+                                            <ImageUpload
+                                                label={null}
+                                                accept="image/*"
+                                                maxFileSize={2 * 1024 * 1024}
+                                                showPreview={false}
+                                                buttonLabel="📁 Upload / Drop"
+                                                onChange={(file) => file && handleUploadTf(order.order_id, file)}
+                                                renderPicker={({ openPicker, selectFiles, disabled }) => (
+                                                    <div
+                                                        role="button"
+                                                        tabIndex={disabled ? -1 : 0}
+                                                        aria-disabled={disabled}
+                                                        onClick={() => !disabled && openPicker()}
+                                                        onKeyDown={(event) => {
+                                                            if (!disabled && (event.key === "Enter" || event.key === " ")) openPicker();
+                                                        }}
+                                                        onDragOver={preventDefault}
+                                                        onDragEnter={preventDefault}
+                                                        onDrop={(event) => {
+                                                            preventDefault(event);
+                                                            selectFiles(event.dataTransfer?.files);
+                                                        }}
+                                                        style={{
+                                                            height: "76px",
+                                                            padding: "0 16px",
+                                                            borderRadius: "var(--radius)",
+                                                            border: "2px dashed var(--border)",
+                                                            display: "flex",
+                                                            alignItems: "center",
+                                                            justifyContent: "center",
+                                                            background: "var(--background)",
+                                                            color: "var(--text-muted)",
+                                                            fontSize: "12px",
+                                                            fontWeight: "600",
+                                                            cursor: disabled ? "not-allowed" : "pointer",
+                                                            transition: "background 0.2s",
+                                                        }}
+                                                        onMouseOver={(event) => { event.currentTarget.style.background = "var(--border)"; }}
+                                                        onMouseOut={(event) => { event.currentTarget.style.background = "var(--background)"; }}
+                                                    >
+                                                        📁 Upload / Drop
+                                                    </div>
+                                                )}
+                                            />
                                         </div>
                                         {selisih < 0 && (
                                             <Button

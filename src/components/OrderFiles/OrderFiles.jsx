@@ -4,6 +4,7 @@ import api from "../../api/axios";
 import Modal from "../Modal/Modal";
 import Button from "../Button/Button";
 import Icon from "../Icon/Icon";
+import ImageUpload from "../ImageUpload/ImageUpload";
 import { uploadChunks } from "./uploadChunks";
 import "./OrderFiles.css";
 
@@ -16,7 +17,7 @@ function formatSize(bytes) {
     return `${sizeFormatter.format(size / (1024 * 1024))} MB`;
 }
 
-export default function OrderFiles({orderId, initialCount, initialPendingCount = 0, canUploadHint, onFilesChanged}) {
+export default function OrderFiles({orderId, initialCount, initialPendingCount = 0, canUploadHint, onFilesChanged, useImageUploadDropzone = false}) {
     const [open,setOpen]=useState(false),[files,setFiles]=useState([]),[canUpload,setCanUpload]=useState(false);
     const [operation, setOperation] = useState(null);
     const [progress, setProgress] = useState(null);
@@ -27,7 +28,6 @@ export default function OrderFiles({orderId, initialCount, initialPendingCount =
     const [loading,setLoading]=useState(false);
     const [fileCount,setFileCount]=useState(initialCount ?? null);
     const [pendingCount,setPendingCount]=useState(initialPendingCount);
-    const fileInput=useRef(null);
     const busy = operation !== null;
     const uploading = operation === "upload";
     const activeOrder=useRef(orderId);
@@ -63,7 +63,6 @@ export default function OrderFiles({orderId, initialCount, initialPendingCount =
         if (file.size < 1 || file.size > MAX_FILE_SIZE) {
             setSelectedFile(null);
             setError("Ukuran file harus lebih dari 0 dan maksimal 500 MB.");
-            if (fileInput.current) fileInput.current.value = "";
             return;
         }
         setSelectedFile(file);
@@ -78,7 +77,6 @@ export default function OrderFiles({orderId, initialCount, initialPendingCount =
             setError("Pilih satu file per unggahan.");
             return;
         }
-        if (fileInput.current) fileInput.current.value = "";
         selectFile(event.dataTransfer.files[0]);
     };
 
@@ -109,7 +107,6 @@ export default function OrderFiles({orderId, initialCount, initialPendingCount =
             setProgress(100);
             await request("maklun_file_complete", { id: data.id }, { timeout: 30000 });
             setSelectedFile(null);
-            if (fileInput.current) fileInput.current.value = "";
             await load();
         } catch(e){setError(e.response?.data?.message||e.message);await load().catch(()=>{});}
         finally{setOperation(null);}
@@ -134,30 +131,67 @@ export default function OrderFiles({orderId, initialCount, initialPendingCount =
                 <p className="order-files-beta-notice"><span className="order-files-beta">Beta</span> Fitur ini masih dalam tahap percobaan publik.</p>
                 {error && <p className="order-files-error" role="alert"><Icon name="warning" />{error}</p>}
                 {canUpload && <div className="order-files-upload">
-                    <div className="order-files-dropzone" data-dragging={dragging}
-                        onDragOver={event => {
-                            if (!event.dataTransfer.types.includes("Files")) return;
-                            event.preventDefault();
-                            event.dataTransfer.dropEffect = busy || loading ? "none" : "copy";
-                            setDragging(!busy && !loading);
-                        }}
-                        onDragLeave={event => {
-                            if (!event.currentTarget.contains(event.relatedTarget)) setDragging(false);
-                        }}
-                        onDrop={handleDrop}>
-                        <div className="order-files-file-info">
-                            <span className="order-files-icon order-files-icon-upload" aria-hidden="true"><Icon name="cloud_upload" size={26} /></span>
-                            <div>
-                                <strong>Tarik file Maklun ke sini</strong>
-                                <small>Maksimal 500 MB per file</small>
+                    {useImageUploadDropzone ? (
+                        <ImageUpload
+                            label="File Maklun"
+                            value={selectedFile}
+                            onChange={selectFile}
+                            accept="*/*"
+                            imagesOnly={false}
+                            maxFileSize={MAX_FILE_SIZE}
+                            helperText="Maksimal 500 MB per file."
+                            showPreview={false}
+                            disabled={busy || loading}
+                            buttonLabel={selectedFile ? "Ganti File" : "Pilih File"}
+                        />
+                    ) : (
+                        <div
+                            className="order-files-dropzone"
+                            data-dragging={dragging}
+                            onDragOver={event => {
+                                if (!event.dataTransfer.types.includes("Files")) return;
+                                event.preventDefault();
+                                event.dataTransfer.dropEffect = busy || loading ? "none" : "copy";
+                                setDragging(!busy && !loading);
+                            }}
+                            onDragLeave={event => {
+                                if (!event.currentTarget.contains(event.relatedTarget)) setDragging(false);
+                            }}
+                            onDrop={handleDrop}
+                        >
+                            <div className="order-files-file-info">
+                                <span className="order-files-icon order-files-icon-upload" aria-hidden="true">
+                                    <Icon name="cloud_upload" size={26} />
+                                </span>
+                                <div>
+                                    <strong>Tarik file Maklun ke sini</strong>
+                                    <small>Maksimal 500 MB per file</small>
+                                </div>
                             </div>
+                            <ImageUpload
+                                label={null}
+                                value={selectedFile}
+                                onChange={selectFile}
+                                accept="*/*"
+                                imagesOnly={false}
+                                maxFileSize={MAX_FILE_SIZE}
+                                showPreview={false}
+                                disabled={busy || loading}
+                                buttonLabel={selectedFile ? "Ganti File" : "Pilih File"}
+                                renderPicker={({ openPicker, disabled }) => (
+                                    <Button
+                                        size="lg"
+                                        variant="secondary"
+                                        icon={<Icon name="folder" size={16} />}
+                                        disabled={disabled}
+                                        onClick={openPicker}
+                                    >
+                                        {selectedFile ? "Ganti File" : "Pilih File"}
+                                    </Button>
+                                )}
+                            />
                         </div>
-                        <input ref={fileInput} hidden type="file" disabled={busy || loading} onChange={event => selectFile(event.target.files[0])} />
-                        <Button size="lg" variant="secondary" icon={<Icon name="folder" size={16} />}
-                            disabled={busy || loading} onClick={() => fileInput.current?.click()}>
-                            {selectedFile ? "Ganti File" : "Pilih File"}
-                        </Button>
-                    </div>
+                    )}
                     <div className="order-files-upload-actions">
                         {selectedFile && <div className="order-files-file-info" role="status">
                             <span className="order-files-icon" aria-hidden="true"><Icon name="file" /></span>

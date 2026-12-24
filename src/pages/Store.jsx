@@ -4,6 +4,7 @@ import Header from "../components/Header/Header";
 import Table from "../components/Table/Table";
 import Button from "../components/Button/Button";
 import Icon from "../components/Icon/Icon";
+import ImageUpload from "../components/ImageUpload/ImageUpload";
 import Input from "../components/Input/Input";
 import Select from "../components/Select/Select";
 import Modal from "../components/Modal/Modal";
@@ -469,12 +470,12 @@ export default function Store() {
                         />
                         {!userFormData.production_sections_available && <small>Pengaturan bagian produksi belum tersedia.</small>}
                     </>}
-                    <input 
-                        type="file" 
-                        name="picture" 
-                        accept="image/*" 
-                        onChange={handleUserInputChange} 
-                        style={{ display: "block", width: "100%", marginTop: "12px" }}
+                    <ImageUpload
+                        label="Foto pengguna"
+                        value={userFormData.picture}
+                        onChange={(picture) => setUserFormData((current) => ({ ...current, picture }))}
+                        maxFileSize={2 * 1024 * 1024}
+                        helperText="Ukuran maksimal 2 MB."
                     />
                     {userFormData.old_picture && (
                         <small style={{ color: "var(--text-muted)", display: "block", marginTop: "4px" }}>

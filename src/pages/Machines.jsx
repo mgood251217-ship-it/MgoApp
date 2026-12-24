@@ -4,6 +4,7 @@ import Button from "../components/Button/Button";
 import Form from "../components/Form/Form";
 import Header from "../components/Header/Header";
 import Icon from "../components/Icon/Icon";
+import ImageUpload from "../components/ImageUpload/ImageUpload";
 import Input from "../components/Input/Input";
 import Modal from "../components/Modal/Modal";
 import Select from "../components/Select/Select";
@@ -550,58 +551,32 @@ export default function Machines() {
                         </div>
                     )}
 
-                    <Input
-                        label="Tambah foto (maksimal 10, 5 MB per foto)"
-                        type="file"
+                    <ImageUpload
+                        label="Foto trouble"
+                        value={photos}
+                        onChange={setPhotos}
                         accept="image/jpeg,image/png,image/webp"
                         multiple
-                        onChange={(event) => setPhotos(Array.from(event.target.files || []).slice(0, 10))}
+                        maxFiles={10}
+                        maxFileSize={5 * 1024 * 1024}
+                        helperText="Maksimal 10 gambar, 5 MB per gambar."
                         disabled={saving}
+                        progress={uploadProgress}
                     />
-                    {photos.length > 0 && <small>{photos.length} foto dipilih</small>}
 
-                    {uploadProgress && (
-                        <div
-                            role="status"
-                            style={{
-                                display: "grid",
-                                gap: 8,
-                                padding: 12,
-                                border: "1px solid var(--border)",
-                                borderRadius: "var(--radius)",
-                            }}
-                        >
-                            <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}>
-                                <span style={{ color: uploadProgress.failed ? "var(--danger)" : "var(--text-secondary)" }}>
-                                    {uploadProgress.label}
-                                </span>
-                                {!uploadProgress.failed && <strong>{uploadProgress.percent}%</strong>}
-                            </div>
-                            {!uploadProgress.failed && (
-                                <div
-                                    role="progressbar"
-                                    aria-label="Progres upload foto trouble"
-                                    aria-valuemin={0}
-                                    aria-valuemax={100}
-                                    aria-valuenow={uploadProgress.percent}
-                                    style={{ height: 7, overflow: "hidden", background: "var(--border)", borderRadius: 999 }}
-                                >
-                                    <div
-                                        style={{
-                                            width: `${uploadProgress.percent}%`,
-                                            height: "100%",
-                                            background: "var(--primary)",
-                                            transition: "width 150ms ease",
-                                        }}
-                                    />
-                                </div>
-                            )}
-                        </div>
-                    )}
-
-                    <Button type="submit" variant="primary" size="full-lg" loading={saving} icon={<Icon name="save" />}>
-                        Simpan Riwayat Trouble
-                    </Button>
+                    <div
+                        style={{
+                            display: "flex",
+                            justifyContent: "flex-end",
+                            paddingTop: 16,
+                            marginTop: 4,
+                            borderTop: "1px solid var(--border)",
+                        }}
+                    >
+                        <Button type="submit" variant="primary" size="lg" loading={saving} icon={<Icon name="save" />}>
+                            Simpan Riwayat Trouble
+                        </Button>
+                    </div>
                 </Form>
             </Modal>
 

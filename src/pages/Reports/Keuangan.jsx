@@ -8,6 +8,7 @@ import Modal from "../../components/Modal/Modal";
 import Input from "../../components/Input/Input";
 import Select from "../../components/Select/Select";
 import Button from "../../components/Button/Button";
+import ImageUpload from "../../components/ImageUpload/ImageUpload";
 import Icon from "../../components/Icon/Icon";
 import { formatRupiah, getTodayDate, titleCase } from "../../services/helpers";
 import { exportKeuanganExcel } from "../../services/excelService";
@@ -137,6 +138,10 @@ export default function Keuangan() {
         e.preventDefault();
         if (categoriesLoading || !expenditureCategories.some((category) => category.value === expForm.expenditure_category_id)) {
             showAlert("Pilih kategori pengeluaran terlebih dahulu.", "warning");
+            return;
+        }
+        if (!expForm.picture) {
+            showAlert("Pilih bukti gambar pengeluaran terlebih dahulu.", "warning");
             return;
         }
         const formData = new FormData();
@@ -457,21 +462,14 @@ export default function Keuangan() {
                         onChange={(e) => setExpForm({...expForm, nominal: e.target.value})} 
                         required
                     />
-                        <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-                            <label style={{ fontSize: "13px", fontWeight: "600", color: "var(--text)" }}>Bukti Pengeluaran</label>
-                            <input 
-                                type="file" 
-                                accept="image/*"
-                                onChange={(e) => setExpForm({...expForm, picture: e.target.files[0]})}
-                                style={{
-                                    padding: "8px",
-                                    border: "1px solid var(--border)",
-                                    borderRadius: "var(--radius)",
-                                    background: "var(--surface)"
-                                }}
-                                required
-                            />
-                        </div>
+                        <ImageUpload
+                            label="Bukti Pengeluaran"
+                            value={expForm.picture}
+                            onChange={(picture) => setExpForm((current) => ({ ...current, picture }))}
+                            maxFileSize={2 * 1024 * 1024}
+                            helperText="Ukuran maksimal 2 MB."
+                            required
+                        />
                     <div style={{ display: "flex", justifyContent: "flex-end", gap: "12px", marginTop: "8px" }}>
                         <button type="button" onClick={() => setShowExpModal(false)} style={{ padding: "8px 16px", borderRadius: "var(--radius)", border: "1px solid var(--border)", background: "transparent", cursor: "pointer" }}>Batal</button>
                         <button type="submit" style={{ padding: "8px 16px", borderRadius: "var(--radius)", border: "none", background: "var(--primary)", color: "#fff", cursor: "pointer", fontWeight: "600" }}>Simpan</button>

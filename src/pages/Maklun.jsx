@@ -167,10 +167,54 @@ export default function Maklun() {
     const groups = rows => Object.values(rows.reduce((all,row)=>{
         (all[row.order_id] ||= {order_id:row.order_id,rows:[]}).rows.push(row);return all;
     },{}));
-    const renderOrders=(rows,columns,prefix)=>groups(rows).map(group=><section key={group.order_id} style={{marginBottom:20,border:"1px solid var(--border)",borderRadius:8,padding:12}}>
-        <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:8,marginBottom:12}}><strong>Nota {group.rows[0].nomorator || `#${group.order_id}`}<small style={{display:"block",fontWeight:400,color:"var(--text-muted)"}}>{group.rows[0].customer_name || ""}</small><small style={{display:"block",fontWeight:400,color:"var(--text-muted)"}}>Operator: {group.rows[0].operator_initial || "-"}</small></strong><OrderFiles orderId={group.order_id} initialCount={group.rows[0].maklun_file_count ?? null} initialPendingCount={group.rows[0].maklun_pending_file_count || 0} canUploadHint={group.rows[0].maklun_can_upload} onFilesChanged={updateFileSummary}/></div>
-        <Table id={`${prefix}-${group.order_id}`} columns={columns} rows={group.rows} rowKey="order_item_id" rowDataKey="order_item_id" size="sm" showNumber />
-    </section>);
+    const renderOrders = (rows, columns, prefix) =>
+        groups(rows).map((group) => {
+            const order = group.rows[0];
+
+            return (
+                <section
+                    key={group.order_id}
+                    style={{ marginBottom: 20, border: "1px solid var(--border)", borderRadius: 8, padding: 12 }}
+                >
+                    <div
+                        style={{
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "space-between",
+                            gap: 8,
+                            marginBottom: 12,
+                        }}
+                    >
+                        <strong>
+                            Nota {order.nomorator || `#${group.order_id}`}
+                            <small style={{ display: "block", fontWeight: 400, color: "var(--text-muted)" }}>
+                                {order.customer_name || ""}
+                            </small>
+                            <small style={{ display: "block", fontWeight: 400, color: "var(--text-muted)" }}>
+                                Operator: {order.operator_initial || "-"}
+                            </small>
+                        </strong>
+                        <OrderFiles
+                            orderId={group.order_id}
+                            initialCount={order.maklun_file_count ?? null}
+                            initialPendingCount={order.maklun_pending_file_count || 0}
+                            canUploadHint={order.maklun_can_upload}
+                            onFilesChanged={updateFileSummary}
+                            useImageUploadDropzone
+                        />
+                    </div>
+                    <Table
+                        id={`${prefix}-${group.order_id}`}
+                        columns={columns}
+                        rows={group.rows}
+                        rowKey="order_item_id"
+                        rowDataKey="order_item_id"
+                        size="sm"
+                        showNumber
+                    />
+                </section>
+            );
+        });
 
     return (
         <div style={{ 
