@@ -51,6 +51,7 @@ export default function Machines() {
     const [troubleModalOpen, setTroubleModalOpen] = useState(false);
     const [troubleForm, setTroubleForm] = useState(createTroubleForm);
     const [photos, setPhotos] = useState([]);
+    const [uploadProgress, setUploadProgress] = useState(null);
     const [selectedPhoto, setSelectedPhoto] = useState("");
     const [hoveredPhotoId, setHoveredPhotoId] = useState(null);
     const [deletingPhotoId, setDeletingPhotoId] = useState(null);
@@ -176,12 +177,14 @@ export default function Machines() {
               }
             : { ...createTroubleForm(), machine_id: String(machine?.machine_id || "") });
         setPhotos([]);
+        setUploadProgress(null);
         setTroubleModalOpen(true);
     };
 
     const saveTrouble = async (event) => {
         event.preventDefault();
         setSaving(true);
+        setUploadProgress({ percent: 0, label: photos.length ? "Menyiapkan foto..." : "Menyimpan data trouble..." });
 
         const isEditing = Boolean(troubleForm.trouble_id);
         const body = new FormData();
@@ -193,6 +196,19 @@ export default function Machines() {
         try {
             const response = await api.post("", body, {
                 params: { action: isEditing ? "update_machine_trouble" : "create_machine_trouble" },
+                timeout: 120000,
+                onUploadProgress: ({ loaded, total }) => {
+                    if (!total) return;
+                    const percent = Math.min(100, Math.floor((loaded / total) * 100));
+                    setUploadProgress({
+                        percent,
+                        label: percent === 100
+                            ? "Upload selesai. Menunggu server menyimpan data..."
+                            : photos.length
+                              ? `Mengupload foto: ${percent}%`
+                              : `Mengirim data trouble: ${percent}%`,
+                    });
+                },
             });
             if (!response.data?.success) {
                 throw new Error(response.data?.message || "Gagal menyimpan riwayat trouble.");
@@ -200,9 +216,15 @@ export default function Machines() {
 
             setTroubleModalOpen(false);
             setPhotos([]);
+            setUploadProgress(null);
             await loadData();
             showAlert(response.data.message || "Riwayat trouble berhasil disimpan.", "success");
         } catch (error) {
+            setUploadProgress((current) => ({
+                percent: current?.percent || 0,
+                label: "Upload gagal. Periksa riwayat sebelum mencoba lagi.",
+                failed: true,
+            }));
             showAlert(getErrorMessage(error, "Gagal menyimpan riwayat trouble."), "error");
         } finally {
             setSaving(false);
@@ -537,6 +559,45 @@ export default function Machines() {
                         disabled={saving}
                     />
                     {photos.length > 0 && <small>{photos.length} foto dipilih</small>}
+
+                    {uploadProgress && (
+                        <div
+                            role="status"
+                            style={{
+                                display: "grid",
+                                gap: 8,
+                                padding: 12,
+                                border: "1px solid var(--border)",
+                                borderRadius: "var(--radius)",
+                            }}
+                        >
+                            <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}>
+                                <span style={{ color: uploadProgress.failed ? "var(--danger)" : "var(--text-secondary)" }}>
+                                    {uploadProgress.label}
+                                </span>
+                                {!uploadProgress.failed && <strong>{uploadProgress.percent}%</strong>}
+                            </div>
+                            {!uploadProgress.failed && (
+                                <div
+                                    role="progressbar"
+                                    aria-label="Progres upload foto trouble"
+                                    aria-valuemin={0}
+                                    aria-valuemax={100}
+                                    aria-valuenow={uploadProgress.percent}
+                                    style={{ height: 7, overflow: "hidden", background: "var(--border)", borderRadius: 999 }}
+                                >
+                                    <div
+                                        style={{
+                                            width: `${uploadProgress.percent}%`,
+                                            height: "100%",
+                                            background: "var(--primary)",
+                                            transition: "width 150ms ease",
+                                        }}
+                                    />
+                                </div>
+                            )}
+                        </div>
+                    )}
 
                     <Button type="submit" variant="primary" size="full-lg" loading={saving} icon={<Icon name="save" />}>
                         Simpan Riwayat Trouble
