@@ -5,6 +5,7 @@ import ReportNav from "../../components/ReportNav/ReportNav";
 import DateFilter from "../../components/DateFilter/DateFilter";
 import Table from "../../components/Table/Table";
 import Modal from "../../components/Modal/Modal";
+import ImagePreview from "../../components/ImagePreview/ImagePreview";
 import Input from "../../components/Input/Input";
 import Select from "../../components/Select/Select";
 import Button from "../../components/Button/Button";
@@ -265,22 +266,25 @@ export default function Keuangan() {
             key: "img_link", 
             title: "Bukti",
             render: (row) => row.img_link ? (
-                <img 
-                    src={row.img_link} 
-                    alt="Bukti Pengeluaran"
+                <button
+                    type="button"
+                    aria-label="Lihat bukti pengeluaran"
                     onClick={() => setSelectedImage(row.img_link)}
-                    style={{ 
-                        width: "40px", 
-                        height: "40px", 
-                        objectFit: "cover", 
-                        borderRadius: "var(--radius)", 
-                        cursor: "pointer", 
-                        border: "1px solid var(--border)",
-                        transition: "transform 0.2s"
-                    }}
-                    onMouseOver={(e) => e.currentTarget.style.transform = "scale(1.1)"}
-                    onMouseOut={(e) => e.currentTarget.style.transform = "scale(1)"}
-                />
+                    style={{ padding: 0, border: 0, borderRadius: "var(--radius)", background: "transparent", cursor: "zoom-in" }}
+                >
+                    <img
+                        src={row.img_link}
+                        alt="Bukti Pengeluaran"
+                        style={{
+                            display: "block",
+                            width: 40,
+                            height: 40,
+                            objectFit: "cover",
+                            borderRadius: "var(--radius)",
+                            border: "1px solid var(--border)",
+                        }}
+                    />
+                </button>
             ) : "-"
         }   
     ], [expenditureCategories]);
@@ -403,27 +407,13 @@ export default function Keuangan() {
                 </div>
             </div>
 
-            <Modal 
-                open={!!selectedImage} 
-                onClose={() => setSelectedImage(null)} 
+            <ImagePreview
+                open={Boolean(selectedImage)}
+                src={selectedImage}
+                alt="Bukti pengeluaran"
                 title="Bukti Pengeluaran"
-                size="lg"
-            >
-                <div style={{ display: "flex", justifyContent: "center", alignItems: "center", padding: "16px", background: "var(--background)", borderRadius: "var(--radius)" }}>
-                    {selectedImage && (
-                        <img 
-                            src={selectedImage} 
-                            alt="Bukti Lengkap" 
-                            style={{ 
-                                maxWidth: "100%", 
-                                maxHeight: "70vh", 
-                                objectFit: "contain", 
-                                borderRadius: "var(--radius)" 
-                            }} 
-                        />
-                    )}
-                </div>
-            </Modal>
+                onClose={() => setSelectedImage(null)}
+            />
 
             <Modal 
                 open={showExpModal} 

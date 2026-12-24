@@ -4,6 +4,7 @@ import Button from "../components/Button/Button";
 import Form from "../components/Form/Form";
 import Header from "../components/Header/Header";
 import Icon from "../components/Icon/Icon";
+import ImagePreview from "../components/ImagePreview/ImagePreview";
 import ImageUpload from "../components/ImageUpload/ImageUpload";
 import Input from "../components/Input/Input";
 import Modal from "../components/Modal/Modal";
@@ -580,20 +581,13 @@ export default function Machines() {
                 </Form>
             </Modal>
 
-            <Modal
-                size="lg"
+            <ImagePreview
                 open={Boolean(selectedPhoto)}
                 title="Foto Trouble Mesin"
+                src={selectedPhoto}
+                alt="Foto trouble mesin"
                 onClose={() => setSelectedPhoto("")}
-            >
-                <div style={{ display: "flex", justifyContent: "center", alignItems: "center", padding: 16 }}>
-                    <img
-                        src={selectedPhoto}
-                        alt="Foto trouble mesin"
-                        style={{ maxWidth: "100%", maxHeight: "70vh", objectFit: "contain", borderRadius: "var(--radius)" }}
-                    />
-                </div>
-            </Modal>
+            />
         </div>
     );
 }

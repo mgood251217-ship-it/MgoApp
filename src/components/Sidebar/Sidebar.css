@@ -37,6 +37,20 @@
     background: #fff;
 }
 
+.sidebar-profile-picture {
+    display: flex;
+    flex: 0 0 auto;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    cursor: zoom-in;
+}
+
+.sidebar-profile-picture:disabled {
+    cursor: default;
+}
+
 .sidebar-user {
     opacity: 0;
     white-space: nowrap;

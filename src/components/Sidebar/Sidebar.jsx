@@ -1,3 +1,4 @@
+import { useState } from "react";
 import "./Sidebar.css";
 import { MdOutlineSettings } from "react-icons/md";
 import { MdOutlinePrecisionManufacturing } from "react-icons/md";
@@ -9,8 +10,9 @@ import { TbRulerMeasure } from "react-icons/tb";
 import { MdOutlineErrorOutline } from "react-icons/md";
 import { NavLink } from "react-router-dom";
 import { LiaWindowRestore } from "react-icons/lia";
-import { authStore, useSession } from "../../services/session";
+import { useSession } from "../../services/session";
 import { useTabs } from "../../context/TabsContext";
+import ImagePreview from "../ImagePreview/ImagePreview";
 
 const menus = [
     { title: "Store", path: "/store", icon: <RiStore2Line />, restrict: true },
@@ -29,6 +31,7 @@ const menus = [
 export default function Sidebar() {
     const session = useSession();
     const { openTab } = useTabs();
+    const [profilePreviewOpen, setProfilePreviewOpen] = useState(false);
     
     const role = (session?.user?.role || "GUEST").toUpperCase();
     const name = session?.user?.name ?? "Guest";
@@ -57,10 +60,15 @@ export default function Sidebar() {
     return (
         <aside className="sidebar">
             <div className="sidebar-profile">
-                <img
-                    src={avatar}
-                    alt="Profile"
-                />
+                <button
+                    type="button"
+                    className="sidebar-profile-picture"
+                    aria-label="Lihat foto profil"
+                    onClick={() => avatar && setProfilePreviewOpen(true)}
+                    disabled={!avatar}
+                >
+                    <img src={avatar} alt="Foto profil" />
+                </button>
 
                 <div className="sidebar-user">
                     <h4>{name}</h4>
@@ -90,6 +98,13 @@ export default function Sidebar() {
                     </NavLink>
                 ))}
             </nav>
+            <ImagePreview
+                open={profilePreviewOpen}
+                src={avatar}
+                alt={`Foto profil ${name}`}
+                title={name}
+                onClose={() => setProfilePreviewOpen(false)}
+            />
         </aside>
     );
 }

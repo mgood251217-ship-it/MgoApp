@@ -4,6 +4,7 @@ import Header from "../components/Header/Header";
 import Table from "../components/Table/Table";
 import Button from "../components/Button/Button";
 import Icon from "../components/Icon/Icon";
+import ImagePreview from "../components/ImagePreview/ImagePreview";
 import ImageUpload from "../components/ImageUpload/ImageUpload";
 import Input from "../components/Input/Input";
 import Select from "../components/Select/Select";
@@ -58,6 +59,7 @@ export default function Store() {
     const [users, setUsers] = useState([]);
     const [locations, setLocations] = useState([]);
     const [stats, setStats] = useState({ chart_30: {}, chart_365: {}, summary: {} });
+    const [previewUserPicture, setPreviewUserPicture] = useState(null);
 
     const [isUserModalOpen, setIsUserModalOpen] = useState(false);
     const [loadingUserForm, setLoadingUserForm] = useState(false);
@@ -261,17 +263,29 @@ export default function Store() {
         {
             key: "picture_link",
             title: "Foto",
-            render: (row) => (
-                <img 
-                    src={row.picture_link} 
-                    alt={row.name} 
-                    style={{ width: "32px", height: "32px", borderRadius: "50%", objectFit: "cover", backgroundColor: "#eee" }}
-                    onError={(e) => { 
-                        e.target.onerror = null; 
-                        e.target.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(row.initial || row.name || 'U')}&background=random`; 
-                    }}
-                />
-            )
+            render: (row) => {
+                const fallbackPicture = `https://ui-avatars.com/api/?name=${encodeURIComponent(row.initial || row.name || "U")}&background=random`;
+                const picture = row.picture_link || fallbackPicture;
+
+                return (
+                    <button
+                        type="button"
+                        aria-label={`Lihat foto ${row.name}`}
+                        onClick={() => setPreviewUserPicture({ src: picture, name: row.name })}
+                        style={{ padding: 0, border: 0, borderRadius: "50%", background: "transparent", cursor: "zoom-in" }}
+                    >
+                        <img
+                            src={picture}
+                            alt={row.name}
+                            style={{ width: "32px", height: "32px", borderRadius: "50%", objectFit: "cover", backgroundColor: "#eee" }}
+                            onError={(event) => {
+                                event.currentTarget.onerror = null;
+                                event.currentTarget.src = fallbackPicture;
+                            }}
+                        />
+                    </button>
+                );
+            },
         },
         { key: "name", title: "Nama" },
         { key: "username", title: "Username" },
@@ -494,6 +508,14 @@ export default function Store() {
                 </form>
             </Modal>
             )}
+
+            <ImagePreview
+                open={Boolean(previewUserPicture)}
+                src={previewUserPicture?.src}
+                alt={previewUserPicture?.name ? `Foto ${previewUserPicture.name}` : "Foto pengguna"}
+                title={previewUserPicture?.name || "Foto pengguna"}
+                onClose={() => setPreviewUserPicture(null)}
+            />
 
         </div>
     );

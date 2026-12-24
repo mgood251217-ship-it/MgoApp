@@ -7,6 +7,7 @@ import Table from "../../components/Table/Table";
 import ReportNav from "../../components/ReportNav/ReportNav";
 import Icon from "../../components/Icon/Icon";
 import Button from "../../components/Button/Button";
+import ImagePreview from "../../components/ImagePreview/ImagePreview";
 import ImageUpload from "../../components/ImageUpload/ImageUpload";
 import Input from "../../components/Input/Input";
 import Tag from "../../components/Tag/Tag";
@@ -890,27 +891,13 @@ export default function TransaksiDetail() {
                 />
             )}
 
-            <Modal 
+            <ImagePreview
                 open={!!selectedImage} 
                 onClose={() => setSelectedImage(null)} 
                 title="Bukti Lengkap"
-                size="lg"
-            >
-                <div style={{ display: "flex", justifyContent: "center", alignItems: "center", padding: "16px", background: "var(--background)", borderRadius: "8px" }}>
-                    {selectedImage && (
-                        <img 
-                            src={selectedImage} 
-                            alt="Bukti Lengkap" 
-                            style={{ 
-                                maxWidth: "100%", 
-                                maxHeight: "70vh", 
-                                objectFit: "contain", 
-                                borderRadius: "var(--radius)" 
-                            }} 
-                        />
-                    )}
-                </div>
-            </Modal>
+                src={selectedImage}
+                alt="Bukti Lengkap"
+            />
         </div>
     );
 }
