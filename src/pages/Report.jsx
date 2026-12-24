@@ -2,8 +2,8 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Header from "../components/Header/Header";
 import Card from "../components/Card/Card";
-import { formatRupiah } from "../services/helpers";
-import { getCachedOrdersAnalysis, getCachedReport } from "../services/apiCache";
+import { formatRupiah, getTodayDate } from "../services/helpers";
+import { getCachedOrdersAnalysis, getCachedReport, getCachedTransactionsCapture } from "../services/apiCache";
 import { useTabs } from "../context/TabsContext";
 
 export default function Report() {
@@ -40,8 +40,30 @@ export default function Report() {
             }
         };
 
+        const fetchPelunasanSummary = async () => {
+            try {
+                const today = getTodayDate();
+                const applyPelunasanSummary = (result) => {
+                    const pelunasan = result?.pelunasan;
+                    const transactions = (pelunasan?.data || []).filter((item) => item.status_label === "PELUNASAN");
+
+                    setData((current) => ({
+                        ...(current || {}),
+                        pelunasanCount: transactions.length,
+                        pelunasanTotal: Number(pelunasan?.grand_total) || 0,
+                    }));
+                };
+
+                const result = await getCachedTransactionsCapture(today, today, applyPelunasanSummary);
+                applyPelunasanSummary(result);
+            } catch (error) {
+                console.error(error);
+            }
+        };
+
         fetchReport();
         fetchTopCustomer();
+        fetchPelunasanSummary();
     }, []);
 
     const colors = [
@@ -125,8 +147,8 @@ export default function Report() {
         },
         {
             title: "Data Pelunasan",
-            description1: `Produk Terjual: ${data?.productSold || 0}`,
-            description2: "-",
+            description1: `Hari Ini: ${data?.pelunasanCount || 0} transaksi`,
+            description2: `Total: ${formatRupiah(data?.pelunasanTotal || 0)}`,
             path: "/reports/pelunasan"
         },
         {
