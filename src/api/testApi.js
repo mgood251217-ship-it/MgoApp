@@ -19,7 +19,7 @@ export async function testConnection() {
 	if (connectionPromises.has(baseURL)) return connectionPromises.get(baseURL);
 
 	const request = api
-		.get("", { baseURL, params: { action: "test_connection" } })
+		.get("/health", { baseURL })
 		.then(({ data }) => {
 			const challenge = getHostingChallengeError(data);
 			if (challenge) throw challenge;

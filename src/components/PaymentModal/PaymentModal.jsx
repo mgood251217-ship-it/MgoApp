@@ -38,7 +38,7 @@ export default function PaymentModal({ open, onClose, order, onSuccess }) {
             payload.append("nominal", nominal);
             payload.append("payment_method", payMethod);
 
-            const response = await api.post("", payload, { params: { action: "create_payment" } });
+            const response = await api.post("/payments", payload);
             if (!response.data?.success) throw new Error(response.data?.message || "Pembayaran gagal.");
             cacheOrderPayments(order.order_id, [response.data.data?.payment], order, false);
             onSuccess();
@@ -58,7 +58,7 @@ export default function PaymentModal({ open, onClose, order, onSuccess }) {
             payload.append("order_id", order.order_id);
             payload.append("lunas_method", lunasMethod);
 
-            const response = await api.post("", payload, { params: { action: "create_payment" } });
+            const response = await api.post("/payments", payload);
             if (!response.data?.success) throw new Error(response.data?.message || "Pembayaran gagal.");
             cacheOrderPayments(order.order_id, [response.data.data?.payment], order, false);
             onSuccess();

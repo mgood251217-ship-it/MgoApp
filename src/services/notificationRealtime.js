@@ -17,7 +17,7 @@ export function startNotificationRealtime({ scope, storeId, onChange }) {
         client?.close();
     };
     const credentials = async () => {
-        const response = await api.get('', { params: { action: 'notification_realtime', expected_store_id: storeId } });
+        const response = await api.get('/notifications/realtime', { params: { expected_store_id: storeId } });
         if (!valid()) throw new Error('Sesi notifikasi berubah.');
         if (!response.data?.success) throw new Error('Koneksi realtime belum tersedia.');
         return response.data.data;

@@ -46,7 +46,7 @@ export default function AppRouter() {
                         authStore.beginSessionChange();
                         const body = new FormData();
                         body.append("ticket", ticket);
-                        const { data } = await api.post("/?action=desktop_login", body);
+                        const { data } = await api.post("/auth/desktop-login", body);
                         if (!data.success || !data.data?.user || !data.data?.store) throw new Error(data.message || "Sesi toko tidak valid.");
                         authStore.setSession(data.data);
                         setSessionVersion(version => version + 1);

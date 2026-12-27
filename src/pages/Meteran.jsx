@@ -108,20 +108,33 @@ export default function Meteran() {
     const loadData = async () => {
         try {
             const groupedActions = {
-                meter_pakaian_finishing_pakaian: ["meter_pakaian", "meter_finishing_pakaian"],
-                meter_akrilik_merchandise_akrilik: ["meter_akrilik", "meter_mercendise_akrilik"],
-                meter_sublim_bahan_sublim: ["meter_sublim", "meter_bahan_sublim"]
+                meter_pakaian_finishing_pakaian: ["/meters/pakaian", "/meters/finishings/pakaian"],
+                meter_akrilik_merchandise_akrilik: ["/meters/akrilik", "/meters/merchandise-akrilik"],
+                meter_sublim_bahan_sublim: ["/meters/sublim", "/meters/bahan-sublim"]
+            };
+            const meterPaths = {
+                meter_pakaian: "/meters/pakaian",
+                meter_components: "/meters/components",
+                meter_pelengkap: "/meters/pelengkap",
+                meter_finishing_pakaian: "/meters/finishings/pakaian",
+                meter_outdoor: "/meters/outdoor",
+                meter_indoor: "/meters/indoor",
+                meter_jersey: "/meters/jersey",
+                meter_akrilik: "/meters/akrilik",
+                meter_laser: "/meters/laser",
+                meter_sublim: "/meters/sublim",
+                meter_mercendise_akrilik: "/meters/merchandise-akrilik",
+                meter_dtf: "/meters/dtf",
+                meter_cetakan: "/meters/cetakan",
+                meter_bahan_sublim: "/meters/bahan-sublim",
+                meter_finishing_jersey: "/meters/finishings/jersey"
             };
 
             if (groupedActions[category]) {
                 const responses = await Promise.all(
-                    groupedActions[category].map((actionName) =>
-                        api.get("", {
-                            params: {
-                                action: actionName,
-                                start_date: startDate,
-                                end_date: endDate
-                            }
+                    groupedActions[category].map((path) =>
+                        api.get(path, {
+                            params: { start_date: startDate, end_date: endDate }
                         })
                     )
                 );
@@ -145,9 +158,8 @@ export default function Meteran() {
                 return;
             }
 
-            const res = await api.get("", {
+            const res = await api.get(meterPaths[category], {
                 params: {
-                    action: category,
                     start_date: startDate,
                     end_date: endDate
                 }

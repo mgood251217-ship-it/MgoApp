@@ -47,7 +47,7 @@ function getInitialTheme(session) {
 }
 
 async function logout() {
-    const { data } = await api.post("?action=logout");
+    const { data } = await api.post("/auth/logout");
     return data;
 }
 
@@ -176,7 +176,7 @@ export default function Navbar() {
     const fetchTickets = async () => {
         setIsLoadingList(true);
         try {
-            const res = await api.get("", { params: { action: "helps" } });
+            const res = await api.get("/helps");
             if (res.data?.success) {
                 setTickets(res.data.data || []);
             } else {
@@ -237,7 +237,7 @@ export default function Navbar() {
                 payload.append("picture", helpFile);
             }
 
-            const res = await api.post("", payload, { params: { action: "create_help" } });
+            const res = await api.post("/helps", payload);
             
             if (res.data?.success === false) {
                 setAlertConfig({ show: true, type: "error", message: res.data.message || "Gagal mengirim pengajuan." });

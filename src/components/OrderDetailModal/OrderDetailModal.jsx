@@ -111,7 +111,7 @@ export default function OrderDetailModal({ open, onClose, viewOrderDetails, view
                 payload.append("user_id", "");
             }
 
-            const res = await api.post("", payload, { params: { action: "update_project" } });
+            const res = await api.put("/orders/project", payload);
             if (!res.data?.success) throw new Error(res.data?.message || "Gagal memperbarui proses order.");
 
             const iconStatus = { SELESAI: "selesai", DIPROSES: "proses", DIAMBIL: "diambil", BATAL: "cancel" }[processOrderData.status];
@@ -184,7 +184,7 @@ export default function OrderDetailModal({ open, onClose, viewOrderDetails, view
             payload.append("order_id", orderId);
             payload.append("order_item_id", maklunData.order_item_id);
             payload.append("store_id", maklunData.store_id);
-            const res = await api.post("", payload, { params: { action: "update_maklun" } });
+            const res = await api.put(`/orders/${orderId}/maklun`, payload);
             if (!res.data?.success) {
                 throw new Error(res.data?.message || "Gagal memperbarui maklun.");
             }

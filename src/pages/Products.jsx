@@ -265,12 +265,12 @@ export default function Products() {
             if (type === "product") {
                 payload.append("product_id", id);
                 payload.append("quantity", newStock);
-                await api.post("", payload, { params: { action: "update_stock_product" } });
+                await api.put(`/products/${id}/stock`, payload);
                 clearProductCache();
             } else if (type === "finishing") {
                 payload.append("finishing_id", id);
                 payload.append("quantity", newStock);
-                await api.post("", payload, { params: { action: "update_stock_finishing" } });
+                await api.put(`/finishings/${id}/stock`, payload);
                 clearFinishingCache();
             }
             loadData();

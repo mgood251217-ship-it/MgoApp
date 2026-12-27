@@ -124,11 +124,7 @@ export default function TransaksiDetail() {
         formData.append("order_id", order_id);
 
         try {
-            const res = await api.post("", formData, {
-                params: {
-                    action: "create_tf"
-                }
-            });
+            const res = await api.post("/transfers", formData);
             if (res.data?.success) {
                 fetchTransactions();
                 showAlert(res.data?.message || "Bukti transfer berhasil diupload.", "success");
@@ -148,15 +144,8 @@ export default function TransaksiDetail() {
         });
         if (!accepted) return;
 
-        const formData = new FormData();
-        formData.append("transfer_id", transfer_id);
-
         try {
-            const res = await api.post("", formData, {
-                params: {
-                    action: "delete_tf"
-                }
-            });
+            const res = await api.delete(`/transfers/${transfer_id}`);
             if (res.data?.success) {
                 fetchTransactions();
             } else {
@@ -205,11 +194,7 @@ export default function TransaksiDetail() {
         formData.append("order_id", order_id);
 
         try {
-            const res = await api.post("", formData, {
-                params: {
-                    action: "update_detail_note"
-                }
-            });
+            const res = await api.put(`/orders/${order_id}/detail-note`, formData);
             if (res.data?.success) {
                 fetchTransactions();
                 showAlert(res.data?.message || "Catatan berhasil diperbarui.", "success");

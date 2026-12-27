@@ -163,8 +163,7 @@ export default function Store() {
                 payload.append("picture", userFormData.picture);
             }
 
-            const res = await api.post("", payload, {
-                params: { action: "update_user" },
+            const res = await api.put(`/users/${userFormData.user_id}`, payload, {
                 headers: { "Content-Type": "multipart/form-data" }
             });
 
@@ -200,9 +199,7 @@ export default function Store() {
             payload.append("latitude", pendingLocation.lat);
             payload.append("longitude", pendingLocation.lng);
 
-            const res = await api.post("", payload, {
-                params: { action: "set_location" }
-            });
+            const res = await api.put("/locations", payload);
 
             if (res.data?.success) {
                 showAlert(res.data?.message || "Lokasi berhasil ditambahkan!", "success");

@@ -29,7 +29,7 @@ async function login(payload) {
     formData.append("password", payload.password);
     formData.append("g-recaptcha-response", payload["g-recaptcha-response"] ?? "");
 
-    const { data } = await api.post("", formData, {params: {action : "login" } });
+    const { data } = await api.post("/auth/login", formData);
     return data;
 }
 

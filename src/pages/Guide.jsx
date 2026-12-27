@@ -23,7 +23,7 @@ function TutorialVideo({ tutorial }) {
             let version = updatedAt || createdAt || "";
             let latest = null;
             try {
-                const { data } = await api.get("", { params: { action: "tutorials" }, signal: controller.signal });
+                const { data } = await api.get("/tutorials", { signal: controller.signal });
                 if (Array.isArray(data?.data)) latest = data.data;
             } catch {
                 
@@ -67,7 +67,7 @@ export default function Guide() {
 
     useEffect(() => {
         const controller = new AbortController();
-        api.get("", { params: { action: "tutorials" }, signal: controller.signal })
+        api.get("/tutorials", { signal: controller.signal })
             .then(({ data }) => setTutorials(data.data))
             .catch(() => {});
         return () => controller.abort();

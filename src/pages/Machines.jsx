@@ -67,7 +67,7 @@ export default function Machines() {
         try {
             const [machineRows, troubleResponse] = await Promise.all([
                 getCachedMachines(),
-                api.get("", { params: { action: "machine_troubles" } }),
+                api.get("/machine-troubles"),
             ]);
 
             if (!troubleResponse.data?.success) {
@@ -130,9 +130,9 @@ export default function Machines() {
         body.append("type", machineForm.type.trim());
 
         try {
-            const response = await api.post("", body, {
-                params: { action: isEditing ? "update_machine" : "create_machine" },
-            });
+            const response = isEditing
+                ? await api.put(`/machines/${machineForm.machine_id}`, body)
+                : await api.post("/machines", body);
             if (!response.data?.success) {
                 throw new Error(response.data?.message || "Gagal menyimpan mesin.");
             }
@@ -152,11 +152,8 @@ export default function Machines() {
         const accepted = await confirm({ message: `Hapus mesin ${machine.name}?`, confirmText: "Hapus" });
         if (!accepted) return;
 
-        const body = new FormData();
-        body.append("machine_id", machine.machine_id);
-
         try {
-            const response = await api.post("", body, { params: { action: "delete_machine" } });
+            const response = await api.delete(`/machines/${machine.machine_id}`);
             if (!response.data?.success) {
                 throw new Error(response.data?.message || "Gagal menghapus mesin.");
             }
@@ -199,8 +196,23 @@ export default function Machines() {
         photos.forEach((photo) => body.append("photos", photo));
 
         try {
-            const response = await api.post("", body, {
-                params: { action: isEditing ? "update_machine_trouble" : "create_machine_trouble" },
+            const response = isEditing
+                ? await api.put(`/machine-troubles/${troubleForm.trouble_id}`, body, {
+                    timeout: 120000,
+                    onUploadProgress: ({ loaded, total }) => {
+                        if (!total) return;
+                        const percent = Math.min(100, Math.floor((loaded / total) * 100));
+                        setUploadProgress({
+                            percent,
+                            label: percent === 100
+                                ? "Upload selesai. Menunggu server menyimpan data..."
+                                : photos.length
+                                  ? `Mengupload foto: ${percent}%`
+                                  : `Mengirim data trouble: ${percent}%`,
+                        });
+                    },
+                })
+                : await api.post("/machine-troubles", body, {
                 timeout: 120000,
                 onUploadProgress: ({ loaded, total }) => {
                     if (!total) return;
@@ -247,9 +259,7 @@ export default function Machines() {
         body.append("trouble_id", trouble.trouble_id);
 
         try {
-            const response = await api.post("", body, {
-                params: { action: "delete_machine_trouble" },
-            });
+            const response = await api.delete(`/machine-troubles/${trouble.trouble_id}`);
             if (!response.data?.success) {
                 throw new Error(response.data?.message || "Gagal menghapus riwayat trouble.");
             }
@@ -265,15 +275,10 @@ export default function Machines() {
         const accepted = await confirm({ message: "Hapus foto trouble ini?", confirmText: "Hapus" });
         if (!accepted) return;
 
-        const body = new FormData();
-        body.append("trouble_id", troubleId);
-        body.append("photo_id", photo.photo_id);
         setDeletingPhotoId(photo.photo_id);
 
         try {
-            const response = await api.post("", body, {
-                params: { action: "delete_machine_trouble_photo" },
-            });
+            const response = await api.delete(`/machine-troubles/${troubleId}/photos/${photo.photo_id}`);
             if (!response.data?.success) {
                 throw new Error(response.data?.message || "Gagal menghapus foto trouble.");
             }

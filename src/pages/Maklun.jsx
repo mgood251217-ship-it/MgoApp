@@ -71,7 +71,7 @@ export default function Maklun() {
             const payload = new FormData();
             payload.append("order_item_id", processItem.order_item_id);
             payload.append("status", processStatus.trim());
-            const res = await api.post("", payload, { params: { action: "update_maklun_process" } });
+            const res = await api.put(`/order-items/${processItem.order_item_id}/maklun-process`, payload);
             if (!res.data?.success) throw new Error(res.data?.message || "Gagal memperbarui proses maklun.");
             const status = res.data.data?.maklun_process || processStatus.trim();
             setMaklunMasuk(rows => rows.map(row => String(row.order_item_id) === String(processItem.order_item_id) ? { ...row, maklun_process: status } : row));
@@ -88,9 +88,8 @@ export default function Maklun() {
     const fetchMaklun = async () => {
         setLoading(true);
         try {
-            const res = await api.get("", { 
+            const res = await api.get("/reports/maklun", {
                 params: { 
-                    action: "maklun",
                     start_date: startDate,
                     end_date: endDate
                 } 

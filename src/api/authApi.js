@@ -7,10 +7,7 @@ export async function login(username, password, recaptcha = "") {
 	formData.append("password", password);
 	formData.append("g-recaptcha-response", recaptcha);
 
-	const { data } = await api.post(
-		"/?action=login",
-		formData
-	);
+	const { data } = await api.post("/auth/login", formData);
 
 	return data;
 }

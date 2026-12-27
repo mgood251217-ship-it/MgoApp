@@ -184,7 +184,7 @@ export default function NotificationBell() {
         try {
             let result;
             if (more) {
-                const response = await api.get("", { params: { action: "notifications", before_id: data.next_cursor, expected_store_id: storeId } });
+                const response = await api.get("/notifications", { params: { before_id: data.next_cursor, expected_store_id: storeId } });
                 if (!response.data?.success) throw new Error(response.data?.message || "Gagal memuat notifikasi.");
                 result = response.data.data;
             } else result = await getCachedNotifications(true);
@@ -203,7 +203,7 @@ export default function NotificationBell() {
         const throughId = data.latest_id;
         try {
             const body = new URLSearchParams({ store_id: String(storeId), ...(item ? { id: String(item.id) } : { all: "1", through_id: String(throughId) }) });
-            const response = await api.post("", body, { params: { action: "read_notification" } });
+            const response = await api.put("/notifications/read", body);
             if (!response.data?.success) throw new Error(response.data?.message || "Gagal menandai notifikasi.");
             if (!valid()) return false;
             const cached = updateNotificationReadCache(response.data.data, item?.id, throughId);

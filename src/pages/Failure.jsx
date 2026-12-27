@@ -95,7 +95,7 @@ export default function Failure() {
         setReasonsLoading(true);
         setReasonsError("");
         try {
-            const res = await api.get("", { params: { action: "failure_reasons" } });
+            const res = await api.get("/failures/reasons");
             const data = res.data?.data ?? res.data;
             if (res.data?.success === false || !Array.isArray(data) || data.length === 0) {
                 throw new Error("Master alasan kegagalan belum tersedia.");
@@ -166,7 +166,7 @@ export default function Failure() {
             payload.append("failure_id", editInfoData.failure_id);
             payload.append("info", editInfoData.info);
 
-            const res = await api.post("", payload, { params: { action: "update_failure_info" } });
+            const res = await api.put(`/failures/${editInfoData.failure_id}/info`, payload);
             
             if (res.data && res.data.success === false) {
                 setAlertConfig({ show: true, type: "error", message: res.data.message || "Gagal update info." });
@@ -191,9 +191,7 @@ export default function Failure() {
         if (!accepted) return;
 
         try {
-            const payload = new FormData();
-            payload.append("failure_id", row.failure_id);
-            await api.post("", payload, { params: { action: "delete_failure" } });
+            await api.delete(`/failures/${row.failure_id}`);
             await clearFailuresCache();
             fetchFailures();
         } catch (err) {
@@ -237,7 +235,7 @@ export default function Failure() {
             });
             payload.append("failure_cause_other", failureData.failure_cause_other);
 
-            const res = await api.post("", payload, { params: { action: "create_failure" } });
+            const res = await api.post("/failures", payload);
             
             if (res.data && res.data.success === false) {
                 setAlertConfig({ show: true, type: "error", message: res.data.message || "Gagal menyimpan data." });

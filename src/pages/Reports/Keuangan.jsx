@@ -103,13 +103,7 @@ export default function Keuangan() {
             payload.append("start_date", startDate);
             payload.append("end_date", endDate);
 
-            const res = await api.post("", payload, {
-                params: {
-                    action: "sync_finance",
-                    start_date: startDate,
-                    end_date: endDate
-                }
-            });
+            const res = await api.post("/finance/sync", payload);
             if (res.data?.success) {
                 showAlert("Data keuangan berhasil disinkronisasi.", "success");
                 fetchFinance();
@@ -163,7 +157,7 @@ export default function Keuangan() {
         if (expForm.picture) formData.append("picture", expForm.picture);
 
         try {
-            const res = await api.post("", formData, { params: { action: "create_expenditure" } });
+            const res = await api.post("/expenditures", formData);
             if (res.data?.success) {
                 showAlert(res.data?.message || "Pengeluaran berhasil ditambahkan.", "success");
                 setShowExpModal(false);
@@ -186,7 +180,7 @@ export default function Keuangan() {
 
 
         try {
-            const res = await api.post("", formData, { params: { action: "create_income" } });
+            const res = await api.post("/income", formData);
             if (res.data?.success) {
                 showAlert(res.data?.message || "Pemasukan berhasil ditambahkan.", "success");
                 setShowIncModal(false);

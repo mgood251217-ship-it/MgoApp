@@ -20,7 +20,7 @@ function compareVersions(a, b) {
 
 export async function checkUpdate() {
     try {
-        const { data } = await api.get("", { params: { action: "app_version" } });
+        const { data } = await api.get("/app/version");
 
         if (!data?.success || !data?.data) {
             return { hasUpdate: false, latestVersion: config.version };

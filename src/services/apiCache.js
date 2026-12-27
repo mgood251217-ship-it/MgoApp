@@ -8,6 +8,34 @@ const requestVersions = new Map();
 let cacheGeneration = 0;
 let notificationFetch = null;
 
+const requestActionNames = {
+    "/dataset/update": "check_update_dataset",
+    "/users": "users",
+    "/users/initials": "initials",
+    "/machines": "machines",
+    "/locations": "locations",
+    "/failures": "failures",
+    "/categories": "categories",
+    "/products/by-category": "products_by_category",
+    "/global-stocks/grouped": "grouped_stock_global_stock",
+    "/finishings/by-category": "finishing_by_category",
+    "/products/finishing-prices": "product_finishing_prices",
+    "/products/laser-conversions": "product_laser_conversions",
+    "/products/bundles": "product_bundles",
+    "/products/variants": "product_variants",
+    "/products/search": "search_order_products",
+    "/products/page": "pagination_products",
+    "/finishings": "finishings",
+    "/orders": "get_orders",
+    "/notifications": "notifications",
+};
+
+const getRequestAction = (url, params) => {
+    if (params?.action) return params.action;
+    if (/^\/orders\/[^/]+$/.test(url)) return "order_detail";
+    return requestActionNames[url] || url;
+};
+
 const cacheFallback = (error) => {
     if (error?.response?.data?.success === false) throw error;
     return null;
@@ -30,7 +58,7 @@ const getRequestScope = () => {
 const getSharedResponse = (url, config = {}) => {
     const scope = getRequestScope();
     const generation = cacheGeneration;
-    const action = config.params?.action || url;
+    const action = getRequestAction(url, config.params);
     const version = requestVersions.get(action) || 0;
     const params = Object.entries(config.params || {}).sort(([first], [second]) => first.localeCompare(second));
     const key = JSON.stringify([generation, version, scope, url, params]);
@@ -186,7 +214,7 @@ const getServerDataset = async () => {
         return datasetPromise;
     }
 
-    const request = getSharedResponse("", { params: { action: "check_update_dataset" } })
+    const request = getSharedResponse("/dataset/update")
         .then(res => {
             if (datasetPromise !== request) return datasetCache || {};
             datasetCache = res.data?.data || {};
@@ -257,7 +285,7 @@ export const getCachedStoreData = withCacheScope(async (cache, onUpdate) => {
 
         if (!cachedData || isCacheOutdated(cachedTime, serverTime)) {
             try {
-                const res = await getSharedResponse("", { params: { action: "store" } });
+                const res = await getSharedResponse("/store");
                 const result = res.data?.data || [];
                 setStorage("storeData", result);
                 setStorage("storeData_time", serverTime > 0 ? serverTime : Date.now());
@@ -289,7 +317,7 @@ export const getCachedUsers = withCacheScope(async (cache, onUpdate) => {
 
         if (!Array.isArray(cachedData) || !cachedData.every(user => Object.hasOwn(user, "production_sections") && (!Array.isArray(user.production_sections) || user.production_sections.length <= 1)) || isCacheOutdated(cachedTime, serverTime)) {
             try {
-                const res = await getSharedResponse("", { params: { action: "users" } });
+                const res = await getSharedResponse("/users");
                 const result = res.data?.data || [];
                 setStorage("users", result);
                 setStorage("users_time", serverTime > 0 ? serverTime : Date.now());
@@ -320,7 +348,7 @@ export const getCachedInitials = withCacheScope(async (cache, onUpdate) => {
 
         if (!cachedData || isCacheOutdated(cachedTime, serverTime)) {
             try {
-                const res = await getSharedResponse("", { params: { action: "get_initial" } });
+                const res = await getSharedResponse("/users/initials");
                 const result = res.data?.data || [];
                 setStorage("initials", result);
                 setStorage("initials_time", serverTime > 0 ? serverTime : Date.now());
@@ -351,7 +379,7 @@ export const getCachedMachines = withCacheScope(async (cache, onUpdate) => {
 
         if (!cachedData || isCacheOutdated(cachedTime, serverTime)) {
             try {
-                const res = await getSharedResponse("", { params: { action: "machines" } });
+                const res = await getSharedResponse("/machines");
                 const result = res.data?.data || [];
                 setStorage("machines", result);
                 setStorage("machines_time", serverTime > 0 ? serverTime : Date.now());
@@ -382,7 +410,7 @@ export const getCachedLocations = withCacheScope(async (cache, onUpdate) => {
 
         if (!cachedData || isCacheOutdated(cachedTime, serverTime)) {
             try {
-                const res = await getSharedResponse("", { params: { action: "locations" } });
+                const res = await getSharedResponse("/locations");
                 const result = res.data?.data || [];
                 setStorage("locations", result);
                 setStorage("locations_time", serverTime > 0 ? serverTime : Date.now());
@@ -413,7 +441,7 @@ export const getCachedStoreNames = withCacheScope(async (cache, onUpdate) => {
 
         if (!cachedData || isCacheOutdated(cachedTime, serverTime)) {
             try {
-                const res = await getSharedResponse("", { params: { action: "store_names" } });
+                const res = await getSharedResponse("/stores/names");
                 const result = res.data?.data || [];
                 setStorage("storeNames", result);
                 setStorage("storeNames_time", serverTime > 0 ? serverTime : Date.now());
@@ -445,7 +473,7 @@ export const getCachedFailures = withCacheScope(async (cache, startDate, endDate
 
         if (!cachedItem || isCacheOutdated(cachedItem.updatedAt, serverTime)) {
             try {
-                const res = await getSharedResponse("", { params: { action: "failure", start_date: startDate, end_date: endDate } });
+                const res = await getSharedResponse("/failures", { params: { start_date: startDate, end_date: endDate } });
                 const result = res.data?.data || [];
                 const currentMap = getCleanedDailyMap("failures");
                 currentMap[cacheKey] = { data: result, updatedAt: serverTime > 0 ? serverTime : Date.now() };
@@ -477,7 +505,7 @@ export const getCachedCategories = withCacheScope(async (cache, onUpdate) => {
 
         if (!cachedData || isCacheOutdated(cachedTime, serverTime)) {
             try {
-                const res = await getSharedResponse("", { params: { action: "categories" } });
+                const res = await getSharedResponse("/categories");
                 const result = res.data?.data || [];
                 setStorage("categories", result);
                 setStorage("categories_time", serverTime > 0 ? serverTime : Date.now());
@@ -510,7 +538,7 @@ export const getCachedProductsByCategory = withCacheScope(async (cache, category
 
         if (!cachedItem || cachedItem.unitSchema !== PRODUCT_UNIT_SCHEMA || isCacheOutdated(cachedItem.updatedAt, serverTime)) {
             try {
-                const res = await getSharedResponse("", { params: { action: "products_by_category", category_id: categoryId } });
+                const res = await getSharedResponse("/products/by-category", { params: { category_id: categoryId } });
                 const result = res.data?.data || [];
                 const currentMap = getStorage("productsByCategory", {});
                 currentMap[categoryId] = { data: result, updatedAt: serverTime > 0 ? serverTime : Date.now(), unitSchema: PRODUCT_UNIT_SCHEMA };
@@ -547,7 +575,7 @@ export const getCachedGlobalStocks = withCacheScope(async (cache, month, onUpdat
 
         if (!cachedItem || cachedItem.movementSchema !== GLOBAL_STOCK_MOVEMENT_SCHEMA || isCacheOutdated(cachedItem.updatedAt, serverTime)) {
             try {
-                const res = await getSharedResponse("", { params: { action: "grouped_stock_global_stock", month: month } });
+                const res = await getSharedResponse("/global-stocks/grouped", { params: { month: month } });
                 if (!res.data?.success) throw new Error(res.data?.message || "Gagal memuat data stok.");
                 const result = res.data.data?.grouped_stocks || {};
                 const categories = Array.isArray(res.data.data?.categories) ? res.data.data.categories : [];
@@ -586,7 +614,7 @@ export const getCachedFinishingsByCategory = withCacheScope(async (cache, catego
 
         if (!cachedItem || cachedItem.unitSchema !== PRODUCT_UNIT_SCHEMA || isCacheOutdated(cachedItem.updatedAt, serverTime)) {
             try {
-                const res = await getSharedResponse("", { params: { action: "finishing_by_category", category_id: categoryId, product_id: productId, order_item_id: orderItemId } });
+                const res = await getSharedResponse("/finishings/by-category", { params: { category_id: categoryId, product_id: productId, order_item_id: orderItemId } });
                 const result = res.data?.data || [];
                 const currentMap = getStorage("finishingsByCategory", {});
                 currentMap[cacheKey] = { data: result, updatedAt: serverTime > 0 ? serverTime : Date.now(), unitSchema: PRODUCT_UNIT_SCHEMA };
@@ -618,7 +646,7 @@ export const getCachedProductFinishingPrices = withCacheScope(async (cache, cate
         const serverTime = Math.max(dataset.product_finishing_prices_updated_at || 0, dataset.products_updated_at || 0,
             dataset.categories_updated_at || 0, dataset.finishings_updated_at || 0);
         if (cached && !isCacheOutdated(cached.updatedAt, serverTime)) return cached.data;
-        const res = await getSharedResponse("", { params: { action: "product_finishing_prices", category_id: categoryId } });
+        const res = await getSharedResponse("/products/finishing-prices", { params: { category_id: categoryId } });
         if (!res.data?.success || !Array.isArray(res.data.data)) throw new Error("Gagal memuat harga paket.");
         const rows = res.data.data;
         const map = getStorage(cacheKey, {});
@@ -646,7 +674,7 @@ export const getCachedProductLaserConversions = withCacheScope(async (cache, cat
         const dataset = await getServerDataset();
         const serverTime = Math.max(dataset.product_laser_conversion_updated_at || 0, dataset.products_updated_at || 0, dataset.categories_updated_at || 0, dataset.finishings_updated_at || 0);
         if (cached && !isCacheOutdated(cached.updatedAt, serverTime)) return cached.data;
-        const res = await getSharedResponse("", { params: { action: "product_laser_conversions", category_id: categoryId } });
+        const res = await getSharedResponse("/products/laser-conversions", { params: { category_id: categoryId } });
         if (!res.data?.success || !Array.isArray(res.data.data)) throw new Error("Gagal memuat varian print laser.");
         const map = getStorage(key, {});
         map[categoryId] = { data: res.data.data, updatedAt: serverTime };
@@ -673,7 +701,7 @@ export const getCachedProductBundles = withCacheScope(async (cache, onUpdate, { 
             dataset.product_variants_updated_at || 0, dataset.product_laser_conversion_updated_at || 0,
             dataset.categories_updated_at || 0, dataset.finishings_updated_at || 0, dataset.production_components_updated_at || 0);
         if (cached && !isCacheOutdated(cached.updatedAt, serverTime)) return cached.data;
-        const res = await getSharedResponse('', { params: { action: 'product_bundles' } });
+        const res = await getSharedResponse("/products/bundles");
         if (!res.data?.success || !Array.isArray(res.data.data)) throw new Error('Gagal memuat paket gabungan.');
         setStorage(key, { data: res.data.data, updatedAt: serverTime });
         onUpdate?.(res.data.data); return res.data.data;
@@ -694,7 +722,7 @@ export const getCachedProductVariants = withCacheScope(async (cache, productId, 
         const serverTime = Math.max(dataset.product_variants_updated_at || 0, dataset.products_updated_at || 0, dataset.categories_updated_at || 0, dataset.product_price_tiers_updated_at || 0, dataset.production_components_updated_at || 0);
         const hasPriceTiers = cached?.data?.every(variant => Array.isArray(variant.price_tiers));
         if (cached && hasPriceTiers && !isCacheOutdated(cached.updatedAt, serverTime)) return cached.data;
-        const res = await getSharedResponse('', { params: { action: 'product_variants', product_id: productId } });
+        const res = await getSharedResponse("/products/variants", { params: { product_id: productId } });
         if (!res.data?.success || !Array.isArray(res.data.data)) throw new Error('Gagal memuat varian produk.');
         const map = getStorage(key, {});
         map[productId] = { data: res.data.data, updatedAt: serverTime };
@@ -716,7 +744,7 @@ export const searchOrderProducts = withCacheScope(async (cache, search) => {
         const dataset = await getServerDataset();
         const updatedAt = Math.max(dataset.products_updated_at || 0, dataset.product_variants_updated_at || 0, dataset.categories_updated_at || 0);
         if (cached && cached.unitSchema === PRODUCT_UNIT_SCHEMA && !isCacheOutdated(cached.updatedAt, updatedAt) && Date.now() - cached.savedAt < 60000) return cached.data;
-        const response = await getSharedResponse('', { params: { action: 'search_order_products', search: query } });
+        const response = await getSharedResponse("/products/search", { params: { search: query } });
         if (!response.data?.success || !Array.isArray(response.data.data)) throw new Error('Pencarian produk gagal.');
         const map = getStorage('orderProductSearch', {});
         map[query] = { data: response.data.data, updatedAt, savedAt: Date.now(), unitSchema: PRODUCT_UNIT_SCHEMA };
@@ -741,7 +769,7 @@ export const getCachedPaginatedProducts = withCacheScope(async (cache, page, lim
 
         if (!cachedItem || cachedItem.unitSchema !== PRODUCT_UNIT_SCHEMA || !hasProductDetails || isCacheOutdated(cachedItem.updatedAt, serverTime)) {
             try {
-                const res = await getSharedResponse("", { params: { action: "pagination_products", page, limit, search, category_id: category } });
+                const res = await getSharedResponse("/products/page", { params: { page, limit, search, category_id: category } });
                 const result = {
                     data: res.data?.data?.data ?? [],
                     total_pages: res.data?.data?.total_pages ?? 1
@@ -777,7 +805,7 @@ export const getCachedFinishings = withCacheScope(async (cache, onUpdate) => {
 
         if (!cachedData || unitSchema !== PRODUCT_UNIT_SCHEMA || isCacheOutdated(cachedTime, serverTime)) {
             try {
-                const res = await getSharedResponse("", { params: { action: "finishings" } });
+                const res = await getSharedResponse("/finishings");
                 const result = res.data?.data || [];
                 setStorage("finishings", result);
                 setStorage("finishings_time", serverTime > 0 ? serverTime : Date.now());
@@ -811,7 +839,7 @@ export const getCachedOrdersAnalysis = withCacheScope(async (cache, onUpdate) =>
 
         if (!cachedData || isCacheOutdated(cachedTime, serverTime)) {
             try {
-                const res = await getSharedResponse("", { params: { action: "order_analysis" } });
+                const res = await getSharedResponse("/reports/orders/analysis");
                 const result = res.data?.data || { chart_30: {}, chart_365: {}, summary: {} };
                 setStorage("ordersAnalysis", result);
                 setStorage("ordersAnalysis_time", serverTime > 0 ? serverTime : Date.now());
@@ -1001,8 +1029,7 @@ export const getCachedOrders = withCacheScope(async (cache, startDate, endDate, 
 
         if (!cachedItem || isCacheOutdated(cachedItem.updatedAt, serverTime)) {
             try {
-                const res = await getSharedResponse("", {
-                    params: { action: "get_orders", search: search, start_date: startDate, end_date: endDate }
+                const res = await getSharedResponse("/orders", { params: { search: search, start_date: startDate, end_date: endDate }
                 });
                 const result = res.data?.data || {};
                 const currentMap = getCleanedDailyMap("orders");
@@ -1044,7 +1071,7 @@ export const getCachedOrderDetail = withCacheScope(async (cache, orderId, onUpda
 
         if (!cachedItem || !Array.isArray(cachedItem.data?.discounts) || cachedItem.data?.items?.some(item => (item.item_type === 'finishing' && !Object.prototype.hasOwnProperty.call(item, 'finishing_measure')) || !Object.prototype.hasOwnProperty.call(item, 'laser_product_id') || !Object.prototype.hasOwnProperty.call(item, 'tier_pricing') || !Object.prototype.hasOwnProperty.call(item, 'promotion') || !Object.prototype.hasOwnProperty.call(item, 'variant')) || isCacheOutdated(cachedItem.updatedAt, serverTime)) {
             try {
-                const res = await getSharedResponse("", { params: { action: "order_detail", order_id: orderId } });
+                const res = await getSharedResponse(`/orders/${orderId}`);
                 const result = res.data?.data || null;
 
                 if (result) {
@@ -1082,8 +1109,7 @@ export const getCachedTransactionsCapture = withCacheScope(async (cache, startDa
 
         if (!cachedItem || isCacheOutdated(cachedItem.updatedAt, serverTime)) {
             try {
-                const res = await getSharedResponse("", {
-                    params: { action: "transactions_capture", start_date: startDate, end_date: endDate }
+                const res = await getSharedResponse("/reports/transactions/capture", { params: { start_date: startDate, end_date: endDate }
                 });
                 const result = res.data?.data || {};
                 const currentMap = getCleanedDailyMap("transactionsCapture");
@@ -1119,8 +1145,7 @@ export const getCachedTransactionsDetail = withCacheScope(async (cache, startDat
 
         if (!cachedItem || isCacheOutdated(cachedItem.updatedAt, serverTime)) {
             try {
-                const res = await getSharedResponse("", {
-                    params: { action: "transactions_detail", start_date: startDate, end_date: endDate, search: search }
+                const res = await getSharedResponse("/reports/transactions", { params: { start_date: startDate, end_date: endDate, search: search }
                 });
                 const result = res.data?.data || {};
                 const currentMap = getCleanedDailyMap("transactionsDetail");
@@ -1156,8 +1181,7 @@ export const getCachedAllOrderDetail = withCacheScope(async (cache, startDate, e
 
         if (!cachedItem || isCacheOutdated(cachedItem.updatedAt, serverTime)) {
             try {
-                const res = await getSharedResponse("", {
-                    params: { action: "all_detail_order", start_date: startDate, end_date: endDate }
+                const res = await getSharedResponse("/reports/orders/detail", { params: { start_date: startDate, end_date: endDate }
                 });
                 const result = res.data?.data || {};
                 const currentMap = getCleanedDailyMap("allOrderDetail");
@@ -1192,7 +1216,7 @@ export const getCachedPiutang = withCacheScope(async (cache, onUpdate) => {
 
         if (!cachedData || isCacheOutdated(cachedTime, serverTime)) {
             try {
-                const res = await getSharedResponse("", { params: { action: "piutang" } });
+                const res = await getSharedResponse("/reports/receivables");
                 const result = res.data?.data || { data: [], total: 0 };
                 setStorage("piutang", result);
                 setStorage("piutang_time", serverTime > 0 ? serverTime : Date.now());
@@ -1225,7 +1249,7 @@ export const getCachedReport = withCacheScope(async (cache, onUpdate) => {
 
         if (!cachedData || isCacheOutdated(cachedTime, serverTime)) {
             try {
-                const res = await getSharedResponse("", { params: { action: "report" } });
+                const res = await getSharedResponse("/reports");
                 const result = res.data?.data || { data: [], total: 0 };
                 setStorage("report", result);
                 setStorage("report_time", serverTime > 0 ? serverTime : Date.now());
@@ -1257,8 +1281,7 @@ export const getCachedProductUsed = withCacheScope(async (cache, startDate, endD
 
         if (!cachedItem || isCacheOutdated(cachedItem.updatedAt, serverTime)) {
             try {
-                const res = await getSharedResponse("", {
-                    params: { action: "product_used", start_date: startDate, end_date: endDate }
+                const res = await getSharedResponse("/reports/products/used", { params: { start_date: startDate, end_date: endDate }
                 });
                 const result = res.data?.data || [];
                 const currentMap = getCleanedDailyMap("productUsed");
@@ -1292,8 +1315,7 @@ export const getCachedOmsetItem = withCacheScope(async (cache, startDate, endDat
 
         if (!cachedItem || isCacheOutdated(cachedItem.updatedAt, serverTime)) {
             try {
-                const res = await getSharedResponse("", {
-                    params: { action: "omset_item", start_date: startDate, end_date: endDate }
+                const res = await getSharedResponse("/reports/orders/revenue", { params: { start_date: startDate, end_date: endDate }
                 });
                 const result = res.data?.data || [];
                 const currentMap = getCleanedDailyMap("omsetItem");
@@ -1329,8 +1351,7 @@ export const getCachedStatistics = withCacheScope(async (cache, startDate, endDa
 
         if (!cachedItem || isCacheOutdated(cachedItem.updatedAt, serverTime)) {
             try {
-                const res = await getSharedResponse("", {
-                    params: { action: "statistics", start_date: startDate, end_date: endDate }
+                const res = await getSharedResponse("/reports/statistics", { params: { start_date: startDate, end_date: endDate }
                 });
                 const result = res.data?.data || {};
                 const currentMap = getCleanedDailyMap("statistic");
@@ -1364,7 +1385,7 @@ export const getCachedExpenditureCategories = withCacheScope(async (cache, onUpd
 
         if (!hasCache || isCacheOutdated(cachedItem.updatedAt, serverTime) || expired) {
             try {
-                const res = await getSharedResponse("", { params: { action: "expenditure_categories" } });
+                const res = await getSharedResponse("/finance/expenditure-categories");
                 const payload = res.data?.data ?? res.data;
                 const result = Array.isArray(payload) ? payload : payload?.expenditure_categories;
                 if (res.data?.success === false || !Array.isArray(result)) {
@@ -1401,8 +1422,7 @@ export const getCachedFinance = withCacheScope(async (cache, startDate, endDate,
 
         if (!cachedItem || isCacheOutdated(cachedItem.updatedAt, serverTime)) {
             try {
-                const res = await getSharedResponse("", {
-                    params: { action: "finance", start_date: startDate, end_date: endDate }
+                const res = await getSharedResponse("/finance", { params: { start_date: startDate, end_date: endDate }
                 });
                 const result = res.data?.data || {};
                 const currentMap = getCleanedDailyMap("finance");
@@ -1539,7 +1559,7 @@ export const getCachedNotifications = withCacheScope(async (cache, force = false
         try {
             const session = readCacheSession();
             const expectedStore = session?.store?.store_id || session?.user?.store_id;
-            const response = await getSharedResponse("", { params: { action: "notifications", expected_store_id: expectedStore } });
+            const response = await getSharedResponse("/notifications", { params: { expected_store_id: expectedStore } });
             if (!response.data?.success) throw new Error(response.data?.message || "Gagal memuat notifikasi.");
             if (requestVersion !== (requestVersions.get("notifications") || 0)) {
                 const error = new Error("Cache notifikasi berubah."); error.name = "AbortError"; throw error;

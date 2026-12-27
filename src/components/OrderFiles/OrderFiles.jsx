@@ -35,10 +35,25 @@ export default function OrderFiles({orderId, initialCount, initialPendingCount =
     const changeCallback=useRef(onFilesChanged);
     changeCallback.current=onFilesChanged;
     useEffect(()=>{setFileCount(initialCount ?? null);setPendingCount(initialPendingCount);if(canUploadHint!==undefined)setCanUpload(canUploadHint===true);},[orderId,initialCount,initialPendingCount,canUploadHint]);
-    const request = async (action, body, options) => {
-        const response = body
-            ? await api.post("", { order_id: orderId, ...body }, { ...options, params: { action } })
-            : await api.get("", { params: { action, order_id: orderId } });
+    const request = async (action, body = {}, options = {}) => {
+        const payload = { order_id: orderId, ...body };
+        let response;
+        if (action === "maklun_files") {
+            response = await api.get("/maklun/files", {
+                ...options,
+                params: { ...options.params, order_id: orderId },
+            });
+        } else if (action === "maklun_file_start") {
+            response = await api.post("/maklun/files", payload, options);
+        } else if (action === "maklun_file_progress") {
+            response = await api.put("/maklun/files/progress", payload, options);
+        } else if (action === "maklun_file_complete") {
+            response = await api.put("/maklun/files/complete", payload, options);
+        } else if (action === "maklun_file_delete") {
+            response = await api.delete(`/maklun/files/${body.id}`, { ...options, data: payload });
+        } else {
+            throw new Error("Tindakan file maklun tidak dikenal.");
+        }
         if(!response.data?.success) throw new Error(response.data?.message || "Permintaan file gagal.");
         return response.data.data;
     };
@@ -112,7 +127,7 @@ export default function OrderFiles({orderId, initialCount, initialPendingCount =
         finally{setOperation(null);}
     };
     const download=async(row)=>{setOperation("download");setError("");try{
-        const response=await api.get("",{params:{action:"maklun_file_download",order_id:orderId,id:row.id},responseType:"blob",timeout:120000});
+        const response=await api.get("/maklun/files/download",{params:{order_id:orderId,id:row.id},responseType:"blob",timeout:120000});
         if(response.data.type.includes("application/json")){const data=JSON.parse(await response.data.text());throw new Error(data.message);}
         saveAs(response.data,row.name);
     }catch(e){setError(e.message||"Unduhan gagal.");}finally{setOperation(null);}};

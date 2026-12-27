@@ -17,9 +17,9 @@ export default function PrintPdf({ orderId, onClose }) {
         const fetchData = async () => {
             try {
                 const [resOrder, resStore, resPayment] = await Promise.all([
-                    api.get("", { params: { action: "order_detail", order_id: orderId } }),
+                    api.get(`/orders/${orderId}`),
                     getCachedStoreData(),
-                    api.get("", { params: { action: "order_payment", order_id: orderId } })
+                    api.get(`/orders/${orderId}/payments`)
                 ]);
                 if (resPayment.data?.success) cacheOrderPayments(orderId, resPayment.data.data?.payments, resOrder.data?.data?.order);
                 if (resOrder.data?.data) setData(resOrder.data.data);

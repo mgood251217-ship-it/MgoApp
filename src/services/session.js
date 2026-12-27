@@ -51,7 +51,7 @@ export const authStore = {
 
     login: async (data) => {
         const revision = ++sessionRevision;
-        const response = await api.post("/?action=login", data);
+        const response = await api.post("/auth/login", data);
         if (revision !== sessionRevision) return currentUser;
         if (!response.data?.success) throw new Error(response.data?.message || "Login gagal.");
         if (response.data.data?.token && response.data.data?.user && response.data.data?.store) return authStore.setSession(response.data.data);
@@ -69,7 +69,7 @@ export const authStore = {
     checkSession: async () => {
         const revision = ++sessionRevision;
         try {
-            const response = await api.get("?action=session");
+            const response = await api.get("/auth/session");
             if (revision !== sessionRevision) return Boolean(currentUser);
             if (response.data?.success && response.data.data?.user && response.data.data?.store) {
                 authStore.setSession(response.data.data);
@@ -87,7 +87,7 @@ export const authStore = {
     refreshSession: async () => {
         const revision = ++sessionRevision;
         try {
-            const { data } = await api.get("/?action=session");
+            const { data } = await api.get("/auth/session");
             if (revision !== sessionRevision) return currentUser;
             if (!data?.success || !data.data?.user || !data.data?.store) throw new Error(data?.message || "Sesi toko tidak valid.");
             return authStore.setSession(data.data);

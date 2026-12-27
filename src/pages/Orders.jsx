@@ -226,9 +226,7 @@ export default function Orders() {
 
     const fetchCustomerHistory = async (nameQuery) => {
         try {
-            const res = await api.get("", {
-                params: { action: "history_name_and_nomor", name: nameQuery }
-            });
+            const res = await api.get("/orders/history/names", { params: { name: nameQuery } });
             if (res.data?.success && res.data.data && isNameFocusedRef.current) {
                 setCustomerSuggestions(res.data.data);
                 setShowSuggestions(true);
@@ -353,7 +351,7 @@ export default function Orders() {
             payload.append("user_id", formOrder.user_id);
             payload.append("system", formOrder.system);
 
-            const res = await api.post("", payload, { params: { action: "create_order" } });
+            const res = await api.post("/orders", payload);
             setAddModalOpen(false);
             
             const newOrderId = res.data?.order_id || res.data?.data?.order_id;
@@ -381,7 +379,7 @@ export default function Orders() {
             payload.append("user_id", formOrder.user_id);
             payload.append("system", formOrder.system);
 
-            await api.post("", payload, { params: { action: "update_order" } });
+            await api.put(`/orders/${formOrder.order_id}`, payload);
             setEditModalOpen(false);
             loadData();
         } catch (err) {}

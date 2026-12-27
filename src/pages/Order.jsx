@@ -78,7 +78,7 @@ export default function Order() {
         const payload = new FormData();
         payload.append("order_id", order_id);
 
-        api.post("", payload, { params: { action: "trigger_order_update" } })
+        api.post("/orders/update-trigger", payload)
            .catch(() => {});
     }, [order_id]);
 
@@ -152,7 +152,7 @@ export default function Order() {
             const payload = new FormData();
             payload.append('order_id', order_id);
             payload.append('product_id', discount.product_id);
-            const res = await api.post('', payload, { params: { action: 'delete_order_discount' } });
+            const res = await api.delete(`/orders/${order_id}/discount`, { data: payload });
             if (!res.data?.success) throw new Error(res.data?.message || 'Gagal menghapus diskon.');
             await clearCacheOrderDetail(order_id);
             await loadOrderData();
@@ -206,7 +206,7 @@ export default function Order() {
                 payload.append("diskon", activeFormItem.diskon || 0);
                 payload.append("size", activeFormItem.size || activeFormItem.ukuranJersey || activeFormItem.paketSize || "");
 
-                const res = await api.post("", payload, { params: { action: "item_price" } });
+                const res = await api.post("/order-prices", payload);
                 if (!cancelled) {
                     setPreviewPrice(res.data?.total || res.data?.data?.total || 0);
                     setPreviewTier(res.data?.data?.tier_pricing || null);
@@ -266,9 +266,9 @@ export default function Order() {
             payload.append("diskon", submittedForm.diskon || 0);
             payload.append("size", submittedForm.size || submittedForm.ukuranJersey || submittedForm.paketSize || "");
 
-            const endpointAction = submittedForm.order_item_id ? "update_item" : "create_order_item";
-
-            const res = await api.post("", payload, { params: { action: endpointAction } });
+            const res = submittedForm.order_item_id
+                ? await api.put(`/order-items/${submittedForm.order_item_id}`, payload)
+                : await api.post(`/orders/${order_id}/items`, payload);
 
             if (!res.data?.success) {
                 setAlertConfig({ show: true, type: "error", message: res.data.message || "Gagal menyimpan item." });
@@ -297,9 +297,7 @@ export default function Order() {
 
     const handleDeleteItem = useCallback(async (itemId) => {
         try {
-            const payload = new FormData();
-            payload.append("order_item_id", itemId);
-            await api.post("", payload, { params: { action: "delete_order_item" } });
+            await api.delete(`/order-items/${itemId}`);
             await clearCacheOrderDetail(order_id);
             loadOrderData();
             notifyOrderUpdate();
@@ -325,7 +323,7 @@ export default function Order() {
             payload.append("order_id", order_id);
             payload.append("order_item_id", maklunData.order_item_id);
             payload.append("store_id", maklunData.store_id);
-            const res = await api.post("", payload, { params: { action: "update_maklun" } });
+            const res = await api.put(`/orders/${order_id}/maklun`, payload);
             if (!res.data?.success) {
                 throw new Error(res.data?.message || "Gagal memperbarui maklun.");
             }
@@ -347,7 +345,7 @@ export default function Order() {
             const payload = new FormData();
             payload.append("order_id", order_id);
             payload.append("note", noteInput);
-            await api.post("", payload, { params: { action: "update_customer_note" } });
+            await api.put(`/orders/${order_id}/customer-note`, payload);
             await clearCacheOrderDetail(order_id);
             loadOrderData();
         } catch (err) {}

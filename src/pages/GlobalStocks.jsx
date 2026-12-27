@@ -132,7 +132,7 @@ export default function GlobalStocks() {
         const request = ++historyRequest.current;
         setHistoryModalOpen(true); setHistoryLoading(true); setHistoryError(""); setDeliveriesHistory([]);
         try {
-            const res = await api.get("", { params: { action: "deliveries_global_stock", month: monthFilter } });
+            const res = await api.get("/global-stocks/deliveries", { params: { month: monthFilter } });
             const result = stockResult(res, "Gagal mengambil riwayat pengiriman.");
             if (!Array.isArray(result.data)) throw new Error("Data riwayat pengiriman tidak valid.");
             if (request === historyRequest.current) setDeliveriesHistory(result.data);
@@ -177,7 +177,7 @@ export default function GlobalStocks() {
             setLoadingDestProducts(true);
             setSendError("");
             try {
-                const res = await api.get("", { params: { action: "global_stocks_by_store", store_id: sendForm.to_store_id } });
+                const res = await api.get(`/stores/${sendForm.to_store_id}/global-stocks`);
                 const result = stockResult(res, "Gagal memuat barang cabang tujuan.");
                 if (!Array.isArray(result.data)) throw new Error("Data barang tujuan tidak valid.");
                 if (active) { setDestinationProducts(result.data); setDestinationStore(String(sendForm.to_store_id)); }
@@ -199,7 +199,7 @@ export default function GlobalStocks() {
         try {
             const payload = new FormData();
             payload.append("global_stock_id", sendForm.global_stock_id); payload.append("to_store_id", sendForm.to_store_id); payload.append("stock_destination_mode", "global"); payload.append("qty", sendForm.qty); payload.append("date", sendForm.date);
-            const res = await api.post("", payload, { params: { action: "send_global_stock" } });
+            const res = await api.post("/global-stocks/deliveries", payload);
             stockResult(res, "Gagal mengirim stok.");
             setSendModalOpen(false); fetchGlobalStocks(true);
             if (res.data.data?.cache_updated === false) setAlertConfig({ show: true, type: "warning", message: res.data.message });
@@ -293,7 +293,7 @@ export default function GlobalStocks() {
         e.preventDefault(); setIsSubmitting(true); setDailyStockError("");
         try {
             const payload = new FormData(); payload.append("global_stock_id", selectedCell.global_stock_id); payload.append("date", selectedCell.fullDate); payload.append("stock_mode", selectedCell.stockMode); payload.append("stock_in", updateForm.stock_in || 0); payload.append("stock_out", updateForm.stock_out || 0);
-            const res = await api.post("", payload, { params: { action: "update_daily_global_stock" } });
+            const res = await api.put("/global-stocks/daily", payload);
             stockResult(res, "Gagal memperbarui stok harian.");
             setUpdateModalOpen(false); clearGlobalStocksCache(); fetchGlobalStocks();
             if (res.data.data?.cache_updated === false) setAlertConfig({ show: true, type: "warning", message: res.data.message });

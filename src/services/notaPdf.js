@@ -22,9 +22,9 @@ function safeName(str) {
 export async function generateNotaBase64(orderId, format = "pdf") {
     if (!["pdf", "jpg"].includes(format)) throw new Error("Format nota harus PDF atau JPG.");
     const [resOrder, resStore, resPayment] = await Promise.all([
-        api.get("", { params: { action: "order_detail", order_id: orderId } }),
+        api.get(`/orders/${orderId}`),
         getCachedStoreData(),
-        api.get("", { params: { action: "order_payment", order_id: orderId } })
+        api.get(`/orders/${orderId}/payments`)
     ]);
 
     const data = resOrder.data?.data;
