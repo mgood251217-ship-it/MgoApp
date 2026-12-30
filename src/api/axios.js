@@ -15,7 +15,6 @@ let currentApiMode = null;
 const api = axios.create({
 	baseURL: config.apiUrl,
 	timeout: 10000,
-	params: { unit_schema: PRODUCT_UNIT_SCHEMA },
 	withCredentials: true,
 	headers: {
 		"X-Client-Type": isDesktop ? "desktop-app" : "mobile-app"
