@@ -749,7 +749,7 @@ export const exportTransaksiPerItemExcel = async ({ transaksiItemData, startDate
     let currentRow = generateExcelHeader(sheet, "I", "LAPORAN TRANSAKSI PER ITEM", tanggal);
 
     Object.entries(transaksiItemData).forEach(([namaProduk, daftarOrder]) => {
-        sheet.mergeCells(`A${currentRow}:I${currentRow}`);
+        sheet.mergeCells(`A${currentRow}:J${currentRow}`);
         const titleCell = sheet.getCell(`A${currentRow}`);
         titleCell.value = namaProduk;
         titleCell.font = { bold: true, size: 12 };
@@ -1529,27 +1529,27 @@ export const exportMaklunExcel = async ({ maklunMasuk, maklunKeluar, startDate, 
         const groupedMasuk = groupAndSortData(filteredMasuk);
         const groupedKeluar = groupAndSortData(filteredKeluar);
 
-        let currentRow = generateExcelHeader(sheet, "I", `LAPORAN MAKLUN - ${branchName.toUpperCase()}`, tanggal);
+        let currentRow = generateExcelHeader(sheet, "J", `LAPORAN MAKLUN - ${branchName.toUpperCase()}`, tanggal);
 
         const addTotal = (label, value, color, italic = false) => {
-            sheet.mergeCells(`A${currentRow}:G${currentRow}`);
+            sheet.mergeCells(`A${currentRow}:H${currentRow}`);
             const labelCell = sheet.getCell(`A${currentRow}`);
             labelCell.value = label;
             labelCell.alignment = { horizontal: "center", vertical: "middle" };
             labelCell.font = { bold: true, ...(italic ? { italic: true } : {}) };
             setCellBorder(labelCell);
 
-            const valueCell = sheet.getCell(`H${currentRow}`);
+            const valueCell = sheet.getCell(`I${currentRow}`);
             valueCell.value = value;
             formatMoneyCell(valueCell);
             valueCell.alignment = { horizontal: "center", vertical: "middle" };
             valueCell.font = { bold: true, color: { argb: color } };
             setCellBorder(valueCell);
-            setCellBorder(sheet.getCell(`I${currentRow}`));
+            setCellBorder(sheet.getCell(`J${currentRow}`));
         };
 
         const addSection = (direction, grouped, color, branchHeading) => {
-            sheet.mergeCells(`A${currentRow}:I${currentRow}`);
+            sheet.mergeCells(`A${currentRow}:J${currentRow}`);
             const title = sheet.getCell(`A${currentRow}`);
             title.value = `MAKLUN ${direction.toUpperCase()}`;
             title.alignment = { horizontal: "center", vertical: "middle" };
@@ -1579,6 +1579,7 @@ export const exportMaklunExcel = async ({ maklunMasuk, maklunKeluar, startDate, 
                         item.finishing_names || "-",
                         Number(item.quantity) || 0,
                         Number(item.harga_satuan_calc) || 0,
+                        Number(item.reasonable_price) || 0,
                         amount,
                         item.branch_name || "-"
                     ];
@@ -1588,7 +1589,7 @@ export const exportMaklunExcel = async ({ maklunMasuk, maklunKeluar, startDate, 
                     ref: `A${currentRow}`,
                     headerRow: true,
                     style: { theme: "TableStyleLight9", showRowStripes: true },
-                    columns: ["No", "Tanggal", "Nama", "Ukuran", "Finishing", "Qty", "Harga Satuan", "Jumlah", branchHeading].map(
+                    columns: ["No", "Tanggal", "Nama", "Ukuran", "Finishing", "Qty", "Harga Satuan", "Harga Maklun", "Jumlah", branchHeading].map(
                         (name) => ({ name, filterButton: true })
                     ),
                     rows
@@ -1601,7 +1602,8 @@ export const exportMaklunExcel = async ({ maklunMasuk, maklunKeluar, startDate, 
                         row.getCell(6).numFmt = "#,##0";
                         formatMoneyCell(row.getCell(7));
                         formatMoneyCell(row.getCell(8));
-                        row.getCell(8).font = { bold: true, color: { argb: color } };
+                        formatMoneyCell(row.getCell(9));
+                        row.getCell(9).font = { bold: true, color: { argb: color } };
                     }
                 }
                 currentRow += rows.length + 1;
@@ -1609,7 +1611,7 @@ export const exportMaklunExcel = async ({ maklunMasuk, maklunKeluar, startDate, 
                 currentRow += 2;
             });
             if (Object.keys(grouped).length === 0) {
-                sheet.mergeCells(`A${currentRow}:I${currentRow}`);
+                sheet.mergeCells(`A${currentRow}:J${currentRow}`);
                 const emptyCell = sheet.getCell(`A${currentRow}`);
                 emptyCell.value = `Tidak ada data Maklun ${direction} untuk cabang ini.`;
                 emptyCell.alignment = { horizontal: "center", vertical: "middle" };
@@ -1631,8 +1633,9 @@ export const exportMaklunExcel = async ({ maklunMasuk, maklunKeluar, startDate, 
             { key: "col5", width: 20 },
             { key: "col6", width: 10 },
             { key: "col7", width: 15 },
-            { key: "col8", width: 18 },
-            { key: "col9", width: 25 }
+            { key: "col8", width: 16 },
+            { key: "col9", width: 18 },
+            { key: "col10", width: 25 }
         ];
     });
 
