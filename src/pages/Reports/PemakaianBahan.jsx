@@ -107,7 +107,7 @@ export default function PemakaianBahan() {
                     id="table-pemakaian-bahan"
                     columns={columns}
                     rows={pemakaianBahanData}
-                    rowKey="product_id"
+                    rowKey="nama_barang"
                     size="md"
                     showNumber={true}
                 />
