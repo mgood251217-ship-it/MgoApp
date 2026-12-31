@@ -34,34 +34,44 @@ export default function PrintStruk({ orderId, onClose }) {
 
     const orderData = data?.order || {};
 
-    const handlePrint = async () => {
+    const saveReceiptBackup = async () => {
         try {
-            if (window.electron && window.electron.savePdfData) {
-                const element = document.querySelector(".receipt");
-                if (element) {
-                    const [{ jsPDF }, { default: html2canvas }] = await Promise.all([import("jspdf"), import("html2canvas")]);
-                    const canvas = await html2canvas(element, {
-                        scale: 2, useCORS: true, logging: false, backgroundColor: "#ffffff"
-                    });
-                    const imgData = canvas.toDataURL("image/jpeg", 1.0);
+            if (!window.electron?.savePdfData) return;
+            const element = document.querySelector(".receipt");
+            if (!element) return;
 
-                    const tempPdf = new jsPDF("p", "mm", [80, 200]);
-                    const imgProps = tempPdf.getImageProperties(imgData);
-                    const pdfWidth = tempPdf.internal.pageSize.getWidth();
-                    const pdfHeight = (imgProps.height * pdfWidth) / imgProps.width;
+            const [{ jsPDF }, { default: html2canvas }] = await Promise.all([import("jspdf"), import("html2canvas")]);
+            const canvas = await html2canvas(element, {
+                scale: 2, useCORS: true, logging: false, backgroundColor: "#ffffff"
+            });
+            const imgData = canvas.toDataURL("image/jpeg", 1.0);
 
-                    const finalPdf = new jsPDF("p", "mm", [80, pdfHeight > 200 ? pdfHeight : 200]);
-                    finalPdf.addImage(imgData, "JPEG", 0, 0, pdfWidth, pdfHeight);
+            const tempPdf = new jsPDF("p", "mm", [80, 200]);
+            const imgProps = tempPdf.getImageProperties(imgData);
+            const pdfWidth = tempPdf.internal.pageSize.getWidth();
+            const pdfHeight = (imgProps.height * pdfWidth) / imgProps.width;
 
-                    const safeName = (str) => (str || "File").toString().replace(/[^a-z0-9]/gi, '_');
-                    const fileName = `Struk_${safeName(orderData.customer_name)}_${orderData.operator_initial || 'OP'}_${safeName(orderData.date)}_${safeName(orderData.nomorator)}.pdf`;
-                    const base64Data = finalPdf.output("datauristring").split(',')[1];
+            const finalPdf = new jsPDF("p", "mm", [80, pdfHeight > 200 ? pdfHeight : 200]);
+            finalPdf.addImage(imgData, "JPEG", 0, 0, pdfWidth, pdfHeight);
 
-                    await window.electron.savePdfData({ filename: fileName, base64Data });
-                }
-            }
+            const safeName = (str) => (str || "File").toString().replace(/[^a-z0-9]/gi, '_');
+            const fileName = `Struk_${safeName(orderData.customer_name)}_${orderData.operator_initial || 'OP'}_${safeName(orderData.date)}_${safeName(orderData.nomorator)}.pdf`;
+            const base64Data = finalPdf.output("datauristring").split(',')[1];
+
+            await window.electron.savePdfData({ filename: fileName, base64Data });
         } catch (error) {
             console.error("Gagal menyimpan backup struk PDF:", error);
+        }
+    };
+
+    const handlePrint = async () => {
+        saveReceiptBackup();
+
+        if (document.fonts?.ready) {
+            await Promise.race([
+                document.fonts.ready,
+                new Promise(resolve => setTimeout(resolve, 1500))
+            ]);
         }
 
         try {
