@@ -15,6 +15,7 @@ import { canBackupOrders, getOrderBackupState, getPaymentBackupState, subscribeO
 import { tauriApi } from "../lib/tauriApi";
 import { isWindows } from "../services/platform";
 import { notificationPreferences } from '../services/notificationPreferences';
+import { DEFAULT_RECEIPT_PREFERENCES } from "../services/receiptPreferences";
 
 const PATH_FIELDS = [
     { key: "path_indoor", label: "Path Indoor" },
@@ -956,6 +957,31 @@ export default function Settings() {
                             </label>
                         ))}
                         <small style={{ color: 'var(--text-muted)' }}>Berlaku untuk popup MGO dan notifikasi Windows. Daftar pada lonceng tetap tersedia.</small>
+                    </section>
+
+                    <section style={{ background: 'var(--bg-content)', padding: 24, borderRadius: 'var(--radius)', border: '1px solid var(--border)' }}>
+                        <h3 style={{ marginTop: 0, color: 'var(--text)' }}>Pengaturan Kuintansi</h3>
+                        <p style={{ color: 'var(--text-muted)', marginTop: 0 }}>Pengaturan ini berlaku untuk tampilan kuintansi, nota PDF, dan cetak struk. Kosongkan atau reset ke nilai bawaan untuk kembali ke tampilan standar.</p>
+                        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "20px" }}>
+                            <Input label="Lebar kuintansi (mm)" name="receipt_width_mm" type="number" min="58" max="120" value={settings.receipt_width_mm ?? DEFAULT_RECEIPT_PREFERENCES.receipt_width_mm} onChange={e => handleInputChange("receipt_width_mm", e.target.value)} />
+                            <Input label="Margin/Padding (mm)" name="receipt_margin_mm" type="number" min="0" max="20" step="0.5" value={settings.receipt_margin_mm ?? DEFAULT_RECEIPT_PREFERENCES.receipt_margin_mm} onChange={e => handleInputChange("receipt_margin_mm", e.target.value)} />
+                            <Select label="Jenis font" name="receipt_font_family" value={settings.receipt_font_family ?? DEFAULT_RECEIPT_PREFERENCES.receipt_font_family} onChange={e => handleInputChange("receipt_font_family", e.target.value)} options={[
+                                { value: "Calibri", label: "Calibri" },
+                                { value: "Arial", label: "Arial" },
+                                { value: "Courier New", label: "Courier New" },
+                                { value: "Times New Roman", label: "Times New Roman" },
+                                { value: "Verdana", label: "Verdana" }
+                            ]} />
+                            <Input label="Ukuran font utama (px)" name="receipt_font_size" type="number" min="8" max="20" value={settings.receipt_font_size ?? DEFAULT_RECEIPT_PREFERENCES.receipt_font_size} onChange={e => handleInputChange("receipt_font_size", e.target.value)} />
+                            <Input label="Jarak baris" name="receipt_line_height" type="number" min="1" max="2" step="0.1" value={settings.receipt_line_height ?? DEFAULT_RECEIPT_PREFERENCES.receipt_line_height} onChange={e => handleInputChange("receipt_line_height", e.target.value)} />
+                            <Input label="Tinggi logo (px)" name="receipt_logo_height_px" type="number" min="10" max="80" value={settings.receipt_logo_height_px ?? DEFAULT_RECEIPT_PREFERENCES.receipt_logo_height_px} onChange={e => handleInputChange("receipt_logo_height_px", e.target.value)} />
+                            <Input label="Ukuran daftar item (px)" name="receipt_item_font_size" type="number" min="8" max="20" value={settings.receipt_item_font_size ?? DEFAULT_RECEIPT_PREFERENCES.receipt_item_font_size} onChange={e => handleInputChange("receipt_item_font_size", e.target.value)} />
+                            <Input label="Ukuran ringkasan pembayaran (px)" name="receipt_payment_font_size" type="number" min="8" max="20" value={settings.receipt_payment_font_size ?? DEFAULT_RECEIPT_PREFERENCES.receipt_payment_font_size} onChange={e => handleInputChange("receipt_payment_font_size", e.target.value)} />
+                            <Input label="Ukuran catatan/footer (px)" name="receipt_footer_font_size" type="number" min="6" max="16" value={settings.receipt_footer_font_size ?? DEFAULT_RECEIPT_PREFERENCES.receipt_footer_font_size} onChange={e => handleInputChange("receipt_footer_font_size", e.target.value)} />
+                        </div>
+                        <Button type="button" variant="secondary" icon={<Icon name="refresh" />} style={{ marginTop: 20 }} onClick={() => setSettings(prev => ({ ...prev, ...DEFAULT_RECEIPT_PREFERENCES }))}>
+                            Kembalikan Kuintansi ke Default
+                        </Button>
                     </section>
                     
                     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: "32px", alignItems: "start" }}>

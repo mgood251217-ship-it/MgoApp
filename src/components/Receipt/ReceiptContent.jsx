@@ -1,6 +1,7 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { formatRupiah, formatTime, titleCase } from "../../services/helpers";
 import config from "../../services/config";
+import { DEFAULT_RECEIPT_PREFERENCES, getReceiptPreferences } from "../../services/receiptPreferences";
 import "../PrintPdf/PrintPdf.css";
 
 const usesOutdoorMinimum = (item) => {
@@ -26,6 +27,23 @@ const receiptSize = (item) => {
 };
 
 export default function ReceiptContent({ data, store, paymentData, id = "pdf-content" }) {
+    const [receiptPreferences, setReceiptPreferences] = useState(DEFAULT_RECEIPT_PREFERENCES);
+
+    useEffect(() => {
+        let active = true;
+        const loadPreferences = async () => {
+            try {
+                if (!window.electron?.getSettings) return;
+                const settings = await window.electron.getSettings();
+                if (active) setReceiptPreferences(getReceiptPreferences(settings));
+            } catch (error) {
+                console.error("Gagal memuat pengaturan kuintansi:", error);
+            }
+        };
+        loadPreferences();
+        return () => { active = false; };
+    }, []);
+
     if (!data || !store || !paymentData) return null;
 
     const storeId = store.store_id || "";
@@ -88,14 +106,26 @@ export default function ReceiptContent({ data, store, paymentData, id = "pdf-con
 
     const printedPriceFor = [];
 
+    const receiptStyle = {
+        "--receipt-width": `${receiptPreferences.receipt_width_mm}mm`,
+        "--receipt-margin": `${receiptPreferences.receipt_margin_mm}mm`,
+        "--receipt-font-family": receiptPreferences.receipt_font_family,
+        "--receipt-font-size": `${receiptPreferences.receipt_font_size}px`,
+        "--receipt-line-height": receiptPreferences.receipt_line_height,
+        "--receipt-logo-height": `${receiptPreferences.receipt_logo_height_px}px`,
+        "--receipt-item-font-size": `${receiptPreferences.receipt_item_font_size}px`,
+        "--receipt-payment-font-size": `${receiptPreferences.receipt_payment_font_size}px`,
+        "--receipt-footer-font-size": `${receiptPreferences.receipt_footer_font_size}px`
+    };
+
     return (
-        <div id={id} className="receipt">
+        <div id={id} className="receipt" style={receiptStyle}>
             <div className="center" style={{ display: "flex", flexDirection: "column", alignItems: "center", width: "92%", margin: "0 auto" }}>
                 {logoImg && (
                     <img
                         src={logoImg}
                         crossOrigin="anonymous"
-                        style={{ maxHeight: "30px", marginBottom: "2px", maxWidth: "70px" }}
+                        style={{ maxHeight: "var(--receipt-logo-height)", marginBottom: "2px", maxWidth: "70px" }}
                         alt="Logo"
                     />
                 )}
@@ -139,7 +169,7 @@ export default function ReceiptContent({ data, store, paymentData, id = "pdf-con
 
             <div className="line"></div>
 
-            <table style={{ fontSize: "11px", marginTop: "10px", width: "92%", margin: "10px auto 0" }}>
+            <table style={{ fontSize: "var(--receipt-item-font-size)", marginTop: "10px", width: "92%", margin: "10px auto 0" }}>
                 <tbody>
                     {items.map((item, idx) => {
                         const pid = `${item.product_id}:${item.variant?.id || 0}`;
@@ -215,7 +245,7 @@ export default function ReceiptContent({ data, store, paymentData, id = "pdf-con
 
             <div className="line"></div>
 
-            <div style={{ fontSize: "9px", margin: "10px auto 0", width: "92%", lineHeight: "1.4" }}>
+            <div style={{ fontSize: "var(--receipt-footer-font-size)", margin: "10px auto 0", width: "92%", lineHeight: "1.4" }}>
                 - Periksalah kembali barang pesanan anda saat pengambilan, kami tidak menerima komplen setelah barang diambil<br />
                 - Apabila pesanan di atas tidak diambil setelah satu bulan, kami tidak bertanggung jawab atas kehilangan/kerusakan barang tersebut
             </div>
