@@ -1027,7 +1027,7 @@ export default function Settings() {
                                         </div>
                                         <strong style={{ fontFamily: getReceiptFontStack(settings.receipt_store_name_font ?? DEFAULT_RECEIPT_PREFERENCES.receipt_store_name_font), fontSize: `${settings.receipt_store_name_font_size ?? DEFAULT_RECEIPT_PREFERENCES.receipt_store_name_font_size}px` }}>{titleCase("MGO STORE")}</strong>
                                     </div>
-                                    <div style={{ width: "92%", margin: "4px auto 0", textAlign: "center", fontSize: `${settings.receipt_store_info_font_size ?? DEFAULT_RECEIPT_PREFERENCES.receipt_store_info_font_size}px` }}>
+                                    <div style={{ width: "100%", margin: "4px auto 0", textAlign: "center", fontSize: `${settings.receipt_store_info_font_size ?? DEFAULT_RECEIPT_PREFERENCES.receipt_store_info_font_size}px` }}>
                                         <div>Spanduk | Banner Kain | Baligho | Stiker One Way | Stiker Outdoor | Backlite | X-Banner | Roll Banner | ID Card | dll</div>
                                         <div>Jl. Garut Bandung No. 123 Kec. Jauh 12345</div>
                                         <div style={{ fontSize: `${settings.receipt_store_phone_font_size ?? DEFAULT_RECEIPT_PREFERENCES.receipt_store_phone_font_size}px` }}>Telp: 08123456789</div>

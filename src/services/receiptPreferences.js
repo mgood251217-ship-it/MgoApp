@@ -1,6 +1,6 @@
 export const DEFAULT_RECEIPT_PREFERENCES = Object.freeze({
     receipt_width_mm: 78,
-    receipt_margin_mm: 5,
+    receipt_margin_mm: 7.72,
     receipt_font_family: "Calibri",
     receipt_font_size: 12,
     receipt_line_height: 1.3,

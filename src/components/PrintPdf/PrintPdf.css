@@ -69,7 +69,7 @@
 .line {
     border-top: 1px dashed #000;
     margin: 4px auto;
-    width: 92%;
+    width: 100%;
 }
 
 .receipt table {
@@ -89,7 +89,7 @@
 }
 
 .receipt .receipt-payment-summary {
-    width: 92%;
+    width: 100%;
     margin: 0 auto;
     font-size: var(--receipt-payment-font-size, 12px);
     font-variant-numeric: tabular-nums;

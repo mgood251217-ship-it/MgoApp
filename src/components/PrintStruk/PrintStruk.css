@@ -69,7 +69,7 @@
 .line {
     border-top: 1px dashed #000;
     margin: 4px auto;
-    width: 92%;
+    width: 100%;
 }
 
 .receipt table {

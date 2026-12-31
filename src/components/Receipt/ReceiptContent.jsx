@@ -127,7 +127,7 @@ export default function ReceiptContent({ data, store, paymentData, id = "pdf-con
 
     return (
         <div id={id} className="receipt" style={receiptStyle}>
-            <div className="center" style={{ display: "flex", flexDirection: "column", alignItems: "center", width: "92%", margin: "0 auto" }}>
+            <div className="center" style={{ display: "flex", flexDirection: "column", alignItems: "center", width: "100%", margin: "0 auto" }}>
                 {logoImg && (
                     <img
                         src={logoImg}
@@ -139,7 +139,7 @@ export default function ReceiptContent({ data, store, paymentData, id = "pdf-con
                 <div style={{ fontFamily: "var(--receipt-store-name-font, 'Brush Script MT', cursive)", fontSize: "var(--receipt-store-name-font-size, 16px)" }}>{storeName}</div>
             </div>
 
-            <table className="center" style={{ fontSize: "var(--receipt-store-info-font-size, 10px)", width: "92%", margin: "0 auto" }}>
+            <table className="center" style={{ fontSize: "var(--receipt-store-info-font-size, 10px)", width: "100%", margin: "0 auto" }}>
                 <tbody>
                     <tr><td>{storeId == 8 || storeId == 25 ? "Print Sublim | Jersey | DTF | Spanduk | Stiker" : "Spanduk | Banner Kain | Baligho | Stiker One Way | Stiker Outdoor | Backlite | X-Banner | Roll Banner | ID Card | dll"}</td></tr>
                     <tr><td>{storeAddress}</td></tr>
@@ -176,7 +176,7 @@ export default function ReceiptContent({ data, store, paymentData, id = "pdf-con
 
             <div className="line"></div>
 
-            <table style={{ fontSize: "var(--receipt-item-font-size)", marginTop: "10px", width: "92%", margin: "10px auto 0" }}>
+            <table style={{ fontSize: "var(--receipt-item-font-size)", marginTop: "10px", width: "100%", margin: "10px auto 0" }}>
                 <tbody>
                     {items.map((item, idx) => {
                         const pid = `${item.product_id}:${item.variant?.id || 0}`;
@@ -211,7 +211,7 @@ export default function ReceiptContent({ data, store, paymentData, id = "pdf-con
                 </tbody>
             </table>
 
-            {note && <div style={{ display: "flex", fontStyle: "italic", width: "92%", margin: "5px auto 0" }}>Catatan: {note}</div>}
+            {note && <div style={{ display: "flex", fontStyle: "italic", width: "100%", margin: "5px auto 0" }}>Catatan: {note}</div>}
 
             <div className="line"></div>
 
@@ -252,12 +252,12 @@ export default function ReceiptContent({ data, store, paymentData, id = "pdf-con
 
             <div className="line"></div>
 
-            <div style={{ fontSize: "var(--receipt-footer-font-size)", margin: "10px auto 0", width: "92%", lineHeight: "1.4" }}>
+            <div style={{ fontSize: "var(--receipt-footer-font-size)", margin: "10px auto 0", width: "100%", lineHeight: "1.4" }}>
                 - Periksalah kembali barang pesanan anda saat pengambilan, kami tidak menerima komplen setelah barang diambil<br />
                 - Apabila pesanan di atas tidak diambil setelah satu bulan, kami tidak bertanggung jawab atas kehilangan/kerusakan barang tersebut
             </div>
 
-            <table style={{ textAlign: "center", fontSize: "var(--receipt-signature-font-size, 11px)", marginTop: "10px", width: "92%", margin: "10px auto 0" }}>
+            <table style={{ textAlign: "center", fontSize: "var(--receipt-signature-font-size, 11px)", marginTop: "10px", width: "100%", margin: "10px auto 0" }}>
                 <tbody>
                     <tr><td>Hormat Kami</td><td>TTD Pemesan</td></tr>
                     <tr>
