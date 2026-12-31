@@ -943,7 +943,7 @@ export default function Settings() {
                 </div>
             ) : (
                 <Form id="formSettings" onSubmit={handleSubmit}>
-                    <div style={{ display: "flex", flexDirection: "column", gap: 32, marginBottom: 16 }}>
+                    <div style={{ display: "flex", flexDirection: "column", gap: 32 }}>
                     <div style={{ background: 'var(--bg-content)', padding: 28, borderRadius: 'var(--radius)', border: '1px solid var(--border)' }}>
                         <h3 style={{ marginTop: 0, color: 'var(--text)' }}>Notifikasi</h3>
                         {[
@@ -963,27 +963,147 @@ export default function Settings() {
                     <div style={{ background: 'var(--bg-content)', padding: 28, borderRadius: 'var(--radius)', border: '1px solid var(--border)' }}>
                         <h3 style={{ marginTop: 0, color: 'var(--text)' }}>Pengaturan Kuintansi</h3>
                         <p style={{ color: 'var(--text-muted)', marginTop: 0 }}>Pengaturan ini berlaku untuk tampilan kuintansi, nota PDF, dan cetak struk. Kosongkan atau reset ke nilai bawaan untuk kembali ke tampilan standar.</p>
-                        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "20px" }}>
-                            <Input label="Lebar kuintansi (mm)" name="receipt_width_mm" type="number" min="58" max="120" value={settings.receipt_width_mm ?? DEFAULT_RECEIPT_PREFERENCES.receipt_width_mm} onChange={e => handleInputChange("receipt_width_mm", e.target.value)} />
-                            <Input label="Margin/Padding (mm)" name="receipt_margin_mm" type="number" min="0" max="20" step="0.5" value={settings.receipt_margin_mm ?? DEFAULT_RECEIPT_PREFERENCES.receipt_margin_mm} onChange={e => handleInputChange("receipt_margin_mm", e.target.value)} />
-                            <Select label="Jenis font" name="receipt_font_family" value={settings.receipt_font_family ?? DEFAULT_RECEIPT_PREFERENCES.receipt_font_family} onChange={e => handleInputChange("receipt_font_family", e.target.value)} options={[
-                                { value: "Calibri", label: "Calibri" },
-                                { value: "Arial", label: "Arial" },
-                                { value: "Courier New", label: "Courier New" },
-                                { value: "Times New Roman", label: "Times New Roman" },
-                                { value: "Verdana", label: "Verdana" }
-                            ]} />
-                            <Input label="Ukuran font utama (px)" name="receipt_font_size" type="number" min="8" max="20" value={settings.receipt_font_size ?? DEFAULT_RECEIPT_PREFERENCES.receipt_font_size} onChange={e => handleInputChange("receipt_font_size", e.target.value)} />
-                            <Input label="Jarak baris" name="receipt_line_height" type="number" min="1" max="2" step="0.1" value={settings.receipt_line_height ?? DEFAULT_RECEIPT_PREFERENCES.receipt_line_height} onChange={e => handleInputChange("receipt_line_height", e.target.value)} />
-                            <Input label="Tinggi logo (px)" name="receipt_logo_height_px" type="number" min="10" max="80" value={settings.receipt_logo_height_px ?? DEFAULT_RECEIPT_PREFERENCES.receipt_logo_height_px} onChange={e => handleInputChange("receipt_logo_height_px", e.target.value)} />
-                            <Input label="Ukuran daftar item (px)" name="receipt_item_font_size" type="number" min="8" max="20" value={settings.receipt_item_font_size ?? DEFAULT_RECEIPT_PREFERENCES.receipt_item_font_size} onChange={e => handleInputChange("receipt_item_font_size", e.target.value)} />
-                            <Input label="Ukuran ringkasan pembayaran (px)" name="receipt_payment_font_size" type="number" min="8" max="20" value={settings.receipt_payment_font_size ?? DEFAULT_RECEIPT_PREFERENCES.receipt_payment_font_size} onChange={e => handleInputChange("receipt_payment_font_size", e.target.value)} />
-                            <Input label="Ukuran catatan/footer (px)" name="receipt_footer_font_size" type="number" min="6" max="16" value={settings.receipt_footer_font_size ?? DEFAULT_RECEIPT_PREFERENCES.receipt_footer_font_size} onChange={e => handleInputChange("receipt_footer_font_size", e.target.value)} />
+                        <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(300px, 340px)", gap: 24, alignItems: "start" }}>
+                            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "20px" }}>
+                                <Input label="Lebar kuintansi (mm)" name="receipt_width_mm" type="number" min="58" max="120" value={settings.receipt_width_mm ?? DEFAULT_RECEIPT_PREFERENCES.receipt_width_mm} onChange={e => handleInputChange("receipt_width_mm", e.target.value)} />
+                                <Input label="Margin/Padding (mm)" name="receipt_margin_mm" type="number" min="0" max="20" step="0.5" value={settings.receipt_margin_mm ?? DEFAULT_RECEIPT_PREFERENCES.receipt_margin_mm} onChange={e => handleInputChange("receipt_margin_mm", e.target.value)} />
+                                <Select label="Jenis font" name="receipt_font_family" value={settings.receipt_font_family ?? DEFAULT_RECEIPT_PREFERENCES.receipt_font_family} onChange={e => handleInputChange("receipt_font_family", e.target.value)} options={[
+                                    { value: "Calibri", label: "Calibri" },
+                                    { value: "Arial", label: "Arial" },
+                                    { value: "Courier New", label: "Courier New" },
+                                    { value: "Times New Roman", label: "Times New Roman" },
+                                    { value: "Verdana", label: "Verdana" }
+                                ]} />
+                                <Input label="Ukuran font utama (px)" name="receipt_font_size" type="number" min="8" max="20" value={settings.receipt_font_size ?? DEFAULT_RECEIPT_PREFERENCES.receipt_font_size} onChange={e => handleInputChange("receipt_font_size", e.target.value)} />
+                                <Input label="Jarak baris" name="receipt_line_height" type="number" min="1" max="2" step="0.1" value={settings.receipt_line_height ?? DEFAULT_RECEIPT_PREFERENCES.receipt_line_height} onChange={e => handleInputChange("receipt_line_height", e.target.value)} />
+                                <Input label="Tinggi logo (px)" name="receipt_logo_height_px" type="number" min="10" max="80" value={settings.receipt_logo_height_px ?? DEFAULT_RECEIPT_PREFERENCES.receipt_logo_height_px} onChange={e => handleInputChange("receipt_logo_height_px", e.target.value)} />
+                                <Input label="Ukuran daftar item (px)" name="receipt_item_font_size" type="number" min="8" max="20" value={settings.receipt_item_font_size ?? DEFAULT_RECEIPT_PREFERENCES.receipt_item_font_size} onChange={e => handleInputChange("receipt_item_font_size", e.target.value)} />
+                                <Input label="Ukuran ringkasan pembayaran (px)" name="receipt_payment_font_size" type="number" min="8" max="20" value={settings.receipt_payment_font_size ?? DEFAULT_RECEIPT_PREFERENCES.receipt_payment_font_size} onChange={e => handleInputChange("receipt_payment_font_size", e.target.value)} />
+                                <Input label="Ukuran catatan/footer (px)" name="receipt_footer_font_size" type="number" min="6" max="16" value={settings.receipt_footer_font_size ?? DEFAULT_RECEIPT_PREFERENCES.receipt_footer_font_size} onChange={e => handleInputChange("receipt_footer_font_size", e.target.value)} />
+                                <Button type="button" variant="secondary" icon={<Icon name="refresh" />} style={{ alignSelf: "end" }} onClick={() => setSettings(prev => ({ ...prev, ...DEFAULT_RECEIPT_PREFERENCES }))}>
+                                    Kembalikan Kuintansi ke Default
+                                </Button>
+                            </div>
+                            <div style={{ position: "sticky", top: 16, alignSelf: "start", marginTop: "-38px" }}>
+                                <div style={{ color: "var(--text)", fontWeight: 600, marginBottom: 12 }}>Preview Kuintansi</div>
+                                <div style={{ display: "flex", justifyContent: "center", padding: 16, borderRadius: "var(--radius)", border: "1px dashed var(--border)", background: "var(--bg-background)", maxHeight: "620px", overflow: "auto" }}>
+                                <div
+                                    style={{
+                                        width: `${settings.receipt_width_mm ?? DEFAULT_RECEIPT_PREFERENCES.receipt_width_mm}mm`,
+                                        maxWidth: "100%",
+                                        boxSizing: "border-box",
+                                        padding: `${settings.receipt_margin_mm ?? DEFAULT_RECEIPT_PREFERENCES.receipt_margin_mm}mm`,
+                                        background: "#fff",
+                                        color: "#000",
+                                        fontFamily: settings.receipt_font_family ?? DEFAULT_RECEIPT_PREFERENCES.receipt_font_family,
+                                        fontSize: `${settings.receipt_font_size ?? DEFAULT_RECEIPT_PREFERENCES.receipt_font_size}px`,
+                                        lineHeight: settings.receipt_line_height ?? DEFAULT_RECEIPT_PREFERENCES.receipt_line_height,
+                                        boxShadow: "0 4px 16px rgba(0,0,0,.18)"
+                                    }}
+                                >
+                                    <div style={{ textAlign: "center" }}>
+                                        <div
+                                            style={{
+                                                height: `${settings.receipt_logo_height_px ?? DEFAULT_RECEIPT_PREFERENCES.receipt_logo_height_px}px`,
+                                                width: 70,
+                                                margin: "0 auto 4px",
+                                                display: "flex",
+                                                alignItems: "center",
+                                                justifyContent: "center",
+                                                background: "#eef2f7",
+                                                color: "#64748b",
+                                                fontSize: 9
+                                            }}
+                                        >
+                                            LOGO
+                                        </div>
+                                        <strong>MGO STORE</strong>
+                                    </div>
+                                    <div style={{ width: "92%", margin: "4px auto 0", textAlign: "center", fontSize: 10 }}>
+                                        <div>Spanduk | Banner Kain | Baligho | Stiker One Way | Stiker Outdoor | Backlite | X-Banner | Roll Banner | ID Card | dll</div>
+                                        <div>Jl. Garut Bandung No. 123 Kec. Jauh 12345</div>
+                                        <div style={{ fontSize: 12 }}>Telp: 08123456789</div>
+                                    </div>
+                                    <div style={{ borderTop: "1px dashed #000", margin: "8px 0" }} />
+                                    <div style={{ display: "grid", gridTemplateColumns: "80% 20%", marginBottom: 8 }}>
+                                        <div>
+                                            <div>Tanggal&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;: 31/12/2026</div>
+                                            <div>Kepada Yth&nbsp;: Budi Santoso</div>
+                                            <div>Nota No.&nbsp;&nbsp;&nbsp;&nbsp;: INV-001</div>
+                                            <div>Deadline&nbsp;&nbsp;&nbsp;&nbsp;: 02/01/2027</div>
+                                            <div>Operator&nbsp;&nbsp;&nbsp;&nbsp;: AD</div>
+                                        </div>
+                                        <div style={{ display: "flex", alignItems: "center", justifyContent: "center" }}>
+                                            <div
+                                                style={{
+                                                    transform: "rotate(270deg)",
+                                                    fontWeight: "bold",
+                                                    fontSize: 15,
+                                                    lineHeight: "90%",
+                                                    whiteSpace: "nowrap"
+                                                }}
+                                            >
+                                                BELUM<br />LUNAS
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div style={{ borderTop: "1px dashed #000", margin: "8px 0" }} />
+                                    <div
+                                        style={{
+                                            display: "grid",
+                                            gridTemplateColumns: "45% 20% 35%",
+                                            fontSize: `${settings.receipt_item_font_size ?? DEFAULT_RECEIPT_PREFERENCES.receipt_item_font_size}px`
+                                        }}
+                                    >
+                                        <span>FX250</span>
+                                        <span>2x1</span>
+                                        <strong style={{ textAlign: "right" }}>Rp30.000</strong>
+                                    </div>
+                                    <div style={{ borderBottom: "1px solid #000", marginTop: 2, paddingBottom: 4, fontSize: `${settings.receipt_item_font_size ?? DEFAULT_RECEIPT_PREFERENCES.receipt_item_font_size}px` }}>
+                                        1 x Rp30.000
+                                    </div>
+                                    <div style={{ borderTop: "1px dashed #000", margin: "8px 0" }} />
+                                    <div
+                                        style={{
+                                            textAlign: "right",
+                                            fontSize: `${settings.receipt_payment_font_size ?? DEFAULT_RECEIPT_PREFERENCES.receipt_payment_font_size}px`
+                                        }}
+                                    >
+                                        <strong>TOTAL: Rp30.000</strong><br />
+                                        Uang Muka: Rp20.000<br />
+                                        Sisa: Rp10.000
+                                    </div>
+                                    <div
+                                        style={{
+                                            marginTop: 12,
+                                            fontSize: `${settings.receipt_footer_font_size ?? DEFAULT_RECEIPT_PREFERENCES.receipt_footer_font_size}px`
+                                        }}
+                                    >
+                                        - Periksalah kembali barang pesanan anda saat pengambilan, kami tidak menerima komplen setelah barang diambil<br />
+                                        - Apabila pesanan di atas tidak diambil setelah satu bulan, kami tidak bertanggung jawab atas kehilangan/kerusakan barang tersebut
+                                    </div>
+                                    <div
+                                        style={{
+                                            display: "grid",
+                                            gridTemplateColumns: "1fr 1fr",
+                                            textAlign: "center",
+                                            marginTop: 12,
+                                            fontSize: 11
+                                        }}
+                                    >
+                                        <div>Hormat Kami</div>
+                                        <div>TTD Pemesan</div>
+                                        <div style={{ height: 60, display: "flex", alignItems: "end", justifyContent: "center" }}>
+                                            <div style={{ borderTop: "1px solid #000", width: "70%", marginBottom: 4 }} />
+                                        </div>
+                                        <div style={{ height: 60, display: "flex", alignItems: "end", justifyContent: "center" }}>
+                                            <div style={{ borderTop: "1px solid #000", width: "70%", marginBottom: 4 }} />
+                                        </div>
+                                    </div>
+                                </div>
+                                </div>
+                            </div>
                         </div>
-                        <Button type="button" variant="secondary" icon={<Icon name="refresh" />} style={{ marginTop: 20 }} onClick={() => setSettings(prev => ({ ...prev, ...DEFAULT_RECEIPT_PREFERENCES }))}>
-                            Kembalikan Kuintansi ke Default
-                        </Button>
-                    </div>
                     </div>
                     
                     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: "32px", alignItems: "start" }}>
@@ -1119,6 +1239,7 @@ export default function Settings() {
 
                         {renderColorSettingsCard()}
                         
+                    </div>
                     </div>
 
                     <div style={{ display: "flex", justifyContent: "flex-end", gap: "16px", marginTop: "16px", paddingBottom: "24px", flexWrap: "wrap" }}>
