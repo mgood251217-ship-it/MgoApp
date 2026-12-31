@@ -30,6 +30,12 @@ export default function Pelunasan() {
         total_transaksi: 0
     });
 
+    const formatOptionalTime = (value) => {
+        if (!value || value === "-") return "-";
+        const date = new Date(value);
+        return Number.isNaN(date.getTime()) ? "-" : formatTime(value);
+    };
+
     const applyPelunasanData = (res) => {
         const rawData = res?.pelunasan?.data || [];
         const filteredData = rawData.filter(item => item.status_label === "PELUNASAN");
@@ -140,7 +146,7 @@ export default function Pelunasan() {
         { 
             key: "dp_date", 
             title: "Tanggal DP",
-            render: (row) => <span style={{ color: "var(--text-muted)", fontSize: "12px" }}>{formatTime(row.dp_date) || '-'}</span>
+            render: (row) => <span style={{ color: "var(--text-muted)", fontSize: "12px" }}>{formatOptionalTime(row.dp_date)}</span>
         },
         { 
             key: "nominal", 
@@ -159,7 +165,7 @@ export default function Pelunasan() {
         { 
             key: "payment_date", 
             title: "Tanggal Pelunasan",
-            render: (row) => <span style={{ color: "var(--text)", fontSize: "12px" }}>{formatTime(row.payment_date)}</span>
+            render: (row) => <span style={{ color: "var(--text)", fontSize: "12px" }}>{formatOptionalTime(row.payment_date)}</span>
         }
     ], []);
 
