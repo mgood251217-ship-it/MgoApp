@@ -977,9 +977,22 @@ export default function Settings() {
                                 <Input label="Ukuran font utama (px)" name="receipt_font_size" type="number" min="8" max="20" value={settings.receipt_font_size ?? DEFAULT_RECEIPT_PREFERENCES.receipt_font_size} onChange={e => handleInputChange("receipt_font_size", e.target.value)} />
                                 <Input label="Jarak baris" name="receipt_line_height" type="number" min="1" max="2" step="0.1" value={settings.receipt_line_height ?? DEFAULT_RECEIPT_PREFERENCES.receipt_line_height} onChange={e => handleInputChange("receipt_line_height", e.target.value)} />
                                 <Input label="Tinggi logo (px)" name="receipt_logo_height_px" type="number" min="10" max="80" value={settings.receipt_logo_height_px ?? DEFAULT_RECEIPT_PREFERENCES.receipt_logo_height_px} onChange={e => handleInputChange("receipt_logo_height_px", e.target.value)} />
+                                <Select label="Font nama toko" name="receipt_store_name_font" value={settings.receipt_store_name_font ?? DEFAULT_RECEIPT_PREFERENCES.receipt_store_name_font} onChange={e => handleInputChange("receipt_store_name_font", e.target.value)} options={[
+                                    { value: "Brush Script MT", label: "Brush Script MT" },
+                                    { value: "Calibri", label: "Calibri" },
+                                    { value: "Arial", label: "Arial" },
+                                    { value: "Courier New", label: "Courier New" },
+                                    { value: "Times New Roman", label: "Times New Roman" }
+                                ]} />
+                                <Input label="Ukuran nama toko (px)" name="receipt_store_name_font_size" type="number" min="10" max="30" value={settings.receipt_store_name_font_size ?? DEFAULT_RECEIPT_PREFERENCES.receipt_store_name_font_size} onChange={e => handleInputChange("receipt_store_name_font_size", e.target.value)} />
+                                <Input label="Ukuran info toko (px)" name="receipt_store_info_font_size" type="number" min="8" max="16" value={settings.receipt_store_info_font_size ?? DEFAULT_RECEIPT_PREFERENCES.receipt_store_info_font_size} onChange={e => handleInputChange("receipt_store_info_font_size", e.target.value)} />
+                                <Input label="Ukuran nomor telepon (px)" name="receipt_store_phone_font_size" type="number" min="8" max="16" value={settings.receipt_store_phone_font_size ?? DEFAULT_RECEIPT_PREFERENCES.receipt_store_phone_font_size} onChange={e => handleInputChange("receipt_store_phone_font_size", e.target.value)} />
+                                <Input label="Ukuran detail nota (px)" name="receipt_details_font_size" type="number" min="8" max="20" value={settings.receipt_details_font_size ?? DEFAULT_RECEIPT_PREFERENCES.receipt_details_font_size} onChange={e => handleInputChange("receipt_details_font_size", e.target.value)} />
+                                <Input label="Ukuran status lunas (px)" name="receipt_status_font_size" type="number" min="8" max="20" value={settings.receipt_status_font_size ?? DEFAULT_RECEIPT_PREFERENCES.receipt_status_font_size} onChange={e => handleInputChange("receipt_status_font_size", e.target.value)} />
                                 <Input label="Ukuran daftar item (px)" name="receipt_item_font_size" type="number" min="8" max="20" value={settings.receipt_item_font_size ?? DEFAULT_RECEIPT_PREFERENCES.receipt_item_font_size} onChange={e => handleInputChange("receipt_item_font_size", e.target.value)} />
                                 <Input label="Ukuran ringkasan pembayaran (px)" name="receipt_payment_font_size" type="number" min="8" max="20" value={settings.receipt_payment_font_size ?? DEFAULT_RECEIPT_PREFERENCES.receipt_payment_font_size} onChange={e => handleInputChange("receipt_payment_font_size", e.target.value)} />
                                 <Input label="Ukuran catatan/footer (px)" name="receipt_footer_font_size" type="number" min="6" max="16" value={settings.receipt_footer_font_size ?? DEFAULT_RECEIPT_PREFERENCES.receipt_footer_font_size} onChange={e => handleInputChange("receipt_footer_font_size", e.target.value)} />
+                                <Input label="Ukuran tanda tangan (px)" name="receipt_signature_font_size" type="number" min="8" max="16" value={settings.receipt_signature_font_size ?? DEFAULT_RECEIPT_PREFERENCES.receipt_signature_font_size} onChange={e => handleInputChange("receipt_signature_font_size", e.target.value)} />
                                 <Button type="button" variant="secondary" icon={<Icon name="refresh" />} style={{ alignSelf: "end" }} onClick={() => setSettings(prev => ({ ...prev, ...DEFAULT_RECEIPT_PREFERENCES }))}>
                                     Kembalikan Kuintansi ke Default
                                 </Button>
@@ -1017,15 +1030,15 @@ export default function Settings() {
                                         >
                                             LOGO
                                         </div>
-                                        <strong>MGO STORE</strong>
+                                        <strong style={{ fontFamily: settings.receipt_store_name_font ?? DEFAULT_RECEIPT_PREFERENCES.receipt_store_name_font, fontSize: `${settings.receipt_store_name_font_size ?? DEFAULT_RECEIPT_PREFERENCES.receipt_store_name_font_size}px` }}>MGO STORE</strong>
                                     </div>
-                                    <div style={{ width: "92%", margin: "4px auto 0", textAlign: "center", fontSize: 10 }}>
+                                    <div style={{ width: "92%", margin: "4px auto 0", textAlign: "center", fontSize: `${settings.receipt_store_info_font_size ?? DEFAULT_RECEIPT_PREFERENCES.receipt_store_info_font_size}px` }}>
                                         <div>Spanduk | Banner Kain | Baligho | Stiker One Way | Stiker Outdoor | Backlite | X-Banner | Roll Banner | ID Card | dll</div>
                                         <div>Jl. Garut Bandung No. 123 Kec. Jauh 12345</div>
-                                        <div style={{ fontSize: 12 }}>Telp: 08123456789</div>
+                                        <div style={{ fontSize: `${settings.receipt_store_phone_font_size ?? DEFAULT_RECEIPT_PREFERENCES.receipt_store_phone_font_size}px` }}>Telp: 08123456789</div>
                                     </div>
                                     <div style={{ borderTop: "1px dashed #000", margin: "8px 0" }} />
-                                    <div style={{ display: "grid", gridTemplateColumns: "80% 20%", marginBottom: 8 }}>
+                                    <div style={{ display: "grid", gridTemplateColumns: "80% 20%", marginBottom: 8, fontSize: `${settings.receipt_details_font_size ?? DEFAULT_RECEIPT_PREFERENCES.receipt_details_font_size}px` }}>
                                         <div>
                                             <div>Tanggal&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;: 31/12/2026</div>
                                             <div>Kepada Yth&nbsp;: Budi Santoso</div>
@@ -1038,7 +1051,7 @@ export default function Settings() {
                                                 style={{
                                                     transform: "rotate(270deg)",
                                                     fontWeight: "bold",
-                                                    fontSize: 15,
+                                                    fontSize: `${settings.receipt_status_font_size ?? DEFAULT_RECEIPT_PREFERENCES.receipt_status_font_size}px`,
                                                     lineHeight: "90%",
                                                     whiteSpace: "nowrap"
                                                 }}
@@ -1088,7 +1101,7 @@ export default function Settings() {
                                             gridTemplateColumns: "1fr 1fr",
                                             textAlign: "center",
                                             marginTop: 12,
-                                            fontSize: 11
+                                            fontSize: `${settings.receipt_signature_font_size ?? DEFAULT_RECEIPT_PREFERENCES.receipt_signature_font_size}px`
                                         }}
                                     >
                                         <div>Hormat Kami</div>

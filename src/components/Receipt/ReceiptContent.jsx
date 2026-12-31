@@ -113,9 +113,16 @@ export default function ReceiptContent({ data, store, paymentData, id = "pdf-con
         "--receipt-font-size": `${receiptPreferences.receipt_font_size}px`,
         "--receipt-line-height": receiptPreferences.receipt_line_height,
         "--receipt-logo-height": `${receiptPreferences.receipt_logo_height_px}px`,
+        "--receipt-store-name-font": receiptPreferences.receipt_store_name_font,
+        "--receipt-store-name-font-size": `${receiptPreferences.receipt_store_name_font_size}px`,
+        "--receipt-store-info-font-size": `${receiptPreferences.receipt_store_info_font_size}px`,
+        "--receipt-store-phone-font-size": `${receiptPreferences.receipt_store_phone_font_size}px`,
+        "--receipt-details-font-size": `${receiptPreferences.receipt_details_font_size}px`,
+        "--receipt-status-font-size": `${receiptPreferences.receipt_status_font_size}px`,
         "--receipt-item-font-size": `${receiptPreferences.receipt_item_font_size}px`,
         "--receipt-payment-font-size": `${receiptPreferences.receipt_payment_font_size}px`,
-        "--receipt-footer-font-size": `${receiptPreferences.receipt_footer_font_size}px`
+        "--receipt-footer-font-size": `${receiptPreferences.receipt_footer_font_size}px`,
+        "--receipt-signature-font-size": `${receiptPreferences.receipt_signature_font_size}px`
     };
 
     return (
@@ -129,14 +136,14 @@ export default function ReceiptContent({ data, store, paymentData, id = "pdf-con
                         alt="Logo"
                     />
                 )}
-                <div style={{ fontFamily: "'Brush Script MT', cursive", fontSize: "16px" }}>{storeName}</div>
+                <div style={{ fontFamily: "var(--receipt-store-name-font, 'Brush Script MT', cursive)", fontSize: "var(--receipt-store-name-font-size, 16px)" }}>{storeName}</div>
             </div>
 
-            <table className="center" style={{ fontSize: "10px", width: "92%", margin: "0 auto" }}>
+            <table className="center" style={{ fontSize: "var(--receipt-store-info-font-size, 10px)", width: "92%", margin: "0 auto" }}>
                 <tbody>
                     <tr><td>{storeId == 8 || storeId == 25 ? "Print Sublim | Jersey | DTF | Spanduk | Stiker" : "Spanduk | Banner Kain | Baligho | Stiker One Way | Stiker Outdoor | Backlite | X-Banner | Roll Banner | ID Card | dll"}</td></tr>
                     <tr><td>{storeAddress}</td></tr>
-                    <tr><td style={{ fontSize: "12px" }}>Telp: {storePhone}</td></tr>
+                    <tr><td style={{ fontSize: "var(--receipt-store-phone-font-size, 12px)" }}>Telp: {storePhone}</td></tr>
                 </tbody>
             </table>
 
@@ -146,7 +153,7 @@ export default function ReceiptContent({ data, store, paymentData, id = "pdf-con
                 <tbody>
                     <tr>
                         <td style={{ width: "80%", verticalAlign: "top" }}>
-                            <table style={{ width: "90%", margin: "0 auto", fontSize: "13px" }}>
+                            <table style={{ width: "90%", margin: "0 auto", fontSize: "var(--receipt-details-font-size, 13px)" }}>
                                 <tbody>
                                     <tr><td width="35%">Tanggal</td><td>: {formatTime(orderData.date)}</td></tr>
                                     <tr><td>Kepada Yth</td><td>: {orderData.customer_name}</td></tr>
@@ -157,7 +164,7 @@ export default function ReceiptContent({ data, store, paymentData, id = "pdf-con
                             </table>
                         </td>
                         <td style={{ width: "20%", textAlign: "center", verticalAlign: "middle", padding: 0 }}>
-                            <div style={{ transform: "rotate(270deg)", fontWeight: "bold", lineHeight: "90%", fontSize: "15px" }}>
+                            <div style={{ transform: "rotate(270deg)", fontWeight: "bold", lineHeight: "90%", fontSize: "var(--receipt-status-font-size, 15px)" }}>
                                 <span>
                                     {adaLunas ? "LUNAS" : <>BELUM<br />{adaPembayaran ? "LUNAS" : "DP"}</>}
                                 </span>
@@ -250,7 +257,7 @@ export default function ReceiptContent({ data, store, paymentData, id = "pdf-con
                 - Apabila pesanan di atas tidak diambil setelah satu bulan, kami tidak bertanggung jawab atas kehilangan/kerusakan barang tersebut
             </div>
 
-            <table style={{ textAlign: "center", fontSize: "11px", marginTop: "10px", width: "92%", margin: "10px auto 0" }}>
+            <table style={{ textAlign: "center", fontSize: "var(--receipt-signature-font-size, 11px)", marginTop: "10px", width: "92%", margin: "10px auto 0" }}>
                 <tbody>
                     <tr><td>Hormat Kami</td><td>TTD Pemesan</td></tr>
                     <tr>
