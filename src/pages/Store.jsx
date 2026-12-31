@@ -56,6 +56,7 @@ const productionSections = ['OUTDOOR', 'INDOOR', 'DTF', 'SUBLIM', 'ENGRAVE'];
 
 const passwordError = (password) => {
     if (!password) return "";
+    if (/\s/.test(password)) return "Password tidak boleh mengandung spasi atau whitespace.";
     if (password.length < 8) return "Password minimal 8 karakter.";
     if (!/[a-z]/.test(password)) return "Password harus memiliki huruf kecil.";
     if (!/[A-Z]/.test(password)) return "Password harus memiliki huruf besar.";
