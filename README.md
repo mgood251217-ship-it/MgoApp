@@ -3,6 +3,7 @@
   <p><b>Aplikasi Kasir Desktop Modern, Ultra-Ringan & Realtime</b></p>
   
   ![Windows](https://img.shields.io/badge/Windows_10+-0078D6?style=for-the-badge&logo=microsoft&logoColor=white)
+  ![macOS](https://img.shields.io/badge/macOS-000000?style=for-the-badge&logo=apple&logoColor=white)
   ![Tauri](https://img.shields.io/badge/Tauri-24C8DB?style=for-the-badge&logo=tauri&logoColor=white)
   ![React](https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)
   ![Vite](https://img.shields.io/badge/Vite-B73BFE?style=for-the-badge&logo=vite&logoColor=FFD62E)
@@ -41,9 +42,9 @@ Notifikasi desktop muncul melalui sistem operasi ketika MGO tidak aktif atau dim
 
 Sebelum mencoba installer desktop, upload perubahan CORS `MgoApi/src/config/env.js` dan restart proses Express di server. Origin Tauri (`http://tauri.localhost`, `https://tauri.localhost`, `tauri://localhost`) sudah ditambahkan pada konfigurasi Express.
 
-Updater membaca metadata dari Express tanpa login. Sumber default ada di `MgoApi/src/controllers/version.json`; `APP_VERSION_FILE` boleh menunjuk file metadata lain yang dapat dibaca Express. Selama aplikasi lama masih memakai PHP, samakan isinya dengan `MgoAll/admin/controllers/version.json`. Metadata memakai `download_url` untuk EXE, `download_url_mobile` untuk APK, dan `download_url_linux` untuk DEB. Platform tanpa installer yang sesuai tidak ditawari update. Versi/minimum/catatan khusus Android dapat memakai akhiran `_mobile`, dan Linux memakai `_linux`; `force_update` atau versi minimum menentukan update wajib.
+Updater membaca metadata dari Express tanpa login. Sumber default ada di `MgoApi/src/config/version.json`; `APP_VERSION_FILE` boleh menunjuk file metadata lain yang dapat dibaca Express. Selama aplikasi lama masih memakai PHP, samakan isinya dengan `MgoAll/admin/controllers/version.json`. Metadata memakai `download_url` untuk EXE, `download_url_mobile` untuk APK, `download_url_linux` untuk DEB, dan `download_url_macos` untuk DMG. Platform tanpa installer yang sesuai tidak ditawari update. Versi/minimum/catatan khusus Android dapat memakai akhiran `_mobile`, Linux memakai `_linux`, dan macOS memakai `_macos`; `force_update` atau versi minimum menentukan update wajib.
 
-Build GitHub Windows, Android, dan Linux selalu memakai Express. URL dapat diganti melalui repository variable `VITE_EXPRESS_API_URL` (default `https://api.mgood.my.id/api/`), serta `VITE_UPLOAD_URL` untuk gambar (default `https://mgood.my.id/uploads`).
+Build GitHub Windows, Android, Linux, dan macOS selalu memakai Express. URL dapat diganti melalui repository variable `VITE_EXPRESS_API_URL` (default `https://api.mgood.my.id/api/`), serta `VITE_UPLOAD_URL` untuk gambar (default `https://mgood.my.id/uploads`).
 
 
 Pengaturan aplikasi juga terpisah di folder data aplikasi: `npm run dev` (debug) memakai `settings.development.json`, sedangkan installer `npm run dist` (release) tetap memakai `settings.json`. Pengaturan produksi lama tetap tersedia; development mulai dengan pengaturan default. Build dengan opsi `--debug` juga memakai pengaturan development.
@@ -56,7 +57,7 @@ Setelah perubahan masuk ke branch utama GitHub:
 2. Buka **Actions > Build Windows EXE > Run workflow**.
 3. Setelah selesai, unduh artifact **MgoDesktop-windows-x64** dan ekstrak installer `*-setup.exe`.
 
-Workflow memakai runner Windows dan konfigurasi NSIS MGO yang sama dengan build lokal. Hasilnya berupa artifact; untuk distribusi/update, unggah installer ke release lalu sesuaikan `download_url` dan versi pada `MgoApi/src/controllers/version.json`.
+Workflow memakai runner Windows dan konfigurasi NSIS MGO yang sama dengan build lokal. Hasilnya berupa artifact; untuk distribusi/update, unggah installer ke release lalu sesuaikan `download_url` dan versi pada `MgoApi/src/config/version.json`.
 
 ## Build Android di GitHub
 
@@ -92,11 +93,29 @@ Siapkan `.env.production` seperti petunjuk konfigurasi server di atas. Paket ter
 
 Dari Windows, gunakan GitHub **Actions > Build Linux DEB > Run workflow**. Isi repository variable `VITE_EXPRESS_API_URL` sekali dengan URL produksi. Unduh paket dari artifact `MgoDesktop-linux-amd64`; workflow ini tidak memublikasikan release.
 
-Untuk update, unggah `.deb` hasil build ke release, lalu isi `version_linux`, `min_required_version_linux`, dan `download_url_linux` di `MgoApi/src/controllers/version.json`. Contoh nama aset: `MgoDesktop_2.1.5_amd64.deb`. Biarkan kolom Linux `null` sebelum paket tersedia. Tautan Windows dan Android tetap memakai kolom yang sudah ada.
+Untuk update, unggah `.deb` hasil build ke release, lalu isi `version_linux`, `min_required_version_linux`, dan `download_url_linux` di `MgoApi/src/config/version.json`. Contoh nama aset: `MgoDesktop_2.1.5_amd64.deb`. Biarkan kolom Linux `null` sebelum paket tersedia. Tautan Windows dan Android tetap memakai kolom yang sudah ada.
 
 Saat update, MGO mengunduh `.deb`, meminta sandi administrator melalui polkit, lalu menunggu pemasangan selesai. Jika dibatalkan atau gagal, aplikasi tetap terbuka untuk mencoba lagi. Setelah berhasil, buka kembali MGO.
 
 Backup Linux berada di `~/.local/share/id.mgo.desktop/DataBackup/` (mengikuti `XDG_DATA_HOME` jika diatur). Untuk folder produksi LAN, mount share terlebih dahulu lalu pilih path Linux seperti `/mnt/produksi`; ikon status folder Explorer hanya berlaku pada Windows.
+
+## macOS (.dmg)
+
+Build macOS dilakukan oleh GitHub Actions pada runner `macos-latest` dan menghasilkan DMG universal untuk Intel x64 serta Apple Silicon arm64:
+
+```bash
+npm ci
+rustup target add x86_64-apple-darwin aarch64-apple-darwin
+npm run dist:mac
+```
+
+Siapkan `.env.production` seperti petunjuk konfigurasi server di atas. DMG tersedia di `src-tauri/target/universal-apple-darwin/release/bundle/dmg/`.
+
+Dari GitHub, buka **Actions > Build macOS DMG > Run workflow**. Isi repository variable `VITE_EXPRESS_API_URL` sekali dengan URL produksi. Unduh DMG dari artifact `MgoDesktop-macos-universal`; workflow ini tidak memublikasikan release.
+
+Untuk update, unggah `.dmg` hasil build ke release, lalu isi `version_macos`, `min_required_version_macos`, dan `download_url_macos` di `MgoApi/src/config/version.json`. Contoh nama aset: `MgoDesktop_2.2.0_universal.dmg`. Biarkan `download_url_macos` `null` sebelum DMG tersedia.
+
+DMG hasil workflow belum ditandatangani/notarisasi Apple. Pada macOS, pengguna mungkin perlu membuka melalui **Control-click > Open** lalu mengizinkan aplikasi dari developer yang tidak dikenali. Untuk distribusi umum tanpa peringatan Gatekeeper, perlu Apple Developer ID certificate, notarization, dan stapling.
 
 ## ✨ Fitur Unggulan
 - 🛒 **Transaksi Full Fitur:** Sistem manajemen kasir super lengkap untuk menangani berbagai skenario transaksi.
@@ -112,7 +131,7 @@ Backup Linux berada di `~/.local/share/id.mgo.desktop/DataBackup/` (mengikuti `X
 
 ## 💻 Persyaratan Sistem
 Untuk menjamin kelancaran performa *realtime* dan efisiensi tingkat tinggi, perangkat keras yang dibutuhkan sangat minimal:
-- **Sistem Operasi:** **Windows 10** atau yang lebih baru; **Ubuntu 22.04+ / Debian 12+ (amd64)** untuk paket `.deb`.
+- **Sistem Operasi:** **Windows 10** atau yang lebih baru; **Ubuntu 22.04+ / Debian 12+ (amd64)** untuk paket `.deb`; **macOS Intel/Apple Silicon** untuk DMG universal.
 - **RAM:** Minimal **4 GB** (sangat hemat memori).
 
 ## 🛠️ Teknologi Inti
