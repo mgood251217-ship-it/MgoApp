@@ -16,6 +16,7 @@ import { tauriApi } from "../lib/tauriApi";
 import { isWindows } from "../services/platform";
 import { notificationPreferences } from '../services/notificationPreferences';
 import { DEFAULT_RECEIPT_PREFERENCES, RECEIPT_FONT_OPTIONS, RECEIPT_STORE_FONT_OPTIONS, getReceiptFontStack } from "../services/receiptPreferences";
+import { formatTime, titleCase } from "../services/helpers";
 
 const PATH_FIELDS = [
     { key: "path_indoor", label: "Path Indoor" },
@@ -1024,7 +1025,7 @@ export default function Settings() {
                                         >
                                             LOGO
                                         </div>
-                                        <strong style={{ fontFamily: getReceiptFontStack(settings.receipt_store_name_font ?? DEFAULT_RECEIPT_PREFERENCES.receipt_store_name_font), fontSize: `${settings.receipt_store_name_font_size ?? DEFAULT_RECEIPT_PREFERENCES.receipt_store_name_font_size}px` }}>MGO STORE</strong>
+                                        <strong style={{ fontFamily: getReceiptFontStack(settings.receipt_store_name_font ?? DEFAULT_RECEIPT_PREFERENCES.receipt_store_name_font), fontSize: `${settings.receipt_store_name_font_size ?? DEFAULT_RECEIPT_PREFERENCES.receipt_store_name_font_size}px` }}>{titleCase("MGO STORE")}</strong>
                                     </div>
                                     <div style={{ width: "92%", margin: "4px auto 0", textAlign: "center", fontSize: `${settings.receipt_store_info_font_size ?? DEFAULT_RECEIPT_PREFERENCES.receipt_store_info_font_size}px` }}>
                                         <div>Spanduk | Banner Kain | Baligho | Stiker One Way | Stiker Outdoor | Backlite | X-Banner | Roll Banner | ID Card | dll</div>
@@ -1034,10 +1035,10 @@ export default function Settings() {
                                     <div style={{ borderTop: "1px dashed #000", margin: "8px 0" }} />
                                     <div style={{ display: "grid", gridTemplateColumns: "80% 20%", marginBottom: 8, fontSize: `${settings.receipt_details_font_size ?? DEFAULT_RECEIPT_PREFERENCES.receipt_details_font_size}px` }}>
                                         <div>
-                                            <div>Tanggal&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;: 31/12/2026</div>
+                                            <div>Tanggal&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;: {formatTime("2026-12-31T08:30:00")}</div>
                                             <div>Kepada Yth&nbsp;: Budi Santoso</div>
                                             <div>Nota No.&nbsp;&nbsp;&nbsp;&nbsp;: INV-001</div>
-                                            <div>Deadline&nbsp;&nbsp;&nbsp;&nbsp;: 02/01/2027</div>
+                                            <div>Deadline&nbsp;&nbsp;&nbsp;&nbsp;: {formatTime("2027-01-02T17:00:00")}</div>
                                             <div>Operator&nbsp;&nbsp;&nbsp;&nbsp;: AD</div>
                                         </div>
                                         <div style={{ display: "flex", alignItems: "center", justifyContent: "center" }}>
