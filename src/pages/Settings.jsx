@@ -15,7 +15,7 @@ import { canBackupOrders, getOrderBackupState, getPaymentBackupState, subscribeO
 import { tauriApi } from "../lib/tauriApi";
 import { isWindows } from "../services/platform";
 import { notificationPreferences } from '../services/notificationPreferences';
-import { DEFAULT_RECEIPT_PREFERENCES } from "../services/receiptPreferences";
+import { DEFAULT_RECEIPT_PREFERENCES, RECEIPT_FONT_OPTIONS, RECEIPT_STORE_FONT_OPTIONS, getReceiptFontStack } from "../services/receiptPreferences";
 
 const PATH_FIELDS = [
     { key: "path_indoor", label: "Path Indoor" },
@@ -973,23 +973,11 @@ export default function Settings() {
                             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "20px" }}>
                                 <Input label="Lebar kuintansi (mm)" name="receipt_width_mm" type="number" min="58" max="120" value={settings.receipt_width_mm ?? DEFAULT_RECEIPT_PREFERENCES.receipt_width_mm} onChange={e => handleInputChange("receipt_width_mm", e.target.value)} />
                                 <Input label="Margin/Padding (mm)" name="receipt_margin_mm" type="number" min="0" max="20" step="0.5" value={settings.receipt_margin_mm ?? DEFAULT_RECEIPT_PREFERENCES.receipt_margin_mm} onChange={e => handleInputChange("receipt_margin_mm", e.target.value)} />
-                                <Select label="Jenis font" name="receipt_font_family" value={settings.receipt_font_family ?? DEFAULT_RECEIPT_PREFERENCES.receipt_font_family} onChange={e => handleInputChange("receipt_font_family", e.target.value)} options={[
-                                    { value: "Calibri", label: "Calibri" },
-                                    { value: "Arial", label: "Arial" },
-                                    { value: "Courier New", label: "Courier New" },
-                                    { value: "Times New Roman", label: "Times New Roman" },
-                                    { value: "Verdana", label: "Verdana" }
-                                ]} />
+                                <Select label="Jenis font" name="receipt_font_family" value={settings.receipt_font_family ?? DEFAULT_RECEIPT_PREFERENCES.receipt_font_family} onChange={e => handleInputChange("receipt_font_family", e.target.value)} options={RECEIPT_FONT_OPTIONS} />
                                 <Input label="Ukuran font utama (px)" name="receipt_font_size" type="number" min="8" max="20" value={settings.receipt_font_size ?? DEFAULT_RECEIPT_PREFERENCES.receipt_font_size} onChange={e => handleInputChange("receipt_font_size", e.target.value)} />
                                 <Input label="Jarak baris" name="receipt_line_height" type="number" min="1" max="2" step="0.1" value={settings.receipt_line_height ?? DEFAULT_RECEIPT_PREFERENCES.receipt_line_height} onChange={e => handleInputChange("receipt_line_height", e.target.value)} />
                                 <Input label="Tinggi logo (px)" name="receipt_logo_height_px" type="number" min="10" max="80" value={settings.receipt_logo_height_px ?? DEFAULT_RECEIPT_PREFERENCES.receipt_logo_height_px} onChange={e => handleInputChange("receipt_logo_height_px", e.target.value)} />
-                                <Select label="Font nama toko" name="receipt_store_name_font" value={settings.receipt_store_name_font ?? DEFAULT_RECEIPT_PREFERENCES.receipt_store_name_font} onChange={e => handleInputChange("receipt_store_name_font", e.target.value)} options={[
-                                    { value: "Brush Script MT", label: "Brush Script MT" },
-                                    { value: "Calibri", label: "Calibri" },
-                                    { value: "Arial", label: "Arial" },
-                                    { value: "Courier New", label: "Courier New" },
-                                    { value: "Times New Roman", label: "Times New Roman" }
-                                ]} />
+                                <Select label="Font nama toko" name="receipt_store_name_font" value={settings.receipt_store_name_font ?? DEFAULT_RECEIPT_PREFERENCES.receipt_store_name_font} onChange={e => handleInputChange("receipt_store_name_font", e.target.value)} options={RECEIPT_STORE_FONT_OPTIONS} />
                                 <Input label="Ukuran nama toko (px)" name="receipt_store_name_font_size" type="number" min="10" max="30" value={settings.receipt_store_name_font_size ?? DEFAULT_RECEIPT_PREFERENCES.receipt_store_name_font_size} onChange={e => handleInputChange("receipt_store_name_font_size", e.target.value)} />
                                 <Input label="Ukuran info toko (px)" name="receipt_store_info_font_size" type="number" min="8" max="16" value={settings.receipt_store_info_font_size ?? DEFAULT_RECEIPT_PREFERENCES.receipt_store_info_font_size} onChange={e => handleInputChange("receipt_store_info_font_size", e.target.value)} />
                                 <Input label="Ukuran nomor telepon (px)" name="receipt_store_phone_font_size" type="number" min="8" max="16" value={settings.receipt_store_phone_font_size ?? DEFAULT_RECEIPT_PREFERENCES.receipt_store_phone_font_size} onChange={e => handleInputChange("receipt_store_phone_font_size", e.target.value)} />
@@ -1014,7 +1002,7 @@ export default function Settings() {
                                         padding: `${settings.receipt_margin_mm ?? DEFAULT_RECEIPT_PREFERENCES.receipt_margin_mm}mm`,
                                         background: "#fff",
                                         color: "#000",
-                                        fontFamily: settings.receipt_font_family ?? DEFAULT_RECEIPT_PREFERENCES.receipt_font_family,
+                                        fontFamily: getReceiptFontStack(settings.receipt_font_family ?? DEFAULT_RECEIPT_PREFERENCES.receipt_font_family),
                                         fontSize: `${settings.receipt_font_size ?? DEFAULT_RECEIPT_PREFERENCES.receipt_font_size}px`,
                                         lineHeight: settings.receipt_line_height ?? DEFAULT_RECEIPT_PREFERENCES.receipt_line_height,
                                         boxShadow: "0 4px 16px rgba(0,0,0,.18)"
@@ -1036,7 +1024,7 @@ export default function Settings() {
                                         >
                                             LOGO
                                         </div>
-                                        <strong style={{ fontFamily: settings.receipt_store_name_font ?? DEFAULT_RECEIPT_PREFERENCES.receipt_store_name_font, fontSize: `${settings.receipt_store_name_font_size ?? DEFAULT_RECEIPT_PREFERENCES.receipt_store_name_font_size}px` }}>MGO STORE</strong>
+                                        <strong style={{ fontFamily: getReceiptFontStack(settings.receipt_store_name_font ?? DEFAULT_RECEIPT_PREFERENCES.receipt_store_name_font), fontSize: `${settings.receipt_store_name_font_size ?? DEFAULT_RECEIPT_PREFERENCES.receipt_store_name_font_size}px` }}>MGO STORE</strong>
                                     </div>
                                     <div style={{ width: "92%", margin: "4px auto 0", textAlign: "center", fontSize: `${settings.receipt_store_info_font_size ?? DEFAULT_RECEIPT_PREFERENCES.receipt_store_info_font_size}px` }}>
                                         <div>Spanduk | Banner Kain | Baligho | Stiker One Way | Stiker Outdoor | Backlite | X-Banner | Roll Banner | ID Card | dll</div>

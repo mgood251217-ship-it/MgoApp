@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { formatRupiah, formatTime, titleCase } from "../../services/helpers";
 import config from "../../services/config";
-import { DEFAULT_RECEIPT_PREFERENCES, getReceiptPreferences } from "../../services/receiptPreferences";
+import { DEFAULT_RECEIPT_PREFERENCES, getReceiptFontStack, getReceiptPreferences } from "../../services/receiptPreferences";
 import "../PrintPdf/PrintPdf.css";
 
 const usesOutdoorMinimum = (item) => {
@@ -109,11 +109,11 @@ export default function ReceiptContent({ data, store, paymentData, id = "pdf-con
     const receiptStyle = {
         "--receipt-width": `${receiptPreferences.receipt_width_mm}mm`,
         "--receipt-margin": `${receiptPreferences.receipt_margin_mm}mm`,
-        "--receipt-font-family": receiptPreferences.receipt_font_family,
+        "--receipt-font-family": getReceiptFontStack(receiptPreferences.receipt_font_family),
         "--receipt-font-size": `${receiptPreferences.receipt_font_size}px`,
         "--receipt-line-height": receiptPreferences.receipt_line_height,
         "--receipt-logo-height": `${receiptPreferences.receipt_logo_height_px}px`,
-        "--receipt-store-name-font": receiptPreferences.receipt_store_name_font,
+        "--receipt-store-name-font": getReceiptFontStack(receiptPreferences.receipt_store_name_font),
         "--receipt-store-name-font-size": `${receiptPreferences.receipt_store_name_font_size}px`,
         "--receipt-store-info-font-size": `${receiptPreferences.receipt_store_info_font_size}px`,
         "--receipt-store-phone-font-size": `${receiptPreferences.receipt_store_phone_font_size}px`,

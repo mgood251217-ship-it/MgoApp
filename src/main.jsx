@@ -5,6 +5,7 @@ import App from './App.jsx'
 import { applyTheme } from './services/theme'
 
 import "./styles/reset.css";
+import "./assets/fonts.css";
 import "./styles/variables.css";
 import "./styles/theme.css";
 import "./styles/layout.css";
