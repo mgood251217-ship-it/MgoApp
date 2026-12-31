@@ -108,7 +108,9 @@ export default function ReceiptContent({ data, store, paymentData, id = "pdf-con
 
     const receiptStyle = {
         "--receipt-width": `${receiptPreferences.receipt_width_mm}mm`,
-        "--receipt-margin": `${receiptPreferences.receipt_margin_mm}mm`,
+        "--receipt-margin-top-bottom": `${receiptPreferences.receipt_margin_top_bottom_mm}mm`,
+        "--receipt-margin-left": `${receiptPreferences.receipt_margin_left_mm}mm`,
+        "--receipt-margin-right": `${receiptPreferences.receipt_margin_right_mm}mm`,
         "--receipt-font-family": getReceiptFontStack(receiptPreferences.receipt_font_family),
         "--receipt-font-size": `${receiptPreferences.receipt_font_size}px`,
         "--receipt-line-height": receiptPreferences.receipt_line_height,

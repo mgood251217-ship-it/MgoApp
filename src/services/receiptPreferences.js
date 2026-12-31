@@ -1,6 +1,9 @@
 export const DEFAULT_RECEIPT_PREFERENCES = Object.freeze({
     receipt_width_mm: 78,
     receipt_margin_mm: 7.72,
+    receipt_margin_top_bottom_mm: 7.72,
+    receipt_margin_left_mm: 7.72,
+    receipt_margin_right_mm: 7.72,
     receipt_font_family: "Calibri",
     receipt_font_size: 12,
     receipt_line_height: 1.3,
@@ -51,9 +54,22 @@ export function getReceiptFontStack(fontName) {
 }
 
 export function getReceiptPreferences(settings = {}) {
-    return Object.entries(DEFAULT_RECEIPT_PREFERENCES).reduce((preferences, [key, defaultValue]) => {
+    const preferences = Object.entries(DEFAULT_RECEIPT_PREFERENCES).reduce((preferences, [key, defaultValue]) => {
         const value = settings[key];
         preferences[key] = value === "" || value == null ? defaultValue : value;
         return preferences;
     }, {});
+    const legacyMargin = settings.receipt_margin_mm === "" || settings.receipt_margin_mm == null
+        ? DEFAULT_RECEIPT_PREFERENCES.receipt_margin_mm
+        : settings.receipt_margin_mm;
+    preferences.receipt_margin_top_bottom_mm = settings.receipt_margin_top_bottom_mm === "" || settings.receipt_margin_top_bottom_mm == null
+        ? legacyMargin
+        : settings.receipt_margin_top_bottom_mm;
+    preferences.receipt_margin_left_mm = settings.receipt_margin_left_mm === "" || settings.receipt_margin_left_mm == null
+        ? legacyMargin
+        : settings.receipt_margin_left_mm;
+    preferences.receipt_margin_right_mm = settings.receipt_margin_right_mm === "" || settings.receipt_margin_right_mm == null
+        ? legacyMargin
+        : settings.receipt_margin_right_mm;
+    return preferences;
 }

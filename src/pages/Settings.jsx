@@ -62,6 +62,14 @@ const OTHER_COLORS = [
     { key: "theme_active", label: "Warna Aktif (Active)" },
 ];
 
+const getReceiptMarginValue = (settings, key) => {
+    const value = settings[key];
+    if (value !== "" && value != null) return value;
+    const legacyValue = settings.receipt_margin_mm;
+    if (legacyValue !== "" && legacyValue != null) return legacyValue;
+    return DEFAULT_RECEIPT_PREFERENCES.receipt_margin_top_bottom_mm;
+};
+
 const ALL_COLOR_KEYS = [
     ...LAYOUT_COLORS,
     ...ACCENT_COLORS,
@@ -973,7 +981,9 @@ export default function Settings() {
                         <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(300px, 340px)", gap: 24, alignItems: "start" }}>
                             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "20px" }}>
                                 <Input label="Lebar kuintansi (mm)" name="receipt_width_mm" type="number" min="58" max="120" value={settings.receipt_width_mm ?? DEFAULT_RECEIPT_PREFERENCES.receipt_width_mm} onChange={e => handleInputChange("receipt_width_mm", e.target.value)} />
-                                <Input label="Margin/Padding (mm)" name="receipt_margin_mm" type="number" min="0" max="20" step="0.5" value={settings.receipt_margin_mm ?? DEFAULT_RECEIPT_PREFERENCES.receipt_margin_mm} onChange={e => handleInputChange("receipt_margin_mm", e.target.value)} />
+                                <Input label="Padding atas/bawah (mm)" name="receipt_margin_top_bottom_mm" type="number" min="0" max="20" step="0.01" value={getReceiptMarginValue(settings, "receipt_margin_top_bottom_mm")} onChange={e => handleInputChange("receipt_margin_top_bottom_mm", e.target.value)} />
+                                <Input label="Padding kiri (mm)" name="receipt_margin_left_mm" type="number" min="0" max="20" step="0.01" value={getReceiptMarginValue(settings, "receipt_margin_left_mm")} onChange={e => handleInputChange("receipt_margin_left_mm", e.target.value)} />
+                                <Input label="Padding kanan (mm)" name="receipt_margin_right_mm" type="number" min="0" max="20" step="0.01" value={getReceiptMarginValue(settings, "receipt_margin_right_mm")} onChange={e => handleInputChange("receipt_margin_right_mm", e.target.value)} />
                                 <Select label="Jenis font" name="receipt_font_family" value={settings.receipt_font_family ?? DEFAULT_RECEIPT_PREFERENCES.receipt_font_family} onChange={e => handleInputChange("receipt_font_family", e.target.value)} options={RECEIPT_FONT_OPTIONS} />
                                 <Input label="Ukuran font utama (px)" name="receipt_font_size" type="number" min="8" max="20" value={settings.receipt_font_size ?? DEFAULT_RECEIPT_PREFERENCES.receipt_font_size} onChange={e => handleInputChange("receipt_font_size", e.target.value)} />
                                 <Input label="Jarak baris" name="receipt_line_height" type="number" min="1" max="2" step="0.1" value={settings.receipt_line_height ?? DEFAULT_RECEIPT_PREFERENCES.receipt_line_height} onChange={e => handleInputChange("receipt_line_height", e.target.value)} />
@@ -1000,7 +1010,7 @@ export default function Settings() {
                                         width: `${settings.receipt_width_mm ?? DEFAULT_RECEIPT_PREFERENCES.receipt_width_mm}mm`,
                                         maxWidth: "100%",
                                         boxSizing: "border-box",
-                                        padding: `${settings.receipt_margin_mm ?? DEFAULT_RECEIPT_PREFERENCES.receipt_margin_mm}mm`,
+                                        padding: `${getReceiptMarginValue(settings, "receipt_margin_top_bottom_mm")}mm ${getReceiptMarginValue(settings, "receipt_margin_right_mm")}mm ${getReceiptMarginValue(settings, "receipt_margin_top_bottom_mm")}mm ${getReceiptMarginValue(settings, "receipt_margin_left_mm")}mm`,
                                         background: "#fff",
                                         color: "#000",
                                         fontFamily: getReceiptFontStack(settings.receipt_font_family ?? DEFAULT_RECEIPT_PREFERENCES.receipt_font_family),
