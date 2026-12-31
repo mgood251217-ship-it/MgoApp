@@ -54,6 +54,15 @@ function MapClickHandler({ onMapClick }) {
 
 const productionSections = ['OUTDOOR', 'INDOOR', 'DTF', 'SUBLIM', 'ENGRAVE'];
 
+const passwordError = (password) => {
+    if (!password) return "";
+    if (password.length < 8) return "Password minimal 8 karakter.";
+    if (!/[a-z]/.test(password)) return "Password harus memiliki huruf kecil.";
+    if (!/[A-Z]/.test(password)) return "Password harus memiliki huruf besar.";
+    if (!/(?:\d|[^A-Za-z0-9\s])/.test(password)) return "Password harus memiliki angka atau karakter khusus.";
+    return "";
+};
+
 export default function Store() {
     const { showAlert, alertElement } = usePageAlert();
     const [users, setUsers] = useState([]);
@@ -77,6 +86,7 @@ export default function Store() {
         old_picture: "",
     };
     const [userFormData, setUserFormData] = useState(initialUserFormState);
+    const passwordValidationError = passwordError(userFormData.password);
 
     const [isLocationModalOpen, setIsLocationModalOpen] = useState(false);
     const [pendingLocation, setPendingLocation] = useState(null);
@@ -141,6 +151,11 @@ export default function Store() {
         setLoadingUserForm(true);
 
         try {
+            const passwordValidationError = passwordError(userFormData.password);
+            if (passwordValidationError) {
+                showAlert(passwordValidationError, "error");
+                return;
+            }
             const payload = new FormData();
             
             payload.append("user_id", userFormData.user_id);
@@ -453,6 +468,9 @@ export default function Store() {
                         onChange={handleUserInputChange} 
                         placeholder="Kosongkan jika tidak diubah"
                     />
+                    <small style={{ display: "block", marginTop: -10, marginBottom: 12, color: passwordValidationError ? "var(--danger)" : userFormData.password ? "var(--success)" : "var(--text-muted)" }}>
+                        {passwordValidationError || (userFormData.password ? "Password memenuhi aturan." : "Minimal 8 karakter, huruf besar & kecil, serta angka atau karakter khusus.")}
+                    </small>
                     <Input 
                         labelPosition="left"
                         label="Inisial" 
