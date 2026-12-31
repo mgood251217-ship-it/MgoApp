@@ -1,6 +1,6 @@
 import api from "../api/axios";
 import config from "./config";
-import { isMobile, isLinux } from "./platform";
+import { isMobile, isLinux, isMac } from "./platform";
 
 const validVersion = value => typeof value === 'string' && /^\d+(?:\.\d+){0,3}$/.test(value);
 
@@ -27,7 +27,7 @@ export async function checkUpdate() {
         }
 
         const info = data.data;
-        const suffix = isLinux ? '_linux' : isMobile ? '_mobile' : '';
+        const suffix = isLinux ? '_linux' : isMac ? '_macos' : isMobile ? '_mobile' : '';
         const downloadUrl = info[`download_url${suffix}`];
         const latestVersion = info[`version${suffix}`] || info.version;
         const minRequiredVersion = info[`min_required_version${suffix}`]
@@ -36,7 +36,7 @@ export async function checkUpdate() {
             return { hasUpdate: false, latestVersion: config.version };
         }
         const url = new URL(downloadUrl);
-        const extension = isLinux ? '.deb' : isMobile ? '.apk' : '.exe';
+        const extension = isLinux ? '.deb' : isMac ? '.dmg' : isMobile ? '.apk' : '.exe';
         if (!['https:', 'http:'].includes(url.protocol) || !url.pathname.toLowerCase().endsWith(extension)) {
             return { hasUpdate: false, latestVersion: config.version };
         }

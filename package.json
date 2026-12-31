@@ -16,6 +16,7 @@
     "tauri": "tauri",
     "dist": "tauri build",
     "dist:deb": "tauri build --bundles deb",
+    "dist:mac": "tauri build --bundles dmg --target universal-apple-darwin",
     "dist:android": "tauri android build --apk --target aarch64 armv7 --ci"
   },
   "dependencies": {

@@ -18,3 +18,4 @@ export const isMobile = currentPlatform === 'android' || currentPlatform === 'io
 export const isDesktop = !isMobile;
 export const isLinux = currentPlatform === 'linux';
 export const isWindows = currentPlatform === 'windows';
+export const isMac = currentPlatform === 'macos';
