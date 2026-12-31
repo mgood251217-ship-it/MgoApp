@@ -916,9 +916,11 @@ export default function Settings() {
 
 
             {canBackupOrders(session) && (
-                <div style={{ background: "var(--bg-content)", padding: "16px", marginBottom: "32px", border: "1px solid var(--border)", borderRadius: "var(--radius)" }}>
-                    <strong>Backup Data</strong>
-                    <p>Otomatis dari cache lokal setiap data diperbarui. File pada hari yang sama ditimpa.</p>
+                <div style={{ background: "var(--bg-content)", padding: "28px", marginBottom: "32px", border: "1px solid var(--border)", borderRadius: "var(--radius)" }}>
+                    <div style={{ borderBottom: "1px solid var(--border)", paddingBottom: "16px", marginBottom: "24px" }}>
+                        <h3 style={{ margin: 0, color: "var(--text)", fontSize: "18px" }}>Backup Data</h3>
+                    </div>
+                    <p style={{ marginTop: 0 }}>Otomatis dari cache lokal setiap data diperbarui. File pada hari yang sama ditimpa.</p>
                     <p>Order mengikuti tanggal order hari ini. Pembayaran mengikuti tanggal bayar hari ini, termasuk nota lama.</p>
                     {[{ label: "Order", state: backups.order }, { label: "Pembayaran", state: backups.payment }].map(({ label, state }) => (
                         <p key={label} style={{ color: state?.success === false ? "var(--danger)" : "var(--text-muted)" }}>
@@ -945,7 +947,9 @@ export default function Settings() {
                 <Form id="formSettings" onSubmit={handleSubmit}>
                     <div style={{ display: "flex", flexDirection: "column", gap: 32 }}>
                     <div style={{ background: 'var(--bg-content)', padding: 28, borderRadius: 'var(--radius)', border: '1px solid var(--border)' }}>
-                        <h3 style={{ marginTop: 0, color: 'var(--text)' }}>Notifikasi</h3>
+                        <div style={{ borderBottom: "1px solid var(--border)", paddingBottom: "16px", marginBottom: "24px" }}>
+                            <h3 style={{ margin: 0, color: 'var(--text)', fontSize: "18px" }}>Notifikasi</h3>
+                        </div>
                         {[
                             ['notifications_enabled', 'Tampilkan notifikasi popup'],
                             ['notifications_persistent', 'Tetap tampil sampai tombol Tutup ditekan']
@@ -961,8 +965,10 @@ export default function Settings() {
                     </div>
 
                     <div style={{ background: 'var(--bg-content)', padding: 28, borderRadius: 'var(--radius)', border: '1px solid var(--border)' }}>
-                        <h3 style={{ marginTop: 0, color: 'var(--text)' }}>Pengaturan Kuintansi</h3>
-                        <p style={{ color: 'var(--text-muted)', marginTop: 0 }}>Pengaturan ini berlaku untuk tampilan kuintansi, nota PDF, dan cetak struk. Kosongkan atau reset ke nilai bawaan untuk kembali ke tampilan standar.</p>
+                        <div style={{ borderBottom: "1px solid var(--border)", paddingBottom: "16px", marginBottom: "24px" }}>
+                            <h3 style={{ margin: 0, color: 'var(--text)', fontSize: "18px" }}>Pengaturan Kuintansi</h3>
+                            <p style={{ color: 'var(--text-muted)', margin: "8px 0 0" }}>Pengaturan ini berlaku untuk tampilan kuintansi, nota PDF, dan cetak struk. Kosongkan atau reset ke nilai bawaan untuk kembali ke tampilan standar.</p>
+                        </div>
                         <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(300px, 340px)", gap: 24, alignItems: "start" }}>
                             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "20px" }}>
                                 <Input label="Lebar kuintansi (mm)" name="receipt_width_mm" type="number" min="58" max="120" value={settings.receipt_width_mm ?? DEFAULT_RECEIPT_PREFERENCES.receipt_width_mm} onChange={e => handleInputChange("receipt_width_mm", e.target.value)} />
@@ -997,7 +1003,7 @@ export default function Settings() {
                                     Kembalikan Kuintansi ke Default
                                 </Button>
                             </div>
-                            <div style={{ position: "sticky", top: 16, alignSelf: "start", marginTop: "-38px" }}>
+                            <div style={{ position: "sticky", top: 16, alignSelf: "start" }}>
                                 <div style={{ color: "var(--text)", fontWeight: 600, marginBottom: 12 }}>Preview Kuintansi</div>
                                 <div style={{ display: "flex", justifyContent: "center", padding: 16, borderRadius: "var(--radius)", border: "1px dashed var(--border)", background: "var(--bg-background)", maxHeight: "620px", overflow: "auto" }}>
                                 <div
