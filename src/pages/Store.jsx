@@ -63,6 +63,13 @@ const passwordError = (password) => {
     return "";
 };
 
+const usernameError = (username) => {
+    if (!username) return "";
+    if (username.length < 6) return "Username minimal 6 karakter.";
+    if (!/^[a-z0-9]+$/.test(username)) return "Username hanya boleh huruf kecil dan angka.";
+    return "";
+};
+
 export default function Store() {
     const { showAlert, alertElement } = usePageAlert();
     const [users, setUsers] = useState([]);
@@ -87,6 +94,7 @@ export default function Store() {
     };
     const [userFormData, setUserFormData] = useState(initialUserFormState);
     const passwordValidationError = passwordError(userFormData.password);
+    const usernameValidationError = usernameError(userFormData.username);
 
     const [isLocationModalOpen, setIsLocationModalOpen] = useState(false);
     const [pendingLocation, setPendingLocation] = useState(null);
@@ -151,6 +159,11 @@ export default function Store() {
         setLoadingUserForm(true);
 
         try {
+            const usernameValidationError = usernameError(userFormData.username);
+            if (usernameValidationError) {
+                showAlert(usernameValidationError, "error");
+                return;
+            }
             const passwordValidationError = passwordError(userFormData.password);
             if (passwordValidationError) {
                 showAlert(passwordValidationError, "error");
@@ -459,6 +472,9 @@ export default function Store() {
                         onChange={handleUserInputChange} 
                         required 
                     />
+                    <small style={{ display: "block", marginTop: -10, marginBottom: 12, color: usernameValidationError ? "var(--danger)" : userFormData.username ? "var(--success)" : "var(--text-muted)" }}>
+                        {usernameValidationError || (userFormData.username ? "Username memenuhi aturan." : "Minimal 6 karakter, huruf kecil dan angka.")}
+                    </small>
                     <Input 
                         labelPosition="left"
                         type="password" 
