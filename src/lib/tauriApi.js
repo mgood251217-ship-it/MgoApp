@@ -4,6 +4,42 @@ import { save } from "@tauri-apps/plugin-dialog";
 import { writeFile } from "@tauri-apps/plugin-fs";
 import { NOTIFICATION_SETTINGS_EVENT } from '../services/notificationPreferences';
 
+const SETTINGS_STORAGE_KEY = "mgo_settings";
+
+const isTauriRuntime = () => Boolean(window.__TAURI_INTERNALS__);
+
+const readBrowserSettings = () => {
+    try {
+        const stored = window.localStorage.getItem(SETTINGS_STORAGE_KEY);
+        return stored ? JSON.parse(stored) : {};
+    } catch (error) {
+        console.error("Gagal memuat pengaturan dari browser:", error);
+        return {};
+    }
+};
+
+const saveBrowserSettings = (newSettings) => {
+    const current = readBrowserSettings();
+    const data = { ...current, ...(newSettings || {}) };
+    window.localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(data));
+    return { success: true, data };
+};
+
+const downloadBase64File = (base64Data, fileName) => {
+    const binary = atob(base64Data);
+    const bytes = new Uint8Array(binary.length);
+    for (let index = 0; index < binary.length; index++) bytes[index] = binary.charCodeAt(index);
+    const blob = new Blob([bytes], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = fileName;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+};
+
 export const tauriApi = {
     version: () => "1.0.8",
     getTutorialVideo: (args) => invoke("get_tutorial_video", args),
@@ -32,8 +68,16 @@ export const tauriApi = {
         return () => unlisten();
     },
 
-    getSettings: () => invoke("get_settings"),
+    getSettings: async () => {
+        if (!isTauriRuntime()) return readBrowserSettings();
+        return invoke("get_settings");
+    },
     saveSettings: async (newSettings) => {
+        if (!isTauriRuntime()) {
+            const result = saveBrowserSettings(newSettings);
+            window.dispatchEvent(new CustomEvent(NOTIFICATION_SETTINGS_EVENT, { detail: result.data }));
+            return result;
+        }
         const result = await invoke("save_settings", { newSettings });
         if (result?.success) window.dispatchEvent(new CustomEvent(NOTIFICATION_SETTINGS_EVENT, { detail: result.data }));
         return result;
@@ -41,8 +85,20 @@ export const tauriApi = {
     restartApp: () => invoke("restart_app"),
 
     savePdfData: (args) => invoke("save_pdf_data", { args }),
-    saveOrderBackup: (args) => invoke("save_order_backup", { args }),
-    savePaymentBackup: (args) => invoke("save_payment_backup", { args }),
+    saveOrderBackup: async (args) => {
+        if (!isTauriRuntime()) {
+            downloadBase64File(args.base64Data, `Order_${args.date}.xlsx`);
+            return { success: true, directory: "Download browser" };
+        }
+        return invoke("save_order_backup", { args });
+    },
+    savePaymentBackup: async (args) => {
+        if (!isTauriRuntime()) {
+            downloadBase64File(args.base64Data, `Payment_${args.date}.xlsx`);
+            return { success: true, directory: "Download browser" };
+        }
+        return invoke("save_payment_backup", { args });
+    },
     simpanTempFile: (args) => invoke("simpan_temp_file", { args }),
 
     simpanFile: async (blob, defaultFileName, filters = null) => {
