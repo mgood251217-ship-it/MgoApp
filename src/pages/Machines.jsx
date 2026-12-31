@@ -23,6 +23,7 @@ const createTroubleForm = () => ({
     occurred_at: getLocalDateTime(),
     damage: "",
     repair: "",
+    replaced_components: "",
     repair_date: "",
     notes: "",
 });
@@ -174,6 +175,7 @@ export default function Machines() {
                   occurred_at: String(trouble.occurred_at || "").replace(" ", "T").slice(0, 16),
                   damage: trouble.damage || "",
                   repair: trouble.repair || "",
+                  replaced_components: trouble.replaced_components || "",
                   repair_date: trouble.repair_date ? String(trouble.repair_date).slice(0, 10) : "",
                   notes: trouble.notes || "",
               }
@@ -359,6 +361,11 @@ export default function Machines() {
         { key: "damage", title: "Kerusakan" },
         { key: "repair", title: "Perbaikan", render: (row) => row.repair || "-" },
         {
+            key: "replaced_components",
+            title: "Komponen Diganti",
+            render: (row) => row.replaced_components || "-",
+        },
+        {
             key: "repair_date",
             title: "Tanggal Perbaikan",
             render: (row) => row.repair_date ? String(row.repair_date).slice(0, 10) : "-",
@@ -531,6 +538,15 @@ export default function Machines() {
                         onChange={updateTroubleField}
                         placeholder="Jelaskan perbaikan yang dilakukan"
                         rows={3}
+                        disabled={saving}
+                    />
+                    <Textarea
+                        label="Komponen Diganti (Opsional)"
+                        name="replaced_components"
+                        value={troubleForm.replaced_components}
+                        onChange={updateTroubleField}
+                        placeholder="Contoh: motor roller, sensor, board utama"
+                        rows={2}
                         disabled={saving}
                     />
                     <Input
