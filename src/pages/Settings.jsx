@@ -916,7 +916,7 @@ export default function Settings() {
 
 
             {canBackupOrders(session) && (
-                <div style={{ padding: "16px", marginBottom: "24px", border: "1px solid var(--border)", borderRadius: "var(--radius)" }}>
+                <div style={{ background: "var(--bg-content)", padding: "16px", marginBottom: "32px", border: "1px solid var(--border)", borderRadius: "var(--radius)" }}>
                     <strong>Backup Data</strong>
                     <p>Otomatis dari cache lokal setiap data diperbarui. File pada hari yang sama ditimpa.</p>
                     <p>Order mengikuti tanggal order hari ini. Pembayaran mengikuti tanggal bayar hari ini, termasuk nota lama.</p>
@@ -942,8 +942,9 @@ export default function Settings() {
                     Memuat pengaturan...
                 </div>
             ) : (
-                <Form id="formSettings" onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "32px", maxWidth: "1600px" }}>
-                    <section style={{ background: 'var(--bg-content)', padding: 24, borderRadius: 'var(--radius)', border: '1px solid var(--border)' }}>
+                <Form id="formSettings" onSubmit={handleSubmit}>
+                    <div style={{ display: "flex", flexDirection: "column", gap: 32, marginBottom: 16 }}>
+                    <div style={{ background: 'var(--bg-content)', padding: 28, borderRadius: 'var(--radius)', border: '1px solid var(--border)' }}>
                         <h3 style={{ marginTop: 0, color: 'var(--text)' }}>Notifikasi</h3>
                         {[
                             ['notifications_enabled', 'Tampilkan notifikasi popup'],
@@ -957,9 +958,9 @@ export default function Settings() {
                             </label>
                         ))}
                         <small style={{ color: 'var(--text-muted)' }}>Berlaku untuk popup MGO dan notifikasi Windows. Daftar pada lonceng tetap tersedia.</small>
-                    </section>
+                    </div>
 
-                    <section style={{ background: 'var(--bg-content)', padding: 24, borderRadius: 'var(--radius)', border: '1px solid var(--border)' }}>
+                    <div style={{ background: 'var(--bg-content)', padding: 28, borderRadius: 'var(--radius)', border: '1px solid var(--border)' }}>
                         <h3 style={{ marginTop: 0, color: 'var(--text)' }}>Pengaturan Kuintansi</h3>
                         <p style={{ color: 'var(--text-muted)', marginTop: 0 }}>Pengaturan ini berlaku untuk tampilan kuintansi, nota PDF, dan cetak struk. Kosongkan atau reset ke nilai bawaan untuk kembali ke tampilan standar.</p>
                         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "20px" }}>
@@ -982,7 +983,8 @@ export default function Settings() {
                         <Button type="button" variant="secondary" icon={<Icon name="refresh" />} style={{ marginTop: 20 }} onClick={() => setSettings(prev => ({ ...prev, ...DEFAULT_RECEIPT_PREFERENCES }))}>
                             Kembalikan Kuintansi ke Default
                         </Button>
-                    </section>
+                    </div>
+                    </div>
                     
                     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: "32px", alignItems: "start" }}>
                         
