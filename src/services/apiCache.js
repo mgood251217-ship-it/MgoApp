@@ -1095,10 +1095,10 @@ export const getCachedOrderDetail = withCacheScope(async (cache, orderId, onUpda
 
     return (await fetchLatest()) || [];
 });
-export const getCachedTransactionsCapture = withCacheScope(async (cache, startDate, endDate, onUpdate) => {
+export const getCachedTransactionsDaily = withCacheScope(async (cache, startDate, endDate, onUpdate) => {
     const { setStorage, getSharedResponse, getServerDataset, getCleanedDailyMap } = cache;
     const cacheKey = `${startDate}_${endDate}`;
-    const transactionsMap = getCleanedDailyMap("transactionsCapture");
+    const transactionsMap = getCleanedDailyMap("transactionsDaily");
     const cachedItem = transactionsMap[cacheKey];
 
     const fetchLatest = async () => {
@@ -1109,12 +1109,87 @@ export const getCachedTransactionsCapture = withCacheScope(async (cache, startDa
 
         if (!cachedItem || isCacheOutdated(cachedItem.updatedAt, serverTime)) {
             try {
-                const res = await getSharedResponse("/reports/transactions/capture", { params: { start_date: startDate, end_date: endDate }
+                const res = await getSharedResponse("/reports/transactions/daily", {
+                    params: { start_date: startDate, end_date: endDate },
                 });
                 const result = res.data?.data || {};
-                const currentMap = getCleanedDailyMap("transactionsCapture");
+                const currentMap = getCleanedDailyMap("transactionsDaily");
                 currentMap[cacheKey] = { data: result, updatedAt: serverTime > 0 ? serverTime : Date.now() };
-                setStorage("transactionsCapture", currentMap);
+                setStorage("transactionsDaily", currentMap);
+                if (onUpdate) onUpdate(result);
+                return result;
+            } catch (err) {
+                return cacheFallback(err);
+            }
+        }
+        return cachedItem?.data;
+    };
+
+    if (cachedItem) {
+        fetchLatest().catch(() => null);
+        return cachedItem.data;
+    }
+
+    return (await fetchLatest()) || {};
+});
+export const getCachedTransactionsMonthly = withCacheScope(async (cache, startDate, endDate, onUpdate) => {
+    const { setStorage, getSharedResponse, getServerDataset, getCleanedDailyMap } = cache;
+    const cacheKey = `${startDate}_${endDate}`;
+    const transactionsMap = getCleanedDailyMap("transactionsMonthly");
+    const cachedItem = transactionsMap[cacheKey];
+
+    const fetchLatest = async () => {
+        const dataset = await getServerDataset();
+        const orderTime = getOrderCacheVersion(dataset);
+        const paymentTime = dataset.payments_updated_at || 0;
+        const serverTime = Math.max(orderTime, paymentTime);
+
+        if (!cachedItem || isCacheOutdated(cachedItem.updatedAt, serverTime)) {
+            try {
+                const res = await getSharedResponse("/reports/transactions/monthly", {
+                    params: { start_date: startDate, end_date: endDate },
+                });
+                const result = res.data?.data || {};
+                const currentMap = getCleanedDailyMap("transactionsMonthly");
+                currentMap[cacheKey] = { data: result, updatedAt: serverTime > 0 ? serverTime : Date.now() };
+                setStorage("transactionsMonthly", currentMap);
+                if (onUpdate) onUpdate(result);
+                return result;
+            } catch (err) {
+                return cacheFallback(err);
+            }
+        }
+        return cachedItem?.data;
+    };
+
+    if (cachedItem) {
+        fetchLatest().catch(() => null);
+        return cachedItem.data;
+    }
+
+    return (await fetchLatest()) || {};
+});
+export const getCachedTransactionsSettlement = withCacheScope(async (cache, startDate, endDate, onUpdate) => {
+    const { setStorage, getSharedResponse, getServerDataset, getCleanedDailyMap } = cache;
+    const cacheKey = `${startDate}_${endDate}`;
+    const transactionsMap = getCleanedDailyMap("transactionsSettlement");
+    const cachedItem = transactionsMap[cacheKey];
+
+    const fetchLatest = async () => {
+        const dataset = await getServerDataset();
+        const orderTime = getOrderCacheVersion(dataset);
+        const paymentTime = dataset.payments_updated_at || 0;
+        const serverTime = Math.max(orderTime, paymentTime);
+
+        if (!cachedItem || isCacheOutdated(cachedItem.updatedAt, serverTime)) {
+            try {
+                const res = await getSharedResponse("/reports/transactions/settlement", {
+                    params: { start_date: startDate, end_date: endDate },
+                });
+                const result = res.data?.data || {};
+                const currentMap = getCleanedDailyMap("transactionsSettlement");
+                currentMap[cacheKey] = { data: result, updatedAt: serverTime > 0 ? serverTime : Date.now() };
+                setStorage("transactionsSettlement", currentMap);
                 if (onUpdate) onUpdate(result);
                 return result;
             } catch (err) {

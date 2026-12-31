@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import Header from "../components/Header/Header";
 import Card from "../components/Card/Card";
 import { formatRupiah, getTodayDate } from "../services/helpers";
-import { getCachedOrdersAnalysis, getCachedReport, getCachedTransactionsCapture } from "../services/apiCache";
+import { getCachedOrdersAnalysis, getCachedReport, getCachedTransactionsSettlement } from "../services/apiCache";
 import { useTabs } from "../context/TabsContext";
 
 export default function Report() {
@@ -54,7 +54,7 @@ export default function Report() {
                     }));
                 };
 
-                const result = await getCachedTransactionsCapture(today, today, applyPelunasanSummary);
+                const result = await getCachedTransactionsSettlement(today, today, applyPelunasanSummary);
                 applyPelunasanSummary(result);
             } catch (error) {
                 console.error(error);

@@ -10,7 +10,7 @@ import Icon from "../../components/Icon/Icon";
 import { formatTime, formatRupiah, getTodayDate } from "../../services/helpers";
 import { exportPelunasanExcel } from "../../services/excelService";
 import usePageAlert from "../../hooks/usePageAlert";
-import { getCachedTransactionsCapture } from "../../services/apiCache";
+import { getCachedTransactionsSettlement } from "../../services/apiCache";
 import { isMobile } from "../../services/platform";
 import { useTabs } from "../../context/TabsContext";
 
@@ -46,7 +46,7 @@ export default function Pelunasan() {
     const fetchPelunasan = async () => {
         setLoading(true);
         try {
-            const res = await getCachedTransactionsCapture(startDate, endDate, (fresh) => {
+            const res = await getCachedTransactionsSettlement(startDate, endDate, (fresh) => {
                 applyPelunasanData(fresh);
             });
             applyPelunasanData(res);

@@ -10,7 +10,7 @@ import usePageAlert from "../../hooks/usePageAlert";
 import Button from "../../components/Button/Button";
 import Tag from "../../components/Tag/Tag";
 import Icon from "../../components/Icon/Icon";
-import { getCachedTransactionsCapture } from "../../services/apiCache";
+import { getCachedTransactionsDaily } from "../../services/apiCache";
 import { isMobile } from "../../services/platform";
 import { useTabs } from "../../context/TabsContext";
 
@@ -43,7 +43,7 @@ export default function TransaksiHarian() {
     const fetchHarian = async () => {
         setLoading(true);
         try {
-            const res = await getCachedTransactionsCapture(startDate, endDate, (fresh) => {
+            const res = await getCachedTransactionsDaily(startDate, endDate, (fresh) => {
                 applyHarianData(fresh);
             });
             applyHarianData(res);

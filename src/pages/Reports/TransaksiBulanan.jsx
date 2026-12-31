@@ -6,7 +6,7 @@ import Table from "../../components/Table/Table";
 import { formatRupiah } from "../../services/helpers";
 import { exportTransaksiBulananExcel } from "../../services/excelService";
 import usePageAlert from "../../hooks/usePageAlert";
-import { getCachedTransactionsCapture } from "../../services/apiCache";
+import { getCachedTransactionsMonthly } from "../../services/apiCache";
 import { isMobile } from "../../services/platform";
 
 export default function TransaksiBulanan() {
@@ -45,7 +45,7 @@ export default function TransaksiBulanan() {
     const fetchBulanan = async () => {
         setLoading(true);
         try {
-            const res = await getCachedTransactionsCapture(startDate, endDate, (fresh) => {
+            const res = await getCachedTransactionsMonthly(startDate, endDate, (fresh) => {
                 applyBulananData(fresh);
             });
             applyBulananData(res);
