@@ -10,6 +10,7 @@ let notificationFetch = null;
 
 const requestActionNames = {
     "/reports/receivables/me": "reports_receivables_me",
+    "/reports/orders/unpicked/me": "reports_orders_unpicked_me",
     "/dataset/update": "check_update_dataset",
     "/users": "users",
     "/users/initials": "initials",
@@ -1315,7 +1316,7 @@ export const getCachedPiutang = withCacheScope(async (cache, onUpdate) => {
 
 export const getCachedMyPiutang = withCacheScope(async (cache, onUpdate, userId, forceRefresh = false) => {
     const { getStorage, setStorage, getSharedResponse, getServerDataset } = cache;
-    const cacheKey = `profile_piutang_${userId}`;
+    const cacheKey = `profile_receivables_${userId}`;
     const cacheTimeKey = `${cacheKey}_time`;
     const cachedData = getStorage(cacheKey, null);
     const cachedTime = getStorage(cacheTimeKey, 0);
@@ -1345,13 +1346,48 @@ export const getCachedMyPiutang = withCacheScope(async (cache, onUpdate, userId,
         fetchLatest().catch(() => null);
         return cachedData;
     }
+    return (await fetchLatest()) || { data: [], total: 0 };
+});
+
+export const getCachedMyUnpickedOrders = withCacheScope(async (cache, onUpdate, userId, page = 1, forceRefresh = false) => {
+    const { getStorage, setStorage, getSharedResponse, getServerDataset } = cache;
+    const cacheKey = `profile_unpicked_orders_${userId}_${page}`;
+    const cacheTimeKey = `${cacheKey}_time`;
+    const cachedData = getStorage(cacheKey, null);
+    const cachedTime = getStorage(cacheTimeKey, 0);
+
+    const fetchLatest = async () => {
+        const dataset = await getServerDataset();
+        const orderTime = getOrderCacheVersion(dataset);
+        const paymentTime = dataset.payments_updated_at || 0;
+        const serverTime = Math.max(orderTime, paymentTime);
+
+        if (forceRefresh || !cachedData || isCacheOutdated(cachedTime, serverTime)) {
+            try {
+                const res = await getSharedResponse("/reports/orders/unpicked/me", { params: { page } });
+                const result = res.data?.data || { data: [], total: 0 };
+                setStorage(cacheKey, result);
+                setStorage(cacheTimeKey, serverTime > 0 ? serverTime : Date.now());
+                if (onUpdate) onUpdate(result);
+                return result;
+            } catch {
+                return null;
+            }
+        }
+        return cachedData;
+    };
+
+    if (cachedData && !forceRefresh) {
+        fetchLatest().catch(() => null);
+        return cachedData;
+    }
 
     return (await fetchLatest()) || { data: [], total: 0 };
 });
 
-const clearMyPiutangCaches = () => {
-    invalidateRequests(["reports_receivables_me"]);
-    const cachePrefix = "mgo_cache_profile_piutang_";
+const clearMyUnpickedOrderCaches = () => {
+    invalidateRequests(["reports_orders_unpicked_me"]);
+    const cachePrefix = "mgo_cache_profile_unpicked_orders_";
     const keys = [];
     for (let i = 0; i < localStorage.length; i++) {
         const key = localStorage.key(i);
@@ -1359,7 +1395,21 @@ const clearMyPiutangCaches = () => {
     }
     keys.forEach(key => localStorage.removeItem(key));
     for (const key of memoryFallback.keys()) {
-        if (key.startsWith("profile_piutang_")) memoryFallback.delete(key);
+        if (key.startsWith("profile_unpicked_orders_")) memoryFallback.delete(key);
+    }
+};
+
+const clearMyPiutangCaches = () => {
+    invalidateRequests(["reports_receivables_me"]);
+    const cachePrefix = "mgo_cache_profile_receivables_";
+    const keys = [];
+    for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key?.startsWith(cachePrefix)) keys.push(key);
+    }
+    keys.forEach(key => localStorage.removeItem(key));
+    for (const key of memoryFallback.keys()) {
+        if (key.startsWith("profile_receivables_")) memoryFallback.delete(key);
     }
 };
 export const getCachedReport = withCacheScope(async (cache, onUpdate) => {
@@ -1742,6 +1792,7 @@ export const updateNotificationReadCache = (summary, id, throughId) => {
 subscribeOrderChanges(() => {
     invalidateRequests(['get_orders', 'order_detail']);
     clearMyPiutangCaches();
+    clearMyUnpickedOrderCaches();
     for (const key of ['orders', 'orderDetail']) {
         const map = getStorage(key, {});
         let changed = false;

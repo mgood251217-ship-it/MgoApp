@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Header from "../components/Header/Header";
 import Table from "../components/Table/Table";
+import Pagination from "../components/Pagination/Pagination";
 import { useSession } from "../services/session";
-import { getCachedMyPiutang } from "../services/apiCache";
+import { getCachedMyPiutang, getCachedMyUnpickedOrders } from "../services/apiCache";
 import { formatKeInternasional, formatRupiah, formatTime } from "../services/helpers";
 import { subscribeOrderChanges } from "../services/orderEvents";
 
@@ -15,8 +16,12 @@ export default function Profile() {
     const user = session?.user || {};
     const store = session?.store || {};
     const userId = user.user_id;
+    const [unpickedOrders, setUnpickedOrders] = useState([]);
+    const [unpickedOrdersLoading, setUnpickedOrdersLoading] = useState(false);
     const [receivables, setReceivables] = useState([]);
     const [receivablesLoading, setReceivablesLoading] = useState(false);
+    const [page, setPage] = useState(1);
+    const [totalPages, setTotalPages] = useState(1);
     const name = valueOrDash(user.name || user.username);
     const role = valueOrDash(user.role);
     const avatar = user.foto_link;
@@ -27,27 +32,45 @@ export default function Profile() {
         .map(part => part[0]?.toUpperCase())
         .join("") || "U";
 
-    const applyReceivables = useCallback((result) => {
+    const applyUnpickedOrders = useCallback((result) => {
             const rows = Array.isArray(result?.data) ? result.data : [];
-            setReceivables(rows);
+            setUnpickedOrders(rows);
+            setTotalPages(Math.max(1, Number(result?.total_pages) || 1));
     }, [userId]);
+
+    const fetchUnpickedOrders = useCallback(async () => {
+        setUnpickedOrdersLoading(true);
+        try {
+            const result = await getCachedMyUnpickedOrders(applyUnpickedOrders, userId, page);
+            applyUnpickedOrders(result);
+        } catch {
+            setUnpickedOrders([]);
+        } finally {
+            setUnpickedOrdersLoading(false);
+        }
+    }, [applyUnpickedOrders, page, userId]);
 
     const fetchReceivables = useCallback(async () => {
         setReceivablesLoading(true);
         try {
-            const result = await getCachedMyPiutang(applyReceivables, userId, true);
-            applyReceivables(result);
+            const result = await getCachedMyPiutang(undefined, userId, true);
+            setReceivables(Array.isArray(result?.data) ? result.data : []);
         } catch {
             setReceivables([]);
         } finally {
             setReceivablesLoading(false);
         }
-    }, [applyReceivables, userId]);
+    }, [userId]);
 
     useEffect(() => {
+        fetchUnpickedOrders();
         fetchReceivables();
-        const unsubscribe = subscribeOrderChanges(fetchReceivables);
-        const refreshOnFocus = () => fetchReceivables();
+        const refreshAll = () => {
+            fetchUnpickedOrders();
+            fetchReceivables();
+        };
+        const unsubscribe = subscribeOrderChanges(refreshAll);
+        const refreshOnFocus = () => refreshAll();
         window.addEventListener("focus", refreshOnFocus);
         window.addEventListener("online", refreshOnFocus);
         document.addEventListener("visibilitychange", refreshOnFocus);
@@ -58,7 +81,52 @@ export default function Profile() {
             window.removeEventListener("online", refreshOnFocus);
             document.removeEventListener("visibilitychange", refreshOnFocus);
         };
-    }, [fetchReceivables]);
+    }, [fetchReceivables, fetchUnpickedOrders]);
+
+    const unpickedOrderColumns = useMemo(() => [
+        {
+            key: "nomorator",
+            title: "Nomorator",
+            render: row => <span style={{ fontWeight: "700" }}>#{row.nomorator}</span>
+        },
+        {
+            key: "nama",
+            title: "Nama Konsumen",
+            render: row => <span style={{ fontWeight: "600", color: "var(--text)" }}>{row.nama}</span>
+        },
+        {
+            key: "nomor",
+            title: "Nomor",
+            render: row => row.nomor ? (
+                <a
+                    href={formatKeInternasional(row.nomor)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{ color: "var(--primary)", textDecoration: "none", fontWeight: "500" }}
+                >
+                    {row.nomor}
+                </a>
+            ) : "-"
+        },
+        {
+            key: "process",
+            title: "Status Proses",
+            render: row => (
+                <span style={{ fontWeight: "700", color: "var(--warning)" }}>
+                    {row.process || "-"}
+                </span>
+            )
+        },
+        {
+            key: "date",
+            title: "Tanggal",
+            render: row => (
+                <span style={{ fontSize: "12px", color: "var(--text-muted)" }}>
+                    {formatTime(row.date)}
+                </span>
+            )
+        }
+    ], []);
 
     const receivableColumns = useMemo(() => [
         {
@@ -265,7 +333,7 @@ export default function Profile() {
                             Daftar Piutang Saya
                         </h3>
                         <p style={{ margin: "0", color: "var(--text-secondary)", fontSize: "13px" }}>
-                            Piutang dari pesanan yang dibuat oleh akun ini.
+                            Piutang dari pesanan milik akun ini.
                         </p>
                     </div>
                     <div style={{ textAlign: "right" }}>
@@ -288,6 +356,52 @@ export default function Profile() {
                         showNumber
                     />
                 )}
+            </section>
+
+            <section style={{
+                margin: "0 18px 18px",
+                background: "var(--bg-content)",
+                border: "1px solid var(--border)",
+                borderRadius: "var(--radius)",
+                boxShadow: "var(--shadow)",
+                padding: "22px"
+            }}>
+                <div style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    gap: "16px",
+                    marginBottom: "18px"
+                }}>
+                    <div>
+                        <h3 style={{ margin: "0 0 6px", color: "var(--text)", fontSize: "16px" }}>
+                            Pesanan Belum Diambil
+                        </h3>
+                        <p style={{ margin: "0", color: "var(--text-secondary)", fontSize: "13px" }}>
+                            Pesanan dalam 7 hari terakhir yang belum diambil oleh akun ini.
+                        </p>
+                    </div>
+                    <div style={{ textAlign: "right" }}>
+                        <div style={{ color: "var(--text-secondary)", fontSize: "12px" }}>Halaman</div>
+                        <strong style={{ color: "var(--primary)", fontSize: "16px" }}>{page} / {totalPages}</strong>
+                    </div>
+                </div>
+
+                {unpickedOrdersLoading && unpickedOrders.length === 0 ? (
+                    <p style={{ margin: "0", color: "var(--text-secondary)" }}>Memuat pesanan...</p>
+                ) : (
+                    <Table
+                        id="table-profile-unpicked-orders"
+                        columns={unpickedOrderColumns}
+                        rows={unpickedOrders}
+                        rowKey="order_id"
+                        size="md"
+                        showNumber
+                    />
+                )}
+                <div style={{ display: "flex", justifyContent: "center", marginTop: "18px" }}>
+                    <Pagination page={page} totalPages={totalPages} onChange={setPage} />
+                </div>
             </section>
         </div>
     );
