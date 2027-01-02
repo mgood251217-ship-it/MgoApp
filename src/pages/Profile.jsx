@@ -10,7 +10,7 @@ import Icon from "../components/Icon/Icon";
 import ImageUpload from "../components/ImageUpload/ImageUpload";
 import { useSession } from "../services/session";
 import { authStore } from "../services/session";
-import { getCachedMyFailures, getCachedMyMaklunOut, getCachedMyPiutang, getCachedMyUnpickedOrders } from "../services/apiCache";
+import { getCachedMyFailures, getCachedMyMaklunOut, getCachedMyPiutang, getCachedMyStatistics, getCachedMyUnpickedOrders } from "../services/apiCache";
 import { formatKeInternasional, formatRupiah, formatTime } from "../services/helpers";
 import { subscribeOrderChanges } from "../services/orderEvents";
 
@@ -31,6 +31,11 @@ export default function Profile() {
     const [failuresLoading, setFailuresLoading] = useState(false);
     const [maklunOut, setMaklunOut] = useState([]);
     const [maklunOutLoading, setMaklunOutLoading] = useState(false);
+    const [employeeStatistics, setEmployeeStatistics] = useState({
+        receiver: 0,
+        setting: 0,
+        pickup: 0,
+    });
     const [page, setPage] = useState(1);
     const [totalPages, setTotalPages] = useState(1);
     const [editOpen, setEditOpen] = useState(false);
@@ -153,16 +158,31 @@ export default function Profile() {
         }
     }, [userId]);
 
+    const fetchEmployeeStatistics = useCallback(async () => {
+        try {
+            const result = await getCachedMyStatistics(undefined, userId, true);
+            setEmployeeStatistics({
+                receiver: Number(result?.receiver) || 0,
+                setting: Number(result?.setting) || 0,
+                pickup: Number(result?.pickup) || 0,
+            });
+        } catch {
+            setEmployeeStatistics({ receiver: 0, setting: 0, pickup: 0 });
+        }
+    }, [userId]);
+
     useEffect(() => {
         fetchUnpickedOrders();
         fetchReceivables();
         fetchFailures();
         fetchMaklunOut();
+        fetchEmployeeStatistics();
         const refreshAll = () => {
             fetchUnpickedOrders();
             fetchReceivables();
             fetchFailures();
             fetchMaklunOut();
+            fetchEmployeeStatistics();
         };
         const unsubscribe = subscribeOrderChanges(refreshAll);
         const refreshOnFocus = () => refreshAll();
@@ -176,7 +196,7 @@ export default function Profile() {
             window.removeEventListener("online", refreshOnFocus);
             document.removeEventListener("visibilitychange", refreshOnFocus);
         };
-    }, [fetchFailures, fetchMaklunOut, fetchReceivables, fetchUnpickedOrders]);
+    }, [fetchEmployeeStatistics, fetchFailures, fetchMaklunOut, fetchReceivables, fetchUnpickedOrders]);
 
     const unpickedOrderColumns = useMemo(() => [
         {
@@ -612,6 +632,44 @@ export default function Profile() {
                 boxShadow: "var(--shadow)",
                 padding: "22px"
             }}>
+                <h3 style={{ margin: "0 0 18px", color: "var(--text)", fontSize: "16px" }}>
+                    Statistik Saya Bulan Ini
+                </h3>
+                <div style={{
+                    display: "grid",
+                    gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
+                    gap: "12px"
+                }}>
+                    {[
+                        { label: "Penerimaan Order", value: employeeStatistics.receiver, unit: "Kali" },
+                        { label: "Durasi Setting", value: employeeStatistics.setting, unit: "Menit" },
+                        { label: "Pengambilan Barang", value: employeeStatistics.pickup, unit: "Kali" },
+                    ].map(item => (
+                        <div key={item.label} style={{
+                            padding: "16px",
+                            border: "1px solid var(--border)",
+                            borderRadius: "var(--radius)",
+                            background: "var(--background)"
+                        }}>
+                            <div style={{ color: "var(--text-secondary)", fontSize: "12px", marginBottom: "6px" }}>
+                                {item.label}
+                            </div>
+                            <strong style={{ color: "var(--primary)", fontSize: "20px" }}>
+                                {item.value.toLocaleString("id-ID")} {item.unit}
+                            </strong>
+                        </div>
+                    ))}
+                </div>
+            </section>
+
+            <section style={{
+                margin: "0 18px 18px",
+                background: "var(--background)",
+                border: "1px solid var(--border)",
+                borderRadius: "var(--radius)",
+                boxShadow: "var(--shadow)",
+                padding: "22px"
+            }}>
                 <div style={{
                     display: "flex",
                     justifyContent: "space-between",
@@ -815,7 +873,7 @@ export default function Profile() {
                                     padding: "10px",
                                     border: "1px solid var(--border)",
                                     borderRadius: "var(--radius)",
-                                    background: "var(--bg-content)",
+                                    background: "var(--background)",
                                     color: "var(--text)"
                                 }}
                             >

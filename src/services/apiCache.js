@@ -12,6 +12,7 @@ const requestActionNames = {
     "/reports/receivables/me": "reports_receivables_me",
     "/reports/orders/unpicked/me": "reports_orders_unpicked_me",
     "/reports/maklun/out/me": "reports_maklun_out_me",
+    "/reports/statistics/me": "reports_statistics_me",
     "/dataset/update": "check_update_dataset",
     "/users": "users",
     "/users/initials": "initials",
@@ -1449,6 +1450,38 @@ export const getCachedMyMaklunOut = withCacheScope(async (cache, onUpdate, userI
         return cachedData;
     }
     return (await fetchLatest()) || [];
+});
+
+export const getCachedMyStatistics = withCacheScope(async (cache, onUpdate, userId, forceRefresh = false) => {
+    const { getStorage, setStorage, getSharedResponse, getServerDataset } = cache;
+    const cacheKey = `profile_statistics_${userId}`;
+    const cacheTimeKey = `${cacheKey}_time`;
+    const cachedData = getStorage(cacheKey, null);
+    const cachedTime = getStorage(cacheTimeKey, 0);
+
+    const fetchLatest = async () => {
+        const dataset = await getServerDataset();
+        const serverTime = dataset.orders_updated_at || 0;
+        if (forceRefresh || !cachedData || isCacheOutdated(cachedTime, serverTime)) {
+            try {
+                const res = await getSharedResponse("/reports/statistics/me");
+                const result = res.data?.data?.data || res.data?.data || {};
+                setStorage(cacheKey, result);
+                setStorage(cacheTimeKey, serverTime > 0 ? serverTime : Date.now());
+                if (onUpdate) onUpdate(result);
+                return result;
+            } catch {
+                return null;
+            }
+        }
+        return cachedData;
+    };
+
+    if (cachedData && !forceRefresh) {
+        fetchLatest().catch(() => null);
+        return cachedData;
+    }
+    return (await fetchLatest()) || {};
 });
 
 const clearMyUnpickedOrderCaches = () => {
