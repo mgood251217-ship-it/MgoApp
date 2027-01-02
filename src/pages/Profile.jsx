@@ -1,8 +1,15 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import api from "../api/axios";
 import Header from "../components/Header/Header";
 import Table from "../components/Table/Table";
 import Pagination from "../components/Pagination/Pagination";
+import Modal from "../components/Modal/Modal";
+import Input from "../components/Input/Input";
+import Button from "../components/Button/Button";
+import Icon from "../components/Icon/Icon";
+import ImageUpload from "../components/ImageUpload/ImageUpload";
 import { useSession } from "../services/session";
+import { authStore } from "../services/session";
 import { getCachedMyPiutang, getCachedMyUnpickedOrders } from "../services/apiCache";
 import { formatKeInternasional, formatRupiah, formatTime } from "../services/helpers";
 import { subscribeOrderChanges } from "../services/orderEvents";
@@ -22,6 +29,17 @@ export default function Profile() {
     const [receivablesLoading, setReceivablesLoading] = useState(false);
     const [page, setPage] = useState(1);
     const [totalPages, setTotalPages] = useState(1);
+    const [editOpen, setEditOpen] = useState(false);
+    const [savingProfile, setSavingProfile] = useState(false);
+    const [profileError, setProfileError] = useState("");
+    const [profileForm, setProfileForm] = useState({
+        name: "",
+        username: "",
+        initial: "",
+        password: "",
+        picture: null,
+        production_section: "OUTDOOR",
+    });
     const name = valueOrDash(user.name || user.username);
     const role = valueOrDash(user.role);
     const avatar = user.foto_link;
@@ -31,6 +49,51 @@ export default function Profile() {
         .slice(0, 2)
         .map(part => part[0]?.toUpperCase())
         .join("") || "U";
+
+    const openEditProfile = () => {
+        setProfileError("");
+        setProfileForm({
+            name: user.name || "",
+            username: user.username || "",
+            initial: user.initial || "",
+            password: "",
+            picture: null,
+            production_section: Array.isArray(user.production_sections)
+                ? user.production_sections[0] || "OUTDOOR"
+                : "OUTDOOR",
+        });
+        setEditOpen(true);
+    };
+
+    const saveProfile = async (event) => {
+        event.preventDefault();
+        setSavingProfile(true);
+        setProfileError("");
+        try {
+            const payload = new FormData();
+            payload.append("name", profileForm.name);
+            payload.append("username", profileForm.username);
+            payload.append("initial", profileForm.initial);
+            payload.append("old_picture", user.foto || "");
+            if (profileForm.password) payload.append("password", profileForm.password);
+            if (profileForm.picture) payload.append("picture", profileForm.picture);
+            if (String(user.role || "").toUpperCase() === "PRODUKSI") {
+                payload.append("production_sections_present", "1");
+                payload.append("production_sections", profileForm.production_section);
+            }
+
+            const { data } = await api.put("/users/me", payload, {
+                headers: { "Content-Type": "multipart/form-data" },
+            });
+            if (!data?.success) throw new Error(data?.message || "Gagal memperbarui profile.");
+            await authStore.refreshSession();
+            setEditOpen(false);
+        } catch (error) {
+            setProfileError(error.response?.data?.message || error.message || "Gagal memperbarui profile.");
+        } finally {
+            setSavingProfile(false);
+        }
+    };
 
     const applyUnpickedOrders = useCallback((result) => {
             const rows = Array.isArray(result?.data) ? result.data : [];
@@ -183,6 +246,16 @@ export default function Profile() {
             <Header
                 title="Profile"
                 subtitle="Informasi akun dan toko yang sedang aktif"
+                actions={
+                    <Button
+                        variant="primary"
+                        size="lg"
+                        icon={<Icon name="edit" />}
+                        onClick={openEditProfile}
+                    >
+                        Edit Profile
+                    </Button>
+                }
             />
 
             <div style={{
@@ -315,7 +388,7 @@ export default function Profile() {
 
             <section style={{
                 margin: "0 18px 18px",
-                background: "var(--bg-content)",
+                background: "var(--background)",
                 border: "1px solid var(--border)",
                 borderRadius: "var(--radius)",
                 boxShadow: "var(--shadow)",
@@ -360,7 +433,7 @@ export default function Profile() {
 
             <section style={{
                 margin: "0 18px 18px",
-                background: "var(--bg-content)",
+                background: "var(--background)",
                 border: "1px solid var(--border)",
                 borderRadius: "var(--radius)",
                 boxShadow: "var(--shadow)",
@@ -403,6 +476,81 @@ export default function Profile() {
                     <Pagination page={page} totalPages={totalPages} onChange={setPage} />
                 </div>
             </section>
+
+            <Modal open={editOpen} title="Edit Profile" size="sm" onClose={() => setEditOpen(false)}>
+                <form onSubmit={saveProfile}>
+                    <Input
+                        label="Nama"
+                        name="name"
+                        value={profileForm.name}
+                        onChange={event => setProfileForm(current => ({ ...current, name: event.target.value }))}
+                        required
+                    />
+                    <Input
+                        label="Username"
+                        name="username"
+                        value={profileForm.username}
+                        onChange={event => setProfileForm(current => ({ ...current, username: event.target.value }))}
+                        required
+                    />
+                    <Input
+                        label="Inisial"
+                        name="initial"
+                        value={profileForm.initial}
+                        onChange={event => setProfileForm(current => ({ ...current, initial: event.target.value }))}
+                        required
+                    />
+                    <Input
+                        label="Password Baru"
+                        name="password"
+                        type="password"
+                        value={profileForm.password}
+                        onChange={event => setProfileForm(current => ({ ...current, password: event.target.value }))}
+                        placeholder="Kosongkan jika tidak diubah"
+                    />
+                    {String(user.role || "").toUpperCase() === "PRODUKSI" && (
+                        <label style={{ display: "flex", flexDirection: "column", gap: "6px", marginBottom: "12px", color: "var(--text)", fontSize: "14px" }}>
+                            Bagian Produksi
+                            <select
+                                value={profileForm.production_section}
+                                onChange={event => setProfileForm(current => ({ ...current, production_section: event.target.value }))}
+                                style={{
+                                    width: "100%",
+                                    padding: "10px",
+                                    border: "1px solid var(--border)",
+                                    borderRadius: "var(--radius)",
+                                    background: "var(--bg-content)",
+                                    color: "var(--text)"
+                                }}
+                            >
+                                {["OUTDOOR", "INDOOR", "DTF", "SUBLIM", "ENGRAVE"].map(section => (
+                                    <option key={section} value={section}>{section}</option>
+                                ))}
+                            </select>
+                        </label>
+                    )}
+                    <ImageUpload
+                        label="Foto Profile"
+                        value={profileForm.picture}
+                        onChange={picture => setProfileForm(current => ({ ...current, picture }))}
+                        maxFileSize={2 * 1024 * 1024}
+                        helperText="Ukuran maksimal 2 MB."
+                    />
+                    {profileError && (
+                        <p role="alert" style={{ color: "var(--danger)", margin: "12px 0" }}>
+                            {profileError}
+                        </p>
+                    )}
+                    <div style={{ display: "flex", justifyContent: "flex-end", gap: "10px", marginTop: "18px" }}>
+                        <Button variant="secondary" onClick={() => setEditOpen(false)} disabled={savingProfile}>
+                            Batal
+                        </Button>
+                        <Button type="submit" loading={savingProfile}>
+                            Simpan
+                        </Button>
+                    </div>
+                </form>
+            </Modal>
         </div>
     );
 }
