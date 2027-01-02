@@ -9,6 +9,7 @@ let cacheGeneration = 0;
 let notificationFetch = null;
 
 const requestActionNames = {
+    "/reports/receivables/me": "reports_receivables_me",
     "/dataset/update": "check_update_dataset",
     "/users": "users",
     "/users/initials": "initials",
@@ -1311,6 +1312,56 @@ export const getCachedPiutang = withCacheScope(async (cache, onUpdate) => {
 
     return (await fetchLatest()) || { data: [], total: 0 };
 });
+
+export const getCachedMyPiutang = withCacheScope(async (cache, onUpdate, userId, forceRefresh = false) => {
+    const { getStorage, setStorage, getSharedResponse, getServerDataset } = cache;
+    const cacheKey = `profile_piutang_${userId}`;
+    const cacheTimeKey = `${cacheKey}_time`;
+    const cachedData = getStorage(cacheKey, null);
+    const cachedTime = getStorage(cacheTimeKey, 0);
+
+    const fetchLatest = async () => {
+        const dataset = await getServerDataset();
+        const orderTime = getOrderCacheVersion(dataset);
+        const paymentTime = dataset.payments_updated_at || 0;
+        const serverTime = Math.max(orderTime, paymentTime);
+
+        if (forceRefresh || !cachedData || isCacheOutdated(cachedTime, serverTime)) {
+            try {
+                const res = await getSharedResponse("/reports/receivables/me");
+                const result = res.data?.data || { data: [], total: 0 };
+                setStorage(cacheKey, result);
+                setStorage(cacheTimeKey, serverTime > 0 ? serverTime : Date.now());
+                if (onUpdate) onUpdate(result);
+                return result;
+            } catch {
+                return null;
+            }
+        }
+        return cachedData;
+    };
+
+    if (cachedData && !forceRefresh) {
+        fetchLatest().catch(() => null);
+        return cachedData;
+    }
+
+    return (await fetchLatest()) || { data: [], total: 0 };
+});
+
+const clearMyPiutangCaches = () => {
+    invalidateRequests(["reports_receivables_me"]);
+    const cachePrefix = "mgo_cache_profile_piutang_";
+    const keys = [];
+    for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key?.startsWith(cachePrefix)) keys.push(key);
+    }
+    keys.forEach(key => localStorage.removeItem(key));
+    for (const key of memoryFallback.keys()) {
+        if (key.startsWith("profile_piutang_")) memoryFallback.delete(key);
+    }
+};
 export const getCachedReport = withCacheScope(async (cache, onUpdate) => {
     const { getStorage, setStorage, getSharedResponse, getServerDataset } = cache;
     const cachedData = getStorage("report", null);
@@ -1690,6 +1741,7 @@ export const updateNotificationReadCache = (summary, id, throughId) => {
 // memakai daftar/detail sebelum transaksi lokal atau sinyal realtime terakhir.
 subscribeOrderChanges(() => {
     invalidateRequests(['get_orders', 'order_detail']);
+    clearMyPiutangCaches();
     for (const key of ['orders', 'orderDetail']) {
         const map = getStorage(key, {});
         let changed = false;

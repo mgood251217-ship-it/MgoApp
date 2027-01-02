@@ -1,5 +1,10 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Header from "../components/Header/Header";
+import Table from "../components/Table/Table";
 import { useSession } from "../services/session";
+import { getCachedMyPiutang } from "../services/apiCache";
+import { formatKeInternasional, formatRupiah, formatTime } from "../services/helpers";
+import { subscribeOrderChanges } from "../services/orderEvents";
 
 function valueOrDash(value) {
     return value === undefined || value === null || value === "" ? "-" : value;
@@ -9,6 +14,9 @@ export default function Profile() {
     const session = useSession();
     const user = session?.user || {};
     const store = session?.store || {};
+    const userId = user.user_id;
+    const [receivables, setReceivables] = useState([]);
+    const [receivablesLoading, setReceivablesLoading] = useState(false);
     const name = valueOrDash(user.name || user.username);
     const role = valueOrDash(user.role);
     const avatar = user.foto_link;
@@ -18,6 +26,89 @@ export default function Profile() {
         .slice(0, 2)
         .map(part => part[0]?.toUpperCase())
         .join("") || "U";
+
+    const applyReceivables = useCallback((result) => {
+            const rows = Array.isArray(result?.data) ? result.data : [];
+            setReceivables(rows);
+    }, [userId]);
+
+    const fetchReceivables = useCallback(async () => {
+        setReceivablesLoading(true);
+        try {
+            const result = await getCachedMyPiutang(applyReceivables, userId, true);
+            applyReceivables(result);
+        } catch {
+            setReceivables([]);
+        } finally {
+            setReceivablesLoading(false);
+        }
+    }, [applyReceivables, userId]);
+
+    useEffect(() => {
+        fetchReceivables();
+        const unsubscribe = subscribeOrderChanges(fetchReceivables);
+        const refreshOnFocus = () => fetchReceivables();
+        window.addEventListener("focus", refreshOnFocus);
+        window.addEventListener("online", refreshOnFocus);
+        document.addEventListener("visibilitychange", refreshOnFocus);
+
+        return () => {
+            unsubscribe();
+            window.removeEventListener("focus", refreshOnFocus);
+            window.removeEventListener("online", refreshOnFocus);
+            document.removeEventListener("visibilitychange", refreshOnFocus);
+        };
+    }, [fetchReceivables]);
+
+    const receivableColumns = useMemo(() => [
+        {
+            key: "nomorator",
+            title: "Nomorator",
+            render: row => <span style={{ fontWeight: "700" }}>#{row.nomorator}</span>
+        },
+        {
+            key: "nama",
+            title: "Nama Konsumen",
+            render: row => <span style={{ fontWeight: "600", color: "var(--text)" }}>{row.nama}</span>
+        },
+        {
+            key: "nomor",
+            title: "Nomor",
+            render: row => row.nomor ? (
+                <a
+                    href={formatKeInternasional(row.nomor)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{ color: "var(--primary)", textDecoration: "none", fontWeight: "500" }}
+                >
+                    {row.nomor}
+                </a>
+            ) : "-"
+        },
+        {
+            key: "hutang",
+            title: "Piutang",
+            render: row => (
+                <span style={{ fontWeight: "700", color: "var(--danger)" }}>
+                    {formatRupiah(Number(row.hutang))}
+                </span>
+            )
+        },
+        {
+            key: "date",
+            title: "Tanggal",
+            render: row => (
+                <span style={{ fontSize: "12px", color: "var(--text-muted)" }}>
+                    {formatTime(row.date)}
+                </span>
+            )
+        }
+    ], []);
+
+    const totalReceivables = receivables.reduce(
+        (total, row) => total + Number(row.hutang || 0),
+        0
+    );
 
     return (
         <div style={{ width: "100%", minHeight: "100%", background: "var(--background)" }}>
@@ -33,7 +124,7 @@ export default function Profile() {
                 padding: "18px"
             }}>
                 <section style={{
-                    background: "var(--bg-content)",
+                    background: "var(--background)",
                     border: "1px solid var(--border)",
                     borderRadius: "var(--radius)",
                     boxShadow: "var(--shadow)",
@@ -82,7 +173,7 @@ export default function Profile() {
                 </section>
 
                 <section style={{
-                    background: "var(--bg-content)",
+                    background: "var(--background)",
                     border: "1px solid var(--border)",
                     borderRadius: "var(--radius)",
                     boxShadow: "var(--shadow)",
@@ -125,7 +216,7 @@ export default function Profile() {
                 </section>
 
                 <section style={{
-                    background: "var(--bg-content)",
+                    background: "var(--background)",
                     border: "1px solid var(--border)",
                     borderRadius: "var(--radius)",
                     boxShadow: "var(--shadow)",
@@ -153,6 +244,51 @@ export default function Profile() {
                     </dl>
                 </section>
             </div>
+
+            <section style={{
+                margin: "0 18px 18px",
+                background: "var(--bg-content)",
+                border: "1px solid var(--border)",
+                borderRadius: "var(--radius)",
+                boxShadow: "var(--shadow)",
+                padding: "22px"
+            }}>
+                <div style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    gap: "16px",
+                    marginBottom: "18px"
+                }}>
+                    <div>
+                        <h3 style={{ margin: "0 0 6px", color: "var(--text)", fontSize: "16px" }}>
+                            Daftar Piutang Saya
+                        </h3>
+                        <p style={{ margin: "0", color: "var(--text-secondary)", fontSize: "13px" }}>
+                            Piutang dari pesanan yang dibuat oleh akun ini.
+                        </p>
+                    </div>
+                    <div style={{ textAlign: "right" }}>
+                        <div style={{ color: "var(--text-secondary)", fontSize: "12px" }}>Total Piutang</div>
+                        <strong style={{ color: "var(--danger)", fontSize: "20px" }}>
+                            {formatRupiah(totalReceivables)}
+                        </strong>
+                    </div>
+                </div>
+
+                {receivablesLoading && receivables.length === 0 ? (
+                    <p style={{ margin: "0", color: "var(--text-secondary)" }}>Memuat piutang...</p>
+                ) : (
+                    <Table
+                        id="table-profile-receivables"
+                        columns={receivableColumns}
+                        rows={receivables}
+                        rowKey="order_id"
+                        size="md"
+                        showNumber
+                    />
+                )}
+            </section>
         </div>
     );
 }
