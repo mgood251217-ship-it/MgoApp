@@ -273,13 +273,17 @@ export default function Profile() {
         0
     );
 
+    const totalOperatorLoss = failures
+        .filter(row => String(row.loss_burden || "").toUpperCase() === "OPERATOR")
+        .reduce((total, row) => total + Number(row.total_loss || 0), 0);
+
     const failureColumns = useMemo(() => [
         {
             key: "date",
             title: "Tanggal",
             render: row => (
                 <span style={{ fontSize: "12px", color: "var(--text-muted)" }}>
-                    {formatTime(row.date)}
+                    {row.formatted_date || formatTime(row.date)}
                 </span>
             )
         },
@@ -293,6 +297,11 @@ export default function Profile() {
             title: "Customer"
         },
         {
+            key: "operator_name",
+            title: "Operator",
+            render: row => row.operator_name || "-"
+        },
+        {
             key: "nama_mesin",
             title: "Mesin",
             render: row => row.nama_mesin || "-"
@@ -300,11 +309,54 @@ export default function Profile() {
         {
             key: "judul",
             title: "Judul",
-            render: row => row.judul || "-"
+            render: row => (
+                <>
+                    <span style={{ fontWeight: "600" }}>{row.judul || "-"}</span>
+                    {row.variant?.label && (
+                        <small style={{ display: "block", fontSize: "12px", color: "var(--text-muted)" }}>
+                            {row.variant.label}
+                        </small>
+                    )}
+                </>
+            )
+        },
+        {
+            key: "size",
+            title: "Ukuran",
+            render: row => row.size || "-"
         },
         {
             key: "quantity",
             title: "Qty"
+        },
+        {
+            key: "failed_price",
+            title: "Harga Gagal",
+            render: row => formatRupiah(Number(row.failed_price) || 0)
+        },
+        {
+            key: "finishing_names_str",
+            title: "Finishing",
+            render: row => row.finishing_names_str || "-"
+        },
+        {
+            key: "detail_gagal",
+            title: "Detail Gagal",
+            render: row => (
+                <div
+                    style={{ fontSize: "12px", lineHeight: "1.4", whiteSpace: "nowrap" }}
+                    dangerouslySetInnerHTML={{ __html: row.detail_gagal || "-" }}
+                />
+            )
+        },
+        {
+            key: "total_loss",
+            title: "Kerugian",
+            render: row => (
+                <span style={{ fontWeight: "600", color: "var(--danger)" }}>
+                    {formatRupiah(Number(row.total_loss) || 0)}
+                </span>
+            )
         },
         {
             key: "loss_burden",
@@ -331,7 +383,16 @@ export default function Profile() {
         {
             key: "judul",
             title: "Nama",
-            render: row => row.judul || row.product_name || "-"
+            render: row => (
+                <>
+                    <span style={{ fontWeight: "600" }}>{row.judul || row.product_name || "-"}</span>
+                    {row.variant?.label && (
+                        <small style={{ display: "block", fontSize: "12px", color: "var(--text-muted)" }}>
+                            {row.variant.label}
+                        </small>
+                    )}
+                </>
+            )
         },
         {
             key: "size",
@@ -341,6 +402,32 @@ export default function Profile() {
         {
             key: "quantity",
             title: "Qty"
+        },
+        {
+            key: "finishing_names",
+            title: "Finishing",
+            render: row => row.finishing_names || "-"
+        },
+        {
+            key: "harga_satuan_calc",
+            title: "Satuan",
+            render: row => formatRupiah(Number(row.harga_satuan_calc) || 0)
+        },
+        {
+            key: "reasonable_price",
+            title: "Harga Maklun",
+            render: row => row.reasonable_price == null
+                ? "-"
+                : formatRupiah(Number(row.reasonable_price))
+        },
+        {
+            key: "jumlah_harga_calc",
+            title: "Jumlah",
+            render: row => (
+                <span style={{ fontWeight: "600", color: "var(--danger)" }}>
+                    {formatRupiah(Number(row.jumlah_harga_calc) || 0)}
+                </span>
+            )
         },
         {
             key: "branch_name",
@@ -358,6 +445,15 @@ export default function Profile() {
             render: row => (
                 <span style={{ fontSize: "12px", color: "var(--text-muted)" }}>
                     {formatTime(row.date)}
+                </span>
+            )
+        },
+        {
+            key: "deadline",
+            title: "Deadline",
+            render: row => (
+                <span style={{ fontSize: "12px", color: "var(--warning)", whiteSpace: "nowrap" }}>
+                    {formatTime(row.deadline)}
                 </span>
             )
         }
@@ -559,6 +655,84 @@ export default function Profile() {
                 border: "1px solid var(--border)",
                 borderRadius: "var(--radius)",
                 boxShadow: "var(--shadow)",
+                padding: "22px",
+                minWidth: 0
+            }}>
+                    <div style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "flex-start",
+                        gap: "16px",
+                        marginBottom: "18px"
+                    }}>
+                        <div>
+                            <h3 style={{ margin: "0 0 6px", color: "var(--text)", fontSize: "16px" }}>
+                                Kegagalan Saya Bulan Ini
+                            </h3>
+                            <p style={{ margin: "0", color: "var(--text-secondary)", fontSize: "13px" }}>
+                                Daftar kegagalan milik akun ini pada bulan berjalan.
+                            </p>
+                        </div>
+                        <div style={{ textAlign: "right", flexShrink: 0 }}>
+                            <div style={{ color: "var(--text-secondary)", fontSize: "12px" }}>
+                                Total Kerugian
+                            </div>
+                            <strong style={{ color: "var(--danger)", fontSize: "20px" }}>
+                                {formatRupiah(totalOperatorLoss)}
+                            </strong>
+                        </div>
+                    </div>
+                    {failuresLoading && failures.length === 0 ? (
+                        <p style={{ margin: "0", color: "var(--text-secondary)" }}>Memuat kegagalan...</p>
+                    ) : (
+                        <Table
+                            id="table-profile-failures"
+                            columns={failureColumns}
+                            rows={failures}
+                            rowKey="failure_id"
+                            size="sm"
+                            showNumber
+                        />
+                    )}
+            </section>
+
+            <section style={{
+                margin: "0 18px 18px",
+                background: "var(--background)",
+                border: "1px solid var(--border)",
+                borderRadius: "var(--radius)",
+                boxShadow: "var(--shadow)",
+                padding: "22px",
+                minWidth: 0
+            }}>
+                    <div style={{ marginBottom: "18px" }}>
+                        <h3 style={{ margin: "0 0 6px", color: "var(--text)", fontSize: "16px" }}>
+                            Maklun Keluar Saya Bulan Ini
+                        </h3>
+                        <p style={{ margin: "0", color: "var(--text-secondary)", fontSize: "13px" }}>
+                            Pesanan maklun keluar milik akun ini pada bulan berjalan.
+                        </p>
+                    </div>
+                    {maklunOutLoading && maklunOut.length === 0 ? (
+                        <p style={{ margin: "0", color: "var(--text-secondary)" }}>Memuat maklun keluar...</p>
+                    ) : (
+                        <Table
+                            id="table-profile-maklun-out"
+                            columns={maklunOutColumns}
+                            rows={maklunOut}
+                            rowKey="order_item_id"
+                            size="sm"
+                            showNumber
+                        />
+                    )}
+            </section>
+
+            <section style={{
+                margin: "0 18px 18px",
+                background: "var(--background)",
+                border: "1px solid var(--border)",
+                borderRadius: "var(--radius)",
+                boxShadow: "var(--shadow)",
                 padding: "22px"
             }}>
                 <div style={{
@@ -597,66 +771,6 @@ export default function Profile() {
                 <div style={{ display: "flex", justifyContent: "center", marginTop: "18px" }}>
                     <Pagination page={page} totalPages={totalPages} onChange={setPage} />
                 </div>
-            </section>
-
-            <section style={{
-                margin: "0 18px 18px",
-                background: "var(--background)",
-                border: "1px solid var(--border)",
-                borderRadius: "var(--radius)",
-                boxShadow: "var(--shadow)",
-                padding: "22px"
-            }}>
-                <div style={{ marginBottom: "18px" }}>
-                    <h3 style={{ margin: "0 0 6px", color: "var(--text)", fontSize: "16px" }}>
-                        Kegagalan Saya Bulan Ini
-                    </h3>
-                    <p style={{ margin: "0", color: "var(--text-secondary)", fontSize: "13px" }}>
-                        Daftar kegagalan milik akun ini pada bulan berjalan.
-                    </p>
-                </div>
-                {failuresLoading && failures.length === 0 ? (
-                    <p style={{ margin: "0", color: "var(--text-secondary)" }}>Memuat kegagalan...</p>
-                ) : (
-                    <Table
-                        id="table-profile-failures"
-                        columns={failureColumns}
-                        rows={failures}
-                        rowKey="failure_id"
-                        size="sm"
-                        showNumber
-                    />
-                )}
-            </section>
-
-            <section style={{
-                margin: "0 18px 18px",
-                background: "var(--background)",
-                border: "1px solid var(--border)",
-                borderRadius: "var(--radius)",
-                boxShadow: "var(--shadow)",
-                padding: "22px"
-            }}>
-                <div style={{ marginBottom: "18px" }}>
-                    <h3 style={{ margin: "0 0 6px", color: "var(--text)", fontSize: "16px" }}>
-                        Maklun Keluar Saya Bulan Ini
-                    </h3>
-                    <p style={{ margin: "0", color: "var(--text-secondary)", fontSize: "13px" }}>
-                        Pesanan maklun keluar milik akun ini pada bulan berjalan.
-                    </p>
-                </div>
-                {maklunOutLoading && maklunOut.length === 0 ? (
-                    <p style={{ margin: "0", color: "var(--text-secondary)" }}>Memuat maklun keluar...</p>
-                ) : (
-                    <Table
-                        id="table-profile-maklun-out"
-                        columns={maklunOutColumns}
-                        rows={maklunOut}
-                        rowKey="order_item_id"
-                        size="sm"
-                        showNumber
-                    />
-                )}
             </section>
 
             <Modal open={editOpen} title="Edit Profile" size="sm" onClose={() => setEditOpen(false)}>
