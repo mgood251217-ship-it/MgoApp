@@ -8,9 +8,10 @@ import Input from "../components/Input/Input";
 import Button from "../components/Button/Button";
 import Icon from "../components/Icon/Icon";
 import ImageUpload from "../components/ImageUpload/ImageUpload";
+import OrderDetailModal from "../components/OrderDetailModal/OrderDetailModal";
 import { useSession } from "../services/session";
 import { authStore } from "../services/session";
-import { getCachedMyFailures, getCachedMyMaklunOut, getCachedMyPiutang, getCachedMyStatistics, getCachedMyUnpickedOrders } from "../services/apiCache";
+import { getCachedMyFailures, getCachedMyMaklunOut, getCachedMyPiutang, getCachedMyStatistics, getCachedMyUnpickedOrders, getCachedOrderDetail, getCachedInitials } from "../services/apiCache";
 import { formatKeInternasional, formatRupiah, formatTime } from "../services/helpers";
 import { subscribeOrderChanges } from "../services/orderEvents";
 
@@ -31,6 +32,10 @@ export default function Profile() {
     const [failuresLoading, setFailuresLoading] = useState(false);
     const [maklunOut, setMaklunOut] = useState([]);
     const [maklunOutLoading, setMaklunOutLoading] = useState(false);
+    const [viewModalOpen, setViewModalOpen] = useState(false);
+    const [viewOrderData, setViewOrderData] = useState({ total: 0, items: [], diskon_per_produk: {} });
+    const [viewOrderDetails, setViewOrderDetails] = useState(null);
+    const [operatorOptions, setOperatorOptions] = useState([]);
     const [employeeStatistics, setEmployeeStatistics] = useState({
         receiver: 0,
         setting: 0,
@@ -158,6 +163,30 @@ export default function Profile() {
         }
     }, [userId]);
 
+    const openOrderDetail = useCallback(async (row) => {
+        try {
+            const details = await getCachedOrderDetail(row.order_id, fresh => {
+                setViewOrderData(fresh || { total: 0, items: [], diskon_per_produk: {} });
+                setViewOrderDetails(row);
+            });
+            setViewOrderData(details || { total: 0, items: [], diskon_per_produk: {} });
+            setViewOrderDetails(row);
+            setViewModalOpen(true);
+        } catch {
+            setViewOrderData({ total: 0, items: [], diskon_per_produk: {} });
+            setViewOrderDetails(row);
+            setViewModalOpen(true);
+        }
+    }, []);
+
+    useEffect(() => {
+        getCachedInitials()
+            .then(initials => setOperatorOptions(
+                Object.entries(initials || {}).map(([id, label]) => ({ value: id, label }))
+            ))
+            .catch(() => setOperatorOptions([]));
+    }, []);
+
     const fetchEmployeeStatistics = useCallback(async () => {
         try {
             const result = await getCachedMyStatistics(undefined, userId, true);
@@ -240,8 +269,17 @@ export default function Profile() {
                     {formatTime(row.date)}
                 </span>
             )
+        },
+        {
+            key: "aksi",
+            title: "Aksi",
+            render: row => (
+                <Button size="sm" variant="info" icon={<Icon name="visibility" />} onClick={() => openOrderDetail(row)}>
+                    Detail
+                </Button>
+            )
         }
-    ], []);
+    ], [openOrderDetail]);
 
     const receivableColumns = useMemo(() => [
         {
@@ -285,8 +323,17 @@ export default function Profile() {
                     {formatTime(row.date)}
                 </span>
             )
+        },
+        {
+            key: "aksi",
+            title: "Aksi",
+            render: row => (
+                <Button size="sm" variant="info" icon={<Icon name="visibility" />} onClick={() => openOrderDetail(row)}>
+                    Detail
+                </Button>
+            )
         }
-    ], []);
+    ], [openOrderDetail]);
 
     const totalReceivables = receivables.reduce(
         (total, row) => total + Number(row.hutang || 0),
@@ -476,8 +523,17 @@ export default function Profile() {
                     {formatTime(row.deadline)}
                 </span>
             )
+        },
+        {
+            key: "aksi",
+            title: "Aksi",
+            render: row => (
+                <Button size="sm" variant="info" icon={<Icon name="visibility" />} onClick={() => openOrderDetail(row)}>
+                    Detail
+                </Button>
+            )
         }
-    ], []);
+    ], [openOrderDetail]);
 
     return (
         <div style={{ width: "100%", minHeight: "100%", background: "var(--background)" }}>
@@ -951,6 +1007,21 @@ export default function Profile() {
                     <Pagination page={page} totalPages={totalPages} onChange={setPage} />
                 </div>
             </section>
+
+            <OrderDetailModal
+                open={viewModalOpen}
+                onClose={() => setViewModalOpen(false)}
+                viewOrderDetails={viewOrderDetails}
+                viewOrderData={viewOrderData}
+                setAlertConfig={() => {}}
+                onRefresh={() => viewOrderDetails && openOrderDetail(viewOrderDetails)}
+                operatorOptions={operatorOptions}
+                onProcessed={() => {
+                    fetchReceivables();
+                    fetchMaklunOut();
+                    fetchUnpickedOrders();
+                }}
+            />
 
             <Modal open={editOpen} title="Edit Profile" size="sm" onClose={() => setEditOpen(false)}>
                 <form onSubmit={saveProfile}>
