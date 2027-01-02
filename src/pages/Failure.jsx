@@ -572,7 +572,7 @@ export default function Failure() {
                 title="Edit Keterangan"
                 size="sm"
             >
-                <form onSubmit={handleUpdateInfo} style={{ padding: "16px" }}>
+                <form onSubmit={handleUpdateInfo}>
                     <Input
                         labelPosition="top"
                         name="info"

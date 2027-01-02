@@ -32,6 +32,10 @@ export default function Profile() {
     const [failuresLoading, setFailuresLoading] = useState(false);
     const [maklunOut, setMaklunOut] = useState([]);
     const [maklunOutLoading, setMaklunOutLoading] = useState(false);
+    const [editFailureOpen, setEditFailureOpen] = useState(false);
+    const [savingFailureInfo, setSavingFailureInfo] = useState(false);
+    const [failureInfoError, setFailureInfoError] = useState("");
+    const [editFailureData, setEditFailureData] = useState({ failure_id: "", info: "" });
     const [viewModalOpen, setViewModalOpen] = useState(false);
     const [viewOrderData, setViewOrderData] = useState({ total: 0, items: [], diskon_per_produk: {} });
     const [viewOrderDetails, setViewOrderDetails] = useState(null);
@@ -162,6 +166,34 @@ export default function Profile() {
             setMaklunOutLoading(false);
         }
     }, [userId]);
+
+    const openFailureEdit = useCallback((row) => {
+        setFailureInfoError("");
+        setEditFailureData({
+            failure_id: row.failure_id,
+            info: row.info || "",
+        });
+        setEditFailureOpen(true);
+    }, []);
+
+    const saveFailureInfo = useCallback(async (event) => {
+        event.preventDefault();
+        setSavingFailureInfo(true);
+        setFailureInfoError("");
+        try {
+            const payload = new FormData();
+            payload.append("failure_id", editFailureData.failure_id);
+            payload.append("info", editFailureData.info);
+            const { data } = await api.put(`/failures/${editFailureData.failure_id}/info`, payload);
+            if (!data?.success) throw new Error(data?.message || "Gagal memperbarui keterangan.");
+            setEditFailureOpen(false);
+            await fetchFailures();
+        } catch (error) {
+            setFailureInfoError(error.response?.data?.message || error.message || "Gagal memperbarui keterangan.");
+        } finally {
+            setSavingFailureInfo(false);
+        }
+    }, [editFailureData, fetchFailures]);
 
     const openOrderDetail = useCallback(async (row) => {
         try {
@@ -434,8 +466,22 @@ export default function Profile() {
             key: "info",
             title: "Keterangan",
             render: row => row.info || "-"
+        },
+        {
+            key: "aksi",
+            title: "Aksi",
+            render: row => (
+                <Button
+                    size="sm"
+                    variant="warning"
+                    icon={<Icon name="edit" />}
+                    onClick={() => openFailureEdit(row)}
+                >
+                    Edit
+                </Button>
+            )
         }
-    ], []);
+    ], [openFailureEdit]);
 
     const maklunOutColumns = useMemo(() => [
         {
@@ -1022,6 +1068,51 @@ export default function Profile() {
                     fetchUnpickedOrders();
                 }}
             />
+
+            <Modal
+                open={editFailureOpen}
+                onClose={() => setEditFailureOpen(false)}
+                title="Edit Keterangan Kegagalan"
+                size="sm"
+            >
+                <form onSubmit={saveFailureInfo}>
+                    <Input
+                        labelPosition="top"
+                        name="info"
+                        label="Keterangan"
+                        placeholder="Masukkan keterangan tambahan..."
+                        value={editFailureData.info}
+                        onChange={event => setEditFailureData(current => ({
+                            ...current,
+                            info: event.target.value,
+                        }))}
+                        required
+                    />
+                    {failureInfoError && (
+                        <p role="alert" style={{ color: "var(--danger)", margin: "12px 0" }}>
+                            {failureInfoError}
+                        </p>
+                    )}
+                    <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px", marginTop: "24px" }}>
+                        <Button
+                            type="button"
+                            variant="secondary"
+                            onClick={() => setEditFailureOpen(false)}
+                            disabled={savingFailureInfo}
+                        >
+                            Batal
+                        </Button>
+                        <Button
+                            type="submit"
+                            variant="primary"
+                            loading={savingFailureInfo}
+                            icon={<Icon name="save" />}
+                        >
+                            Simpan Perubahan
+                        </Button>
+                    </div>
+                </form>
+            </Modal>
 
             <Modal open={editOpen} title="Edit Profile" size="sm" onClose={() => setEditOpen(false)}>
                 <form onSubmit={saveProfile}>
