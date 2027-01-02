@@ -503,26 +503,47 @@ export default function Profile() {
                 padding: "18px"
             }}>
                 <section style={{
-                    background: "var(--background)",
+                    background: "linear-gradient(145deg, var(--primary), var(--primary-hover))",
                     border: "1px solid var(--border)",
-                    borderRadius: "var(--radius)",
-                    boxShadow: "var(--shadow)",
+                    borderRadius: "16px",
+                    boxShadow: "0 12px 28px rgba(37, 99, 235, 0.22)",
                     padding: "22px",
-                    textAlign: "center"
+                    textAlign: "center",
+                    position: "relative",
+                    overflow: "hidden"
                 }}>
+                    {user.initial && (
+                        <span style={{
+                            position: "absolute",
+                            top: "14px",
+                            right: "14px",
+                            minWidth: "42px",
+                            padding: "7px 10px",
+                            borderRadius: "10px",
+                            background: "rgba(255,255,255,.18)",
+                            color: "#fff",
+                            fontSize: "12px",
+                            fontWeight: "700",
+                            letterSpacing: ".5px",
+                            border: "1px solid rgba(255,255,255,.28)"
+                        }}>
+                            {user.initial}
+                        </span>
+                    )}
                     <div style={{
                         width: "112px",
                         height: "112px",
                         margin: "8px auto 18px",
-                        border: "4px solid var(--hover)",
+                        border: "4px solid rgba(255,255,255,.45)",
                         borderRadius: "50%",
                         display: "grid",
                         placeItems: "center",
                         overflow: "hidden",
-                        background: "var(--primary)",
-                        color: "#ffffff",
+                        background: "rgba(255,255,255,.18)",
+                        color: "#fff",
                         fontSize: "36px",
-                        fontWeight: "700"
+                        fontWeight: "700",
+                        boxShadow: "0 8px 24px rgba(0,0,0,.16)"
                     }}>
                         {avatar ? (
                             <img
@@ -534,92 +555,115 @@ export default function Profile() {
                             <span aria-hidden="true">{initials}</span>
                         )}
                     </div>
-                    <h2 style={{ margin: "0 0 8px", color: "var(--text)", fontSize: "21px" }}>{name}</h2>
+                    <h2 style={{ margin: "0 0 8px", color: "#fff", fontSize: "22px" }}>{name}</h2>
                     <span style={{
                         display: "inline-block",
                         padding: "5px 10px",
                         borderRadius: "999px",
-                        background: "var(--hover)",
-                        color: "var(--primary)",
+                        background: "rgba(255,255,255,.18)",
+                        color: "#fff",
                         fontSize: "12px",
                         fontWeight: "700"
                     }}>{role}</span>
-                    {user.initial && (
-                        <p style={{ margin: "14px 0 0", color: "var(--text-secondary)" }}>
-                            Inisial: {user.initial}
-                        </p>
-                    )}
                 </section>
 
                 <section style={{
-                    background: "var(--background)",
+                    background: "var(--bg-content)",
                     border: "1px solid var(--border)",
-                    borderRadius: "var(--radius)",
-                    boxShadow: "var(--shadow)",
+                    borderRadius: "16px",
+                    boxShadow: "0 10px 26px rgba(15,23,42,.08)",
                     padding: "22px"
                 }}>
-                    <h3 style={{ margin: "0 0 18px", color: "var(--text)", fontSize: "16px" }}>Informasi Akun</h3>
+                    <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "18px" }}>
+                        <span style={{
+                            width: "38px",
+                            height: "38px",
+                            borderRadius: "11px",
+                            display: "grid",
+                            placeItems: "center",
+                            color: "var(--primary)",
+                            background: "rgba(37,99,235,.12)"
+                        }}>
+                            <Icon name="user" size={19} />
+                        </span>
+                        <div>
+                            <h3 style={{ margin: 0, color: "var(--text)", fontSize: "16px" }}>Informasi Akun</h3>
+                            <span style={{ color: "var(--text-secondary)", fontSize: "12px" }}>Data identitas pengguna</span>
+                        </div>
+                    </div>
                     <dl style={{
                         display: "grid",
-                        gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
-                        gap: "16px",
+                        gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+                        gap: "12px",
                         margin: "0"
                     }}>
-                        <div>
-                            <dt style={{ marginBottom: "5px", color: "var(--text-secondary)", fontSize: "12px" }}>Nama</dt>
-                            <dd style={{ margin: "0", color: "var(--text)", overflowWrap: "anywhere" }}>{valueOrDash(user.name)}</dd>
-                        </div>
-                        <div>
-                            <dt style={{ marginBottom: "5px", color: "var(--text-secondary)", fontSize: "12px" }}>Username</dt>
-                            <dd style={{ margin: "0", color: "var(--text)", overflowWrap: "anywhere" }}>{valueOrDash(user.username)}</dd>
-                        </div>
-                        <div>
-                            <dt style={{ marginBottom: "5px", color: "var(--text-secondary)", fontSize: "12px" }}>ID Pengguna</dt>
-                            <dd style={{ margin: "0", color: "var(--text)", overflowWrap: "anywhere" }}>{valueOrDash(user.user_id)}</dd>
-                        </div>
-                        <div>
-                            <dt style={{ marginBottom: "5px", color: "var(--text-secondary)", fontSize: "12px" }}>Role</dt>
-                            <dd style={{ margin: "0", color: "var(--text)", overflowWrap: "anywhere" }}>{role}</dd>
-                        </div>
-                        {String(user.role || "").toUpperCase() === "PRODUKSI" && (
-                            <div>
-                                <dt style={{ marginBottom: "5px", color: "var(--text-secondary)", fontSize: "12px" }}>Bagian Produksi</dt>
-                                <dd style={{ margin: "0", color: "var(--text)", overflowWrap: "anywhere" }}>
-                                    {Array.isArray(user.production_sections) && user.production_sections.length
-                                        ? user.production_sections.join(", ")
-                                        : "-"}
-                                </dd>
+                        {[
+                            ["Nama", valueOrDash(user.name)],
+                            ["Username", valueOrDash(user.username)],
+                            ["Role", role],
+                            ...(String(user.role || "").toUpperCase() === "PRODUKSI"
+                                ? [["Bagian Produksi", Array.isArray(user.production_sections) && user.production_sections.length
+                                    ? user.production_sections.join(", ")
+                                    : "-"]]
+                                : []),
+                        ].map(([label, value]) => (
+                            <div key={label} style={{
+                                padding: "12px",
+                                borderRadius: "10px",
+                                background: "var(--background)",
+                                border: "1px solid var(--border)"
+                            }}>
+                                <dt style={{ marginBottom: "5px", color: "var(--text-secondary)", fontSize: "11px" }}>{label}</dt>
+                                <dd style={{ margin: "0", color: "var(--text)", fontWeight: "600", overflowWrap: "anywhere" }}>{value}</dd>
                             </div>
-                        )}
+                        ))}
                     </dl>
                 </section>
 
                 <section style={{
-                    background: "var(--background)",
+                    background: "var(--bg-content)",
                     border: "1px solid var(--border)",
-                    borderRadius: "var(--radius)",
-                    boxShadow: "var(--shadow)",
+                    borderRadius: "16px",
+                    boxShadow: "0 10px 26px rgba(15,23,42,.08)",
                     padding: "22px"
                 }}>
-                    <h3 style={{ margin: "0 0 18px", color: "var(--text)", fontSize: "16px" }}>Toko Aktif</h3>
+                    <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "18px" }}>
+                        <span style={{
+                            width: "38px",
+                            height: "38px",
+                            borderRadius: "11px",
+                            display: "grid",
+                            placeItems: "center",
+                            color: "var(--success)",
+                            background: "rgba(34,197,94,.12)"
+                        }}>
+                            <Icon name="home" size={19} />
+                        </span>
+                        <div>
+                            <h3 style={{ margin: 0, color: "var(--text)", fontSize: "16px" }}>Toko Aktif</h3>
+                            <span style={{ color: "var(--text-secondary)", fontSize: "12px" }}>Cabang yang sedang digunakan</span>
+                        </div>
+                    </div>
                     <dl style={{
                         display: "grid",
-                        gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
-                        gap: "16px",
+                        gridTemplateColumns: "1fr",
+                        gap: "12px",
                         margin: "0"
                     }}>
-                        <div>
-                            <dt style={{ marginBottom: "5px", color: "var(--text-secondary)", fontSize: "12px" }}>Nama Toko</dt>
-                            <dd style={{ margin: "0", color: "var(--text)", overflowWrap: "anywhere" }}>{valueOrDash(store.name)}</dd>
-                        </div>
-                        <div>
-                            <dt style={{ marginBottom: "5px", color: "var(--text-secondary)", fontSize: "12px" }}>ID Toko</dt>
-                            <dd style={{ margin: "0", color: "var(--text)", overflowWrap: "anywhere" }}>{valueOrDash(store.store_id)}</dd>
-                        </div>
-                        <div>
-                            <dt style={{ marginBottom: "5px", color: "var(--text-secondary)", fontSize: "12px" }}>Alamat</dt>
-                            <dd style={{ margin: "0", color: "var(--text)", overflowWrap: "anywhere" }}>{valueOrDash(store.address)}</dd>
-                        </div>
+                        {[
+                            ["Nama Toko", valueOrDash(store.name)],
+                            ["Alamat", valueOrDash(store.address)],
+                        ].map(([label, value]) => (
+                            <div key={label} style={{
+                                padding: "12px",
+                                borderRadius: "10px",
+                                background: "var(--background)",
+                                border: "1px solid var(--border)"
+                            }}>
+                                <dt style={{ marginBottom: "5px", color: "var(--text-secondary)", fontSize: "11px" }}>{label}</dt>
+                                <dd style={{ margin: "0", color: "var(--text)", fontWeight: "600", overflowWrap: "anywhere" }}>{value}</dd>
+                            </div>
+                        ))}
                     </dl>
                 </section>
             </div>
@@ -628,35 +672,112 @@ export default function Profile() {
                 margin: "0 18px 18px",
                 background: "var(--background)",
                 border: "1px solid var(--border)",
-                borderRadius: "var(--radius)",
-                boxShadow: "var(--shadow)",
-                padding: "22px"
+                borderRadius: "14px",
+                boxShadow: "0 10px 30px rgba(15, 23, 42, 0.08)",
+                padding: "22px",
+                overflow: "hidden"
             }}>
-                <h3 style={{ margin: "0 0 18px", color: "var(--text)", fontSize: "16px" }}>
-                    Statistik Saya Bulan Ini
-                </h3>
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px", marginBottom: "18px" }}>
+                    <div>
+                        <h3 style={{ margin: "0 0 4px", color: "var(--text)", fontSize: "17px" }}>
+                            Statistik Saya Bulan Ini
+                        </h3>
+                        <p style={{ margin: 0, color: "var(--text-secondary)", fontSize: "12px" }}>
+                            Aktivitas kinerja pada bulan berjalan
+                        </p>
+                    </div>
+                    <span style={{
+                        padding: "6px 10px",
+                        borderRadius: "999px",
+                        background: "var(--hover)",
+                        color: "var(--primary)",
+                        fontSize: "11px",
+                        fontWeight: "700"
+                    }}>
+                        BULAN INI
+                    </span>
+                </div>
                 <div style={{
                     display: "grid",
-                    gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
-                    gap: "12px"
+                    gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))",
+                    gap: "14px"
                 }}>
                     {[
-                        { label: "Penerimaan Order", value: employeeStatistics.receiver, unit: "Kali" },
-                        { label: "Durasi Setting", value: employeeStatistics.setting, unit: "Menit" },
-                        { label: "Pengambilan Barang", value: employeeStatistics.pickup, unit: "Kali" },
+                        {
+                            label: "Penerimaan Order",
+                            value: employeeStatistics.receiver,
+                            unit: "Kali",
+                            icon: "payments",
+                            accent: "var(--primary)",
+                            tint: "rgba(37, 99, 235, 0.12)"
+                        },
+                        {
+                            label: "Durasi Setting",
+                            value: employeeStatistics.setting,
+                            unit: "Menit",
+                            icon: "engineering",
+                            accent: "var(--warning)",
+                            tint: "rgba(234, 179, 8, 0.14)"
+                        },
+                        {
+                            label: "Pengambilan Barang",
+                            value: employeeStatistics.pickup,
+                            unit: "Kali",
+                            icon: "check",
+                            accent: "var(--success)",
+                            tint: "rgba(34, 197, 94, 0.14)"
+                        },
                     ].map(item => (
                         <div key={item.label} style={{
-                            padding: "16px",
-                            border: "1px solid var(--border)",
-                            borderRadius: "var(--radius)",
-                            background: "var(--background)"
+                            position: "relative",
+                            minHeight: "116px",
+                            padding: "18px",
+                            border: `1px solid ${item.accent}30`,
+                            borderRadius: "12px",
+                            background: `linear-gradient(135deg, ${item.tint}, var(--bg-content))`,
+                            boxShadow: "0 6px 18px rgba(15, 23, 42, 0.06)",
+                            overflow: "hidden"
                         }}>
-                            <div style={{ color: "var(--text-secondary)", fontSize: "12px", marginBottom: "6px" }}>
-                                {item.label}
+                            <div style={{
+                                position: "absolute",
+                                right: "-16px",
+                                top: "-18px",
+                                width: "92px",
+                                height: "92px",
+                                borderRadius: "50%",
+                                background: item.tint
+                            }} />
+                            <div style={{
+                                position: "relative",
+                                display: "flex",
+                                alignItems: "flex-start",
+                                justifyContent: "space-between",
+                                gap: "12px"
+                            }}>
+                                <div>
+                                    <div style={{ color: "var(--text-secondary)", fontSize: "12px", fontWeight: "600", marginBottom: "10px" }}>
+                                        {item.label}
+                                    </div>
+                                    <strong style={{ color: item.accent, fontSize: "26px", lineHeight: 1 }}>
+                                        {item.value.toLocaleString("id-ID")}
+                                    </strong>
+                                    <span style={{ color: "var(--text-secondary)", fontSize: "12px", marginLeft: "6px" }}>
+                                        {item.unit}
+                                    </span>
+                                </div>
+                                <div style={{
+                                    width: "42px",
+                                    height: "42px",
+                                    borderRadius: "12px",
+                                    display: "grid",
+                                    placeItems: "center",
+                                    color: item.accent,
+                                    background: item.tint,
+                                    flexShrink: 0
+                                }}>
+                                    <Icon name={item.icon} size={21} />
+                                </div>
                             </div>
-                            <strong style={{ color: "var(--primary)", fontSize: "20px" }}>
-                                {item.value.toLocaleString("id-ID")} {item.unit}
-                            </strong>
                         </div>
                     ))}
                 </div>
