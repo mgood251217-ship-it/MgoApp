@@ -10,7 +10,7 @@ import Icon from "../components/Icon/Icon";
 import ImageUpload from "../components/ImageUpload/ImageUpload";
 import { useSession } from "../services/session";
 import { authStore } from "../services/session";
-import { getCachedMyFailures, getCachedMyPiutang, getCachedMyUnpickedOrders } from "../services/apiCache";
+import { getCachedMyFailures, getCachedMyMaklunOut, getCachedMyPiutang, getCachedMyUnpickedOrders } from "../services/apiCache";
 import { formatKeInternasional, formatRupiah, formatTime } from "../services/helpers";
 import { subscribeOrderChanges } from "../services/orderEvents";
 
@@ -29,6 +29,8 @@ export default function Profile() {
     const [receivablesLoading, setReceivablesLoading] = useState(false);
     const [failures, setFailures] = useState([]);
     const [failuresLoading, setFailuresLoading] = useState(false);
+    const [maklunOut, setMaklunOut] = useState([]);
+    const [maklunOutLoading, setMaklunOutLoading] = useState(false);
     const [page, setPage] = useState(1);
     const [totalPages, setTotalPages] = useState(1);
     const [editOpen, setEditOpen] = useState(false);
@@ -139,14 +141,28 @@ export default function Profile() {
         }
     }, [userId]);
 
+    const fetchMaklunOut = useCallback(async () => {
+        setMaklunOutLoading(true);
+        try {
+            const result = await getCachedMyMaklunOut(undefined, userId, true);
+            setMaklunOut(Array.isArray(result) ? result : []);
+        } catch {
+            setMaklunOut([]);
+        } finally {
+            setMaklunOutLoading(false);
+        }
+    }, [userId]);
+
     useEffect(() => {
         fetchUnpickedOrders();
         fetchReceivables();
         fetchFailures();
+        fetchMaklunOut();
         const refreshAll = () => {
             fetchUnpickedOrders();
             fetchReceivables();
             fetchFailures();
+            fetchMaklunOut();
         };
         const unsubscribe = subscribeOrderChanges(refreshAll);
         const refreshOnFocus = () => refreshAll();
@@ -160,7 +176,7 @@ export default function Profile() {
             window.removeEventListener("online", refreshOnFocus);
             document.removeEventListener("visibilitychange", refreshOnFocus);
         };
-    }, [fetchFailures, fetchReceivables, fetchUnpickedOrders]);
+    }, [fetchFailures, fetchMaklunOut, fetchReceivables, fetchUnpickedOrders]);
 
     const unpickedOrderColumns = useMemo(() => [
         {
@@ -299,6 +315,51 @@ export default function Profile() {
             key: "info",
             title: "Keterangan",
             render: row => row.info || "-"
+        }
+    ], []);
+
+    const maklunOutColumns = useMemo(() => [
+        {
+            key: "nomorator",
+            title: "Nota",
+            render: row => <span style={{ fontWeight: "700" }}>#{row.nomorator}</span>
+        },
+        {
+            key: "customer_name",
+            title: "Customer"
+        },
+        {
+            key: "judul",
+            title: "Nama",
+            render: row => row.judul || row.product_name || "-"
+        },
+        {
+            key: "size",
+            title: "Ukuran",
+            render: row => row.size || "-"
+        },
+        {
+            key: "quantity",
+            title: "Qty"
+        },
+        {
+            key: "branch_name",
+            title: "Ke Cabang",
+            render: row => row.branch_name || "-"
+        },
+        {
+            key: "maklun_process",
+            title: "Proses",
+            render: row => row.maklun_process || "-"
+        },
+        {
+            key: "date",
+            title: "Tanggal",
+            render: row => (
+                <span style={{ fontSize: "12px", color: "var(--text-muted)" }}>
+                    {formatTime(row.date)}
+                </span>
+            )
         }
     ], []);
 
@@ -540,7 +601,7 @@ export default function Profile() {
 
             <section style={{
                 margin: "0 18px 18px",
-                background: "var(background)",
+                background: "var(--background)",
                 border: "1px solid var(--border)",
                 borderRadius: "var(--radius)",
                 boxShadow: "var(--shadow)",
@@ -562,6 +623,36 @@ export default function Profile() {
                         columns={failureColumns}
                         rows={failures}
                         rowKey="failure_id"
+                        size="sm"
+                        showNumber
+                    />
+                )}
+            </section>
+
+            <section style={{
+                margin: "0 18px 18px",
+                background: "var(--background)",
+                border: "1px solid var(--border)",
+                borderRadius: "var(--radius)",
+                boxShadow: "var(--shadow)",
+                padding: "22px"
+            }}>
+                <div style={{ marginBottom: "18px" }}>
+                    <h3 style={{ margin: "0 0 6px", color: "var(--text)", fontSize: "16px" }}>
+                        Maklun Keluar Saya Bulan Ini
+                    </h3>
+                    <p style={{ margin: "0", color: "var(--text-secondary)", fontSize: "13px" }}>
+                        Pesanan maklun keluar milik akun ini pada bulan berjalan.
+                    </p>
+                </div>
+                {maklunOutLoading && maklunOut.length === 0 ? (
+                    <p style={{ margin: "0", color: "var(--text-secondary)" }}>Memuat maklun keluar...</p>
+                ) : (
+                    <Table
+                        id="table-profile-maklun-out"
+                        columns={maklunOutColumns}
+                        rows={maklunOut}
+                        rowKey="order_item_id"
                         size="sm"
                         showNumber
                     />

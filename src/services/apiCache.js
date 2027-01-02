@@ -11,6 +11,7 @@ let notificationFetch = null;
 const requestActionNames = {
     "/reports/receivables/me": "reports_receivables_me",
     "/reports/orders/unpicked/me": "reports_orders_unpicked_me",
+    "/reports/maklun/out/me": "reports_maklun_out_me",
     "/dataset/update": "check_update_dataset",
     "/users": "users",
     "/users/initials": "initials",
@@ -1418,6 +1419,38 @@ export const getCachedMyUnpickedOrders = withCacheScope(async (cache, onUpdate, 
     return (await fetchLatest()) || { data: [], total: 0 };
 });
 
+export const getCachedMyMaklunOut = withCacheScope(async (cache, onUpdate, userId, forceRefresh = false) => {
+    const { getStorage, setStorage, getSharedResponse, getServerDataset } = cache;
+    const cacheKey = `profile_maklun_out_${userId}`;
+    const cacheTimeKey = `${cacheKey}_time`;
+    const cachedData = getStorage(cacheKey, null);
+    const cachedTime = getStorage(cacheTimeKey, 0);
+
+    const fetchLatest = async () => {
+        const dataset = await getServerDataset();
+        const serverTime = dataset.orders_updated_at || 0;
+        if (forceRefresh || !cachedData || isCacheOutdated(cachedTime, serverTime)) {
+            try {
+                const res = await getSharedResponse("/reports/maklun/out/me");
+                const result = res.data?.data?.data || [];
+                setStorage(cacheKey, result);
+                setStorage(cacheTimeKey, serverTime > 0 ? serverTime : Date.now());
+                if (onUpdate) onUpdate(result);
+                return result;
+            } catch {
+                return null;
+            }
+        }
+        return cachedData;
+    };
+
+    if (cachedData && !forceRefresh) {
+        fetchLatest().catch(() => null);
+        return cachedData;
+    }
+    return (await fetchLatest()) || [];
+});
+
 const clearMyUnpickedOrderCaches = () => {
     invalidateRequests(["reports_orders_unpicked_me"]);
     const cachePrefix = "mgo_cache_profile_unpicked_orders_";
@@ -1429,6 +1462,20 @@ const clearMyUnpickedOrderCaches = () => {
     keys.forEach(key => localStorage.removeItem(key));
     for (const key of memoryFallback.keys()) {
         if (key.startsWith("profile_unpicked_orders_")) memoryFallback.delete(key);
+    }
+};
+
+const clearMyMaklunOutCaches = () => {
+    invalidateRequests(["reports_maklun_out_me"]);
+    const cachePrefix = "mgo_cache_profile_maklun_out_";
+    const keys = [];
+    for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key?.startsWith(cachePrefix)) keys.push(key);
+    }
+    keys.forEach(key => localStorage.removeItem(key));
+    for (const key of memoryFallback.keys()) {
+        if (key.startsWith("profile_maklun_out_")) memoryFallback.delete(key);
     }
 };
 
@@ -1826,6 +1873,7 @@ subscribeOrderChanges(() => {
     invalidateRequests(['get_orders', 'order_detail']);
     clearMyPiutangCaches();
     clearMyUnpickedOrderCaches();
+    clearMyMaklunOutCaches();
     for (const key of ['orders', 'orderDetail']) {
         const map = getStorage(key, {});
         let changed = false;
