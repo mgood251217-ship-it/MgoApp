@@ -294,11 +294,40 @@ export default function Profile() {
             )
         },
         {
+            key: "total",
+            title: "Total",
+            render: row => (
+                <span style={{ fontWeight: "600", color: "var(--text)" }}>
+                    {formatRupiah(Number(row.total) || 0)}
+                </span>
+            )
+        },
+        {
+            key: "total_paid",
+            title: "Dibayar",
+            render: row => (
+                <span style={{ fontWeight: "600", color: "var(--success)" }}>
+                    {Number(row.is_lunas) === 1 && Number(row.total) !== 0
+                        ? `Lunas ${row.lunas_method || ""}`.trim()
+                        : formatRupiah(Number(row.total_paid) || 0)}
+                </span>
+            )
+        },
+        {
             key: "date",
             title: "Tanggal",
             render: row => (
                 <span style={{ fontSize: "12px", color: "var(--text-muted)" }}>
                     {formatTime(row.date)}
+                </span>
+            )
+        },
+        {
+            key: "deadline",
+            title: "Deadline",
+            render: row => (
+                <span style={{ fontSize: "12px", color: "var(--warning)", whiteSpace: "nowrap" }}>
+                    {formatTime(row.deadline)}
                 </span>
             )
         },
