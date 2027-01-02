@@ -10,7 +10,7 @@ import Icon from "../components/Icon/Icon";
 import ImageUpload from "../components/ImageUpload/ImageUpload";
 import { useSession } from "../services/session";
 import { authStore } from "../services/session";
-import { getCachedMyPiutang, getCachedMyUnpickedOrders } from "../services/apiCache";
+import { getCachedMyFailures, getCachedMyPiutang, getCachedMyUnpickedOrders } from "../services/apiCache";
 import { formatKeInternasional, formatRupiah, formatTime } from "../services/helpers";
 import { subscribeOrderChanges } from "../services/orderEvents";
 
@@ -27,6 +27,8 @@ export default function Profile() {
     const [unpickedOrdersLoading, setUnpickedOrdersLoading] = useState(false);
     const [receivables, setReceivables] = useState([]);
     const [receivablesLoading, setReceivablesLoading] = useState(false);
+    const [failures, setFailures] = useState([]);
+    const [failuresLoading, setFailuresLoading] = useState(false);
     const [page, setPage] = useState(1);
     const [totalPages, setTotalPages] = useState(1);
     const [editOpen, setEditOpen] = useState(false);
@@ -125,12 +127,26 @@ export default function Profile() {
         }
     }, [userId]);
 
+    const fetchFailures = useCallback(async () => {
+        setFailuresLoading(true);
+        try {
+            const result = await getCachedMyFailures(undefined, userId);
+            setFailures(Array.isArray(result) ? result : []);
+        } catch {
+            setFailures([]);
+        } finally {
+            setFailuresLoading(false);
+        }
+    }, [userId]);
+
     useEffect(() => {
         fetchUnpickedOrders();
         fetchReceivables();
+        fetchFailures();
         const refreshAll = () => {
             fetchUnpickedOrders();
             fetchReceivables();
+            fetchFailures();
         };
         const unsubscribe = subscribeOrderChanges(refreshAll);
         const refreshOnFocus = () => refreshAll();
@@ -144,7 +160,7 @@ export default function Profile() {
             window.removeEventListener("online", refreshOnFocus);
             document.removeEventListener("visibilitychange", refreshOnFocus);
         };
-    }, [fetchReceivables, fetchUnpickedOrders]);
+    }, [fetchFailures, fetchReceivables, fetchUnpickedOrders]);
 
     const unpickedOrderColumns = useMemo(() => [
         {
@@ -240,6 +256,51 @@ export default function Profile() {
         (total, row) => total + Number(row.hutang || 0),
         0
     );
+
+    const failureColumns = useMemo(() => [
+        {
+            key: "date",
+            title: "Tanggal",
+            render: row => (
+                <span style={{ fontSize: "12px", color: "var(--text-muted)" }}>
+                    {formatTime(row.date)}
+                </span>
+            )
+        },
+        {
+            key: "nomorator",
+            title: "Nomorator",
+            render: row => <span style={{ fontWeight: "700" }}>#{row.nomorator}</span>
+        },
+        {
+            key: "customer_name",
+            title: "Customer"
+        },
+        {
+            key: "nama_mesin",
+            title: "Mesin",
+            render: row => row.nama_mesin || "-"
+        },
+        {
+            key: "judul",
+            title: "Judul",
+            render: row => row.judul || "-"
+        },
+        {
+            key: "quantity",
+            title: "Qty"
+        },
+        {
+            key: "loss_burden",
+            title: "Beban",
+            render: row => row.loss_burden || "-"
+        },
+        {
+            key: "info",
+            title: "Keterangan",
+            render: row => row.info || "-"
+        }
+    ], []);
 
     return (
         <div style={{ width: "100%", minHeight: "100%", background: "var(--background)" }}>
@@ -475,6 +536,36 @@ export default function Profile() {
                 <div style={{ display: "flex", justifyContent: "center", marginTop: "18px" }}>
                     <Pagination page={page} totalPages={totalPages} onChange={setPage} />
                 </div>
+            </section>
+
+            <section style={{
+                margin: "0 18px 18px",
+                background: "var(background)",
+                border: "1px solid var(--border)",
+                borderRadius: "var(--radius)",
+                boxShadow: "var(--shadow)",
+                padding: "22px"
+            }}>
+                <div style={{ marginBottom: "18px" }}>
+                    <h3 style={{ margin: "0 0 6px", color: "var(--text)", fontSize: "16px" }}>
+                        Kegagalan Saya Bulan Ini
+                    </h3>
+                    <p style={{ margin: "0", color: "var(--text-secondary)", fontSize: "13px" }}>
+                        Daftar kegagalan milik akun ini pada bulan berjalan.
+                    </p>
+                </div>
+                {failuresLoading && failures.length === 0 ? (
+                    <p style={{ margin: "0", color: "var(--text-secondary)" }}>Memuat kegagalan...</p>
+                ) : (
+                    <Table
+                        id="table-profile-failures"
+                        columns={failureColumns}
+                        rows={failures}
+                        rowKey="failure_id"
+                        size="sm"
+                        showNumber
+                    />
+                )}
             </section>
 
             <Modal open={editOpen} title="Edit Profile" size="sm" onClose={() => setEditOpen(false)}>

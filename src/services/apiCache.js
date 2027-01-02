@@ -17,6 +17,7 @@ const requestActionNames = {
     "/machines": "machines",
     "/locations": "locations",
     "/failures": "failures",
+    "/failures/me": "failures_me",
     "/categories": "categories",
     "/products/by-category": "products_by_category",
     "/global-stocks/grouped": "grouped_stock_global_stock",
@@ -494,6 +495,38 @@ export const getCachedFailures = withCacheScope(async (cache, startDate, endDate
         return cachedItem.data;
     }
 
+    return (await fetchLatest()) || [];
+});
+
+export const getCachedMyFailures = withCacheScope(async (cache, onUpdate, userId) => {
+    const { getStorage, setStorage, getSharedResponse, getServerDataset } = cache;
+    const cacheKey = `profile_failures_${userId}`;
+    const cacheTimeKey = `${cacheKey}_time`;
+    const cachedData = getStorage(cacheKey, null);
+    const cachedTime = getStorage(cacheTimeKey, 0);
+
+    const fetchLatest = async () => {
+        const dataset = await getServerDataset();
+        const serverTime = dataset.failures_updated_at || 0;
+        if (!cachedData || isCacheOutdated(cachedTime, serverTime)) {
+            try {
+                const res = await getSharedResponse("/failures/me");
+                const result = res.data?.data || [];
+                setStorage(cacheKey, result);
+                setStorage(cacheTimeKey, serverTime > 0 ? serverTime : Date.now());
+                if (onUpdate) onUpdate(result);
+                return result;
+            } catch {
+                return null;
+            }
+        }
+        return cachedData;
+    };
+
+    if (cachedData) {
+        fetchLatest().catch(() => null);
+        return cachedData;
+    }
     return (await fetchLatest()) || [];
 });
 export const getCachedCategories = withCacheScope(async (cache, onUpdate) => {
