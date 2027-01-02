@@ -18,6 +18,7 @@ const Maklun = lazy(() => import("../pages/Maklun"));
 const Report = lazy(() => import("../pages/Report"));
 const Settings = lazy(() => import("../pages/Settings"));
 const Guide = lazy(() => import("../pages/Guide"));
+const Profile = lazy(() => import("../pages/Profile"));
 
 const TransaksiDetail = lazy(() => import("../pages/Reports/TransaksiDetail"));
 const TransaksiHarian = lazy(() => import("../pages/Reports/TransaksiHarian"));
@@ -42,7 +43,8 @@ const TITLE_BY_PATH = {
     "/maklun": "Maklun",
     "/report": "Reports",
     "/settings": "Settings",
-    "/guide": "Guide"
+    "/guide": "Guide",
+    "/profile": "Profile"
 };
 
 function resolveTitleFromPath(pathname) {
@@ -78,6 +80,7 @@ function TabMainRoutes() {
             <Route path="/maklun" element={<Maklun />} />
             <Route path="/report" element={<Report />} />
             <Route path="/guide" element={<Guide />} />
+            <Route path="/profile" element={<Profile />} />
 
             <Route path="/reports/transaksi-detail" element={<TransaksiDetail />} />
             <Route path="/reports/transaksi-harian" element={<TransaksiHarian />} />

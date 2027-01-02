@@ -4,7 +4,7 @@ import { MdOutlineSettings } from "react-icons/md";
 import { MdOutlinePrecisionManufacturing } from "react-icons/md";
 import { RiStore2Line } from "react-icons/ri";
 import { LuPackage } from "react-icons/lu";
-import { FiShoppingBag, FiFileText, FiBookOpen } from "react-icons/fi";
+import { FiShoppingBag, FiFileText, FiBookOpen, FiUser } from "react-icons/fi";
 import { FaBoxes } from "react-icons/fa";
 import { TbRulerMeasure } from "react-icons/tb";
 import { MdOutlineErrorOutline } from "react-icons/md";
@@ -15,6 +15,7 @@ import { useTabs } from "../../context/TabsContext";
 import ImagePreview from "../ImagePreview/ImagePreview";
 
 const menus = [
+    { title: "Profile", path: "/profile", icon: <FiUser /> },
     { title: "Store", path: "/store", icon: <RiStore2Line />, restrict: true },
     { title: "Orders", path: "/orders", icon: <LuPackage /> },
     { title: "Products", path: "/products", icon: <FiShoppingBag /> },
