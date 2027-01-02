@@ -799,7 +799,7 @@ export default function Profile() {
                 </section>
             </div>
 
-            <section style={{
+            {receivables.length > 0 && <section style={{
                 margin: "0 18px 18px",
                 background: "var(--background)",
                 border: "1px solid var(--border)",
@@ -912,9 +912,9 @@ export default function Profile() {
                         </div>
                     ))}
                 </div>
-            </section>
+            </section>}
 
-            <section style={{
+            {(receivablesLoading || receivables.length > 0) && <section style={{
                 margin: "0 18px 18px",
                 background: "var(--background)",
                 border: "1px solid var(--border)",
@@ -957,9 +957,9 @@ export default function Profile() {
                         showNumber
                     />
                 )}
-            </section>
+            </section>}
 
-            <section style={{
+            {failures.length > 0 && <section style={{
                 margin: "0 18px 18px",
                 background: "var(--background)",
                 border: "1px solid var(--border)",
@@ -1004,9 +1004,9 @@ export default function Profile() {
                             showNumber
                         />
                     )}
-            </section>
+            </section>}
 
-            <section style={{
+            {maklunOut.length > 0 && <section style={{
                 margin: "0 18px 18px",
                 background: "var(--background)",
                 border: "1px solid var(--border)",
@@ -1035,9 +1035,9 @@ export default function Profile() {
                             showNumber
                         />
                     )}
-            </section>
+            </section>}
 
-            <section style={{
+            {unpickedOrders.length > 0 && <section style={{
                 margin: "0 18px 18px",
                 background: "var(--background)",
                 border: "1px solid var(--border)",
@@ -1081,7 +1081,7 @@ export default function Profile() {
                 <div style={{ display: "flex", justifyContent: "center", marginTop: "18px" }}>
                     <Pagination page={page} totalPages={totalPages} onChange={setPage} />
                 </div>
-            </section>
+            </section>}
 
             <OrderDetailModal
                 open={viewModalOpen}
